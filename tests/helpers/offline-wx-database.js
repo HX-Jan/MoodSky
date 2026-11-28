@@ -205,6 +205,19 @@ async function withOfflineWxDatabase(
           }
           return { data: { list: rows.slice(0, params.limit).map((row) => EJSON.stringify(row)) } };
         }
+        if (params.collectionName === 'places') {
+          assert.equal(params.queryType, 'WHERE');
+          assert.deepEqual(Object.keys(query), ['placeId']);
+          assert.equal(typeof query.placeId, 'string');
+          assert.equal(params.limit, 2);
+          assert.equal(params.projection, undefined);
+          assert.equal(params.order, undefined);
+          const rows = Object.entries(committed)
+            .filter(([key, row]) => key.startsWith('places:') && row.placeId === query.placeId)
+            .map(([, row]) => row)
+            .slice(0, 2);
+          return { data: { list: rows.map((row) => EJSON.stringify(row)) } };
+        }
         if (params.collectionName === 'task_templates') {
           assert.equal(params.queryType, 'WHERE');
           assert.deepEqual(query, { enabled: true });

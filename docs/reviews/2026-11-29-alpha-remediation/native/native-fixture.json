@@ -1,0 +1,12 @@
+{
+  "layer": "LOCAL_OFFICIAL_SIMULATOR_LAYOUT_SYNTHETIC_API_NO_CLOUD",
+  "version": "0.5.5",
+  "sourceWorktreeDirty": true,
+  "fixturesModified": ["miniprogram/app.js", "miniprogram/config/environment.local.js"],
+  "sourceHashes": {
+    "miniprogram/pages/campus/index.js": "6a172880daab149c7ee77f798e26929b6ce9c43a494e6c9717ec89b520eecec1",
+    "miniprogram/pages/campus/index.wxml": "5c109ff88dbf1fb830320d40a6c2fd05a7d0a76d64bb3fd4655df2af5287ef8b",
+    "miniprogram/pages/campus/index.wxss": "7d2e026ea536f07f638e4dcacbe96f174162976767b0cf324fb33a192a0c8909",
+    "miniprogram/modules/campus/checkin-controller.js": "41c47cf9f7f044fae574b16dcdee1f9d6e9a31d976025ef7f4c1a313cdece83e"
+  }
+}

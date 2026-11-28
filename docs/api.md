@@ -12,7 +12,7 @@ expectedDate 纳入新回执 digest；三列旧 digest/旧客户端输入仍按�
 
 ## 2026-11-04手动地点打卡
 
-私有接口 `campus.checkIn` 接收 `{placeId}` 并返回 `{placeId,date,completedAt,replayed}`。`campus.checkins` 接收 `{}` 并返回服务器北京时间当天的 `{date,items:[{placeId,date,completedAt}]}`，暂停新增时附带 `writesPaused: true`。用户自行到达后点击完成，归属与日期取服务端。原 requestId 跨日重试可取回已提交回执，同账号、地点和日期去重。完整约定见[手动打卡](week4/xiang-hong/manual-checkin-20261104.md)。
+私有接口 `campus.checkIn` 接收 `{placeId}` 并返回 `{placeId,date,completedAt,replayed}`。`campus.checkins` 接收 `{}` 并返回服务器北京时间当天的 `{date,items:[{placeId,date,completedAt}]}`，暂停新增时附带 `writesPaused: true`。0.5.5起可附 `unavailablePlaceIds: string[]`，表示后台 `places.enabled=false` 的内置地点；省略表示无停用覆盖。通过业务placeId查目录，再在打卡事务重读真实文档ID的状态；缺行保留内置资料，重复映射、坏状态或读取失败不假称开放。下架须保留行并设置enabled=false，不能用物理删除表达。停用地点的新请求返回INVALID_INPUT，已有成功requestId仍可重放，本人历史继续可读。用户自行到达后点击完成，归属与日期取服务端。原 requestId 跨日重试可取回已提交回执，同账号、地点和日期去重。完整约定见[手动打卡](week4/xiang-hong/manual-checkin-20261104.md)。
 
 ## 2026-11-02当前装配范围
 

@@ -163,6 +163,67 @@ test('campus pause preserves the original receipt, day status and export while b
   const file = ok(await c.call('a', 'account.downloadExport', { jobId: job.jobId }));
   assert.match(file.content, new RegExp(placeId));
 });
+
+for (const documentId of [placeId, 'synthetic_legacy_catalogue_doc']) {
+  test(`disabled catalogue ${documentId} blocks new writes while preserving receipts and history`, async () => {
+    const f = databaseFixture({});
+    const c = client(f.db);
+    ok(await c.call('a', 'account.session'));
+    ok(await c.call('b', 'account.session'));
+    const first = ok(await c.call('a', 'campus.checkIn', { placeId }, 'req_before_retirement'));
+    f.put('places', { _id: documentId, placeId, enabled: false });
+    const before = f.inspect();
+    error(await c.call('a', 'campus.checkIn', { placeId }), 'INVALID_INPUT');
+    error(await c.call('b', 'campus.checkIn', { placeId }), 'INVALID_INPUT');
+    assert.deepEqual(f.inspect(), before);
+    assert.deepEqual(
+      ok(await c.call('a', 'campus.checkIn', { placeId }, 'req_before_retirement')),
+      { ...first, replayed: true },
+    );
+    const today = ok(await c.call('a', 'campus.checkins'));
+    assert.deepEqual(today.unavailablePlaceIds, [placeId]);
+    assert.equal(today.items[0].placeId, placeId);
+    assert.equal(ok(await c.call('a', 'campus.checkinHistory')).total, 1);
+    assert.equal(ok(await c.call('b', 'campus.checkinHistory')).total, 0);
+    assert.ok(
+      f.calls.some(
+        (call) =>
+          call.collection === 'places' &&
+          call.id === documentId &&
+          call.operation === 'get' &&
+          call.transactional,
+      ),
+    );
+    f.put('places', { _id: documentId, placeId, enabled: true });
+    c.setNow('2026-11-04T16:00:01.000Z');
+    assert.equal(ok(await c.call('a', 'campus.checkins')).unavailablePlaceIds, undefined);
+    assert.equal(ok(await c.call('a', 'campus.checkIn', { placeId })).date, '2026-11-05');
+  });
+}
+
+test('ambiguous or unreadable catalogue status cannot silently allow new check-ins', async () => {
+  let failPlaces = false;
+  const f = databaseFixture(
+    {},
+    { fail: (call) => failPlaces && call.collection === 'places' && call.operation === 'query' },
+  );
+  const c = client(f.db);
+  ok(await c.call('a', 'account.session'));
+  failPlaces = true;
+  error(await c.call('a', 'campus.checkIn', { placeId }), 'INTERNAL_ERROR');
+  failPlaces = false;
+  for (const enabled of ['false', null, undefined]) {
+    f.put('places', { _id: 'synthetic_catalogue_1', placeId, enabled });
+    error(await c.call('a', 'campus.checkIn', { placeId }), 'CONFLICT');
+  }
+  f.put('places', { _id: 'synthetic_catalogue_1', placeId, enabled: true });
+  f.put('places', { _id: 'synthetic_catalogue_2', placeId, enabled: false });
+  error(await c.call('a', 'campus.checkIn', { placeId }), 'CONFLICT');
+  assert.equal(
+    Object.keys(f.inspect()).filter((key) => key.startsWith('place_checkins:')).length,
+    0,
+  );
+});
 test('manual checkins isolate accounts, invalidate exports and are exported in JSON and Markdown', async () => {
   const f = databaseFixture({}),
     c = client(f.db);
@@ -238,6 +299,21 @@ test('installed native SDK executes manual checkin, retry and export through the
       assert.match(
         ok(await c.call('a', 'account.downloadExport', { jobId: job.jobId })).content,
         /"checkins"/,
+      );
+    },
+    { nativeDatabase: true },
+  );
+});
+test('installed native SDK enforces disabled catalogue rows with noncanonical document ids', async () => {
+  await withOfflineWxDatabase(
+    { 'places:synthetic_sdk_place': { _id: 'synthetic_sdk_place', placeId, enabled: false } },
+    async ({ nativeDb, calls }) => {
+      const c = client(createProductionDatabase(nativeDb));
+      ok(await c.call('a', 'account.session'));
+      error(await c.call('a', 'campus.checkIn', { placeId }), 'INVALID_INPUT');
+      assert.deepEqual(ok(await c.call('a', 'campus.checkins')).unavailablePlaceIds, [placeId]);
+      assert.ok(
+        calls.some((call) => call.params.collectionName === 'places' && call.params.transactionId),
       );
     },
     { nativeDatabase: true },

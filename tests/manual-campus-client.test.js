@@ -168,6 +168,65 @@ test('old and paused campus backends keep recommendations visible and restore wr
   assert.equal(f.calls.filter((r) => r.action === 'campus.checkIn').length, 1);
   f.controller.dispose();
 });
+
+test('disabled places block completion until a confirmed refresh re-enables them', async () => {
+  const f = fixture();
+  f.read(async () => ({
+    ok: true,
+    data: { date: row.date, items: [], unavailablePlaceIds: [placeId] },
+  }));
+  await f.controller.show();
+  assert.equal(f.view.checkinPlaces[0].available, false);
+  assert.equal(f.view.checkinPlaces[1].available, true);
+  f.controller.complete(placeId);
+  assert.equal(f.calls.filter((request) => request.action === 'campus.checkIn').length, 0);
+  f.read(async () => ({ ok: true, data: { date: row.date, items: [] } }));
+  await f.controller.refresh();
+  assert.equal(f.view.checkinPlaces[0].available, true);
+  f.controller.complete(placeId);
+  await settle();
+  assert.equal(f.calls.filter((request) => request.action === 'campus.checkIn').length, 1);
+  f.controller.dispose();
+});
+
+test('malformed availability never replaces the confirmed set of disabled places', async () => {
+  const f = fixture();
+  f.read(async () => ({
+    ok: true,
+    data: { date: row.date, items: [], unavailablePlaceIds: [placeId] },
+  }));
+  await f.controller.show();
+  for (const ids of [null, 'all', ['unknown_place'], [placeId, placeId]]) {
+    f.read(async () => ({
+      ok: true,
+      data: { date: row.date, items: [], unavailablePlaceIds: ids },
+    }));
+    assert.equal(await f.controller.refresh(), false);
+    assert.equal(f.view.checkinPlaces[0].available, false);
+    f.controller.complete(placeId);
+  }
+  assert.equal(f.calls.filter((request) => request.action === 'campus.checkIn').length, 0);
+  f.controller.dispose();
+});
+test('a newly retired place refreshes its state after rejection without creating another request', async () => {
+  const f = fixture();
+  await f.controller.show();
+  f.read(async () => ({
+    ok: true,
+    data: { date: row.date, items: [], unavailablePlaceIds: [placeId] },
+  }));
+  f.write(async () => {
+    throw new AppError('INVALID_INPUT', '此地点已下架，请选择其他地点。');
+  });
+  f.controller.complete(placeId);
+  await settle();
+  assert.equal(f.view.checkinPlaces[0].available, false);
+  assert.equal(f.view.checkinPendingPlace, '');
+  assert.match(f.view.checkinError, /已下架/);
+  f.controller.complete(placeId);
+  assert.equal(f.calls.filter((request) => request.action === 'campus.checkIn').length, 1);
+  f.controller.dispose();
+});
 test('a pause applied after loading disables new check-ins without trapping a pending request', async () => {
   const f = fixture();
   await f.controller.show();
@@ -370,6 +429,30 @@ test('task visitors choose a place locally and only an explicit tap records that
   const writes = f.calls.filter((call) => call.action === 'campus.checkIn');
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0].payload, { placeId });
+  f.page.onUnload();
+});
+test('actual task-place page cannot select a disabled place and restores selection after re-enable', async () => {
+  let unavailable = [placeId];
+  const f = pageFixture({
+    query: { fromTask: '1' },
+    read: async () => ({
+      ok: true,
+      data: { date: row.date, items: [], unavailablePlaceIds: unavailable },
+    }),
+  });
+  f.session.accept(scope('a'));
+  await settle();
+  const event = { currentTarget: { dataset: { placeId } } };
+  assert.equal(f.page.data.checkinPlaces[0].available, false);
+  f.page.onChooseTaskPlace(event);
+  assert.equal(f.page.data.chosenTaskPlaceId, '');
+  f.page.onCheckinTap(event);
+  assert.equal(f.calls.filter((request) => request.action === 'campus.checkIn').length, 0);
+  unavailable = [];
+  f.page.onCheckinRetry();
+  await settle();
+  f.page.onChooseTaskPlace(event);
+  assert.equal(f.page.data.chosenTaskPlaceId, placeId);
   f.page.onUnload();
 });
 

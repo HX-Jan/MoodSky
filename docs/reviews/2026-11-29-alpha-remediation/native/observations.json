@@ -1,0 +1,13 @@
+{
+  "layer": "OFFICIAL_SIMULATOR_NATIVE_WINDOW_SYNTHETIC_LAYOUT_FIXTURE_NO_CLOUD",
+  "version": "0.5.5",
+  "checks": [
+    "Disabled-place button remains disabled after click",
+    "Other places retain the right-side choice",
+    "Choosing an active place shows selected caption and enabled completion"
+  ],
+  "screenshots": ["01-disabled.jpg", "02-selected-active.jpg"],
+  "nativeBackendVerified": false,
+  "realDevice": false,
+  "deployed": false
+}
