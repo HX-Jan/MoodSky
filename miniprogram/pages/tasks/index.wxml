@@ -10,6 +10,7 @@
   <view class="card mode-card">
     <view class="title">{{view === 'history' ? '我的任务' : '小任务'}}</view>
     <view class="body" wx:if="{{view === 'suggestions' && !tasksReadOnly}}">挑一件现在想做的小事。</view>
+    <view class="body" wx:if="{{tasksReadOnly}}">当前仅可浏览建议，选择、完成和任务记录暂未开放。</view>
     <view class="mode-row" wx:if="{{isDemo}}">
       <view>
         <view class="field-caption">当前状态</view>
@@ -118,13 +119,13 @@
         >跳过</button>
       </view>
       </block>
-      <view wx:if="{{isDemo && !isAuthenticated}}" class="login-required">登录后可开始任务</view>
+      <view wx:if="{{isDemo && !isAuthenticated && !tasksReadOnly}}" class="login-required">登录后可开始任务</view>
     </view>
   </view>
 
   <view wx:else class="history-panel">
     <view wx:if="{{isCloud}}" class="history-date">最近90天</view>
-    <view wx:if="{{isDemo && !isAuthenticated}}" class="private-empty">登录后查看任务记录。</view>
+    <view wx:if="{{isDemo && !isAuthenticated && !tasksReadOnly}}" class="private-empty">登录后查看任务记录。</view>
     <view wx:elif="{{history.length === 0 && (isDemo || historyLoaded)}}" class="private-empty">{{isDemo ? '还没有演示任务记录。' : '还没有任务记录。'}}</view>
     <view wx:else class="history-list">
       <view class="history-item" wx:for="{{history}}" wx:key="id">

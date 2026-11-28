@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { createRequire } = require('node:module');
 const { setImmediate } = require('node:timers');
 const campusService = require('../miniprogram/modules/campus/service');
 const { FIELD_NOTE_PLACES } = require('../miniprogram/modules/campus/field-note-places');
@@ -17,8 +20,18 @@ function loadPage(platform = {}, privateReady = true) {
     definition = page;
   };
   globalThis.wx = platform;
-  delete require.cache[PAGE_FILE];
-  require(PAGE_FILE);
+  const localRequire = createRequire(PAGE_FILE);
+  vm.compileFunction(fs.readFileSync(PAGE_FILE, 'utf8'), ['require', 'Page', 'wx'], {
+    filename: PAGE_FILE,
+  })(
+    (id) => {
+      return id.endsWith('/config/environment.local')
+        ? { cloudEnabled: false, journalDemo: false }
+        : localRequire(id);
+    },
+    globalThis.Page,
+    platform,
+  );
   globalThis.Page = originalPage;
   const page = {
     ...definition,

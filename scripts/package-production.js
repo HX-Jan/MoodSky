@@ -14,9 +14,13 @@ function buildProduction({
   taskMode = 'closed',
   requireClean = false,
   phoneLoginEnabled = false,
+  campusCheckinWritesPaused = true,
 } = {}) {
   if (typeof phoneLoginEnabled !== 'boolean') {
     throw new TypeError('phoneLoginEnabled must be a boolean.');
+  }
+  if (typeof campusCheckinWritesPaused !== 'boolean') {
+    throw new TypeError('campusCheckinWritesPaused must be a boolean.');
   }
   if (!['closed', 'readOnly', 'enabled'].includes(taskMode)) {
     throw new TypeError('Choose a reviewed taskMode: closed, readOnly or enabled.');
@@ -138,6 +142,9 @@ function buildProduction({
       target: 'node16',
       define: {
         'process.env.MOODSKY_PACKAGED_RELEASE': '"true"',
+        'process.env.MOODSKY_PACKAGED_CHECKINS_PAUSED': JSON.stringify(
+          String(campusCheckinWritesPaused),
+        ),
         'process.env.MOODSKY_BUILD_COMMIT': JSON.stringify(sourceWorktreeDirty ? '' : sourceCommit),
       },
       external: ['wx-server-sdk', '@cloudbase/node-sdk'],
@@ -176,7 +183,7 @@ function buildProduction({
     status: 'local-candidate-not-deployed',
     phoneLoginEnabled,
     taskMode,
-    campusCheckinWritesPausedByDefault: true,
+    campusCheckinWritesPausedByDefault: campusCheckinWritesPaused,
     uploadVersion: APP_VERSION,
     serverBuildVersion: RELEASE_VERSION,
     sourceCommit,
@@ -208,16 +215,26 @@ function buildProduction({
     path.join(outputRoot, 'server.env.example'),
     '# Server-only values. Keep the identity key stable; retain all keys in a secure backup.\n' +
       'MOODSKY_PRODUCTION_ENABLED=false\nMOODSKY_IDENTITY_KEY_HEX=\nMOODSKY_SESSION_KEY_HEX=\nMOODSKY_RECEIPT_KEY_HEX=\n' +
-      'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED=true\nMOODSKY_PHONE_LOGIN_ENABLED=false\n',
+      'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED=' +
+      campusCheckinWritesPaused +
+      '\nMOODSKY_PHONE_LOGIN_ENABLED=false\n',
   );
   return { outputRoot, clientFiles: clientFiles.length, version: APP_VERSION, manifest };
 }
 if (require.main === module) {
   const taskMode = process.argv[3];
+  const checkins = process.argv[4] || '--campus-checkins=paused';
+  if (
+    !['--campus-checkins=paused', '--campus-checkins=enabled'].includes(checkins) ||
+    process.argv.length > 5
+  ) {
+    throw new TypeError('Choose --campus-checkins=paused or --campus-checkins=enabled.');
+  }
   const result = buildProduction({
     outputRoot: process.argv[2],
     taskMode: taskMode === 'isolated' ? undefined : taskMode,
     requireClean: true,
+    campusCheckinWritesPaused: checkins !== '--campus-checkins=enabled',
   });
   console.log(
     JSON.stringify({
@@ -225,6 +242,7 @@ if (require.main === module) {
       clientFiles: result.clientFiles,
       version: result.version,
       taskMode: result.manifest.taskMode,
+      campusCheckinWritesPausedByDefault: result.manifest.campusCheckinWritesPausedByDefault,
     }),
   );
 }

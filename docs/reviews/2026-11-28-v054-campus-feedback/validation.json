@@ -1,0 +1,81 @@
+{
+  "baseCommit": "20f615665f56b69d3ff15607e2c2881c64107f00",
+  "issue": 276,
+  "version": "0.5.4",
+  "completedOn": "2026-11-29",
+  "executor": "Xiang Hong using Codex",
+  "scope": "local synthetic; no cloud deployment or WeChat upload",
+  "checks": [
+    {
+      "check": "full-check",
+      "log": "2026-11-29-v054-check.txt",
+      "logSha256": "f816e51e1152a4198e734ca57d2923da4d0cfde68fccfffddbc49fc0d348b1fe",
+      "exitCode": 0,
+      "cases": 1737
+    },
+    {
+      "check": "directed",
+      "log": "2026-11-28-v054-directed-final.txt",
+      "logSha256": "cac842252d4b6d0549bc970718ae68b9bbcbc091e128e1a7b9ca22ab517e1920",
+      "exitCode": 0,
+      "cases": 107
+    },
+    {
+      "check": "account-final",
+      "log": "2026-11-29-v054-account-final.txt",
+      "logSha256": "abf741158fa76ffb3ed0018b4cfd009b1e17ae9864cc6cd8f7dd743de26b0433",
+      "exitCode": 0,
+      "cases": 32
+    },
+    {
+      "check": "production-offline",
+      "log": "2026-11-29-v054-production.txt",
+      "logSha256": "48870ee89967837ec5c940fa4143c05eb71b8c0275c45ed4905cae1d701445aa",
+      "exitCode": 0,
+      "cases": 8
+    },
+    {
+      "check": "historical-default",
+      "log": "2026-11-28-v054-historical-recheck.txt",
+      "logSha256": "d08249e408917cc9917e93374c23c0b7a0c576f7e16f08504e989f5c5dbca55e",
+      "exitCode": 0,
+      "cases": 42
+    },
+    {
+      "check": "historical-production-before",
+      "log": "2026-11-28-v054-production-config-repro.txt",
+      "logSha256": "7e6e360ee5df55d7071b7b32c76c739f898cbb6a0528ad8729cf7ab3b309d1db",
+      "exitCode": 1,
+      "cases": 42
+    },
+    {
+      "check": "historical-production-after",
+      "log": "2026-11-28-v054-production-config-green.txt",
+      "logSha256": "5395f1e6e1bee15b1a0710c0f20aaa960d2f07d77aa3579a9c354adc44bc7c78",
+      "exitCode": 0,
+      "cases": 42
+    },
+    {
+      "check": "new-regressions-before",
+      "log": "2026-11-28-v054-red.txt",
+      "logSha256": "c38d8f2821d717eb555e79975cd5bafc709bb6d9bd3d9d8a4a2669dd9bb89771",
+      "exitCode": 1,
+      "cases": 54
+    },
+    {
+      "check": "new-package-before",
+      "log": "2026-11-28-v054-package-red.txt",
+      "logSha256": "fe63890b6708246a34da729ac2822c2ab4172d53ae4a33a2a6754353f01e3bb8",
+      "exitCode": 1,
+      "cases": 1
+    }
+  ],
+  "native": {
+    "status": "partial-startup-only",
+    "fullFlowPassed": false,
+    "reason": "automation timeout followed by connection refused; intermediate screenshots not accepted"
+  },
+  "newBehavioursTested": 4,
+  "memberFilesSameBytes": 18,
+  "errors": []
+}

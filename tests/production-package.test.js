@@ -223,6 +223,70 @@ test('unrecognized task scope is rejected before creating a release package', (t
   assert.throws(() => buildProduction({ outputRoot, taskMode: 'readonly' }), /reviewed taskMode/);
   assert.equal(fs.existsSync(outputRoot), false);
 });
+test('campus opt-in reaches the bundled health check and respects emergency pause overrides', async (t) => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'moodsky-campus-package-'));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  assert.throws(
+    () =>
+      buildProduction({
+        outputRoot: path.join(parent, 'invalid'),
+        campusCheckinWritesPaused: 'false',
+      }),
+    /must be a boolean/,
+  );
+  const outputRoot = path.join(parent, 'candidate');
+  const built = buildProduction({ outputRoot, campusCheckinWritesPaused: false });
+  assert.equal(built.manifest.campusCheckinWritesPausedByDefault, false);
+  assert.match(
+    fs.readFileSync(path.join(outputRoot, 'server.env.example'), 'utf8'),
+    /MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED=false/,
+  );
+  const env = {
+    MOODSKY_PRODUCTION_ENABLED: 'true',
+    MOODSKY_IDENTITY_KEY_HEX: '11'.repeat(32),
+    MOODSKY_SESSION_KEY_HEX: '22'.repeat(32),
+    MOODSKY_RECEIPT_KEY_HEX: '33'.repeat(32),
+  };
+  for (const name of ['moodsky-release', 'moodsky-release-maintenance']) {
+    const bundled = path.join(outputRoot, 'cloud', name, 'index.js');
+    const module = { exports: {} };
+    vm.runInNewContext(fs.readFileSync(bundled, 'utf8'), {
+      module,
+      exports: module.exports,
+      Buffer,
+      process: { env },
+      __dirname: path.dirname(bundled),
+      require(id) {
+        if (id === 'wx-server-sdk') {
+          return { DYNAMIC_CURRENT_ENV: 'synthetic_env', init() {} };
+        }
+        if (id === '@cloudbase/node-sdk') {
+          throw new Error('health must not open database');
+        }
+        return require(id);
+      },
+    });
+    if (name === 'moodsky-release') {
+      const health = async () =>
+        (
+          await module.exports.main({
+            apiVersion: '1',
+            requestId: 'req_campus_package',
+            action: 'system.health',
+            payload: {},
+          })
+        ).data;
+      assert.equal((await health()).campusCheckinWritesPaused, false);
+      for (const pause of ['true', 'invalid']) {
+        env.MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED = pause;
+        assert.equal((await health()).campusCheckinWritesPaused, true);
+      }
+      env.MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED = 'false';
+      assert.equal((await health()).campusCheckinWritesPaused, false);
+      delete env.MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED;
+    }
+  }
+});
 test('explicit production package has account page, cloud configuration, denied location declarations and complete hashes', async (t) => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'moodsky-production-package-'));
   t.after(() => {
@@ -233,9 +297,9 @@ test('explicit production package has account page, cloud configuration, denied 
   });
   const outputRoot = path.join(parent, 'candidate');
   const built = buildProduction({ outputRoot });
-  assert.equal(built.version, '0.5.3');
-  assert.equal(built.manifest.uploadVersion, '0.5.3');
-  assert.equal(built.manifest.serverBuildVersion, '0.5.3');
+  assert.equal(built.version, '0.5.4');
+  assert.equal(built.manifest.uploadVersion, '0.5.4');
+  assert.equal(built.manifest.serverBuildVersion, '0.5.4');
   assert.equal(built.manifest.campusCheckinWritesPausedByDefault, true);
   assert.equal(built.manifest.functionName, 'moodsky-release');
   assert.equal(built.manifest.workerName, 'moodsky-release-maintenance');

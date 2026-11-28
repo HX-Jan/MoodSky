@@ -1,0 +1,131 @@
+{
+  "originalFileHashesVerified": 5,
+  "files": [
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/README.md",
+      "sameBytes": true,
+      "sha256": "81fd2851e73c773b2770b546fef494c9c8371a5a56656c9f7b009834a8c10653"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c2-c4-source-manifest.json",
+      "sameBytes": true,
+      "sha256": "c82344b3ea4c687395d13df73ae3e184d0ad1930306002f0953bfb12122c0992"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c2/README.md",
+      "sameBytes": true,
+      "sha256": "9ebe75335f632e479ba8e22bcb110493cbfb39476db9dbb9ca443610539a6327"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c2/progress.md",
+      "sameBytes": true,
+      "sha256": "d3f6d0144d559c62e162d2a80a76cab0327e106a4a68b7bd09353c1b6ff1dbf2"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c3/README.md",
+      "sameBytes": true,
+      "sha256": "90fab3b6ca8feaab4c26a13302e229be779bcb43d9f51679de577e708f3e0ea3"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c3/demo-storyboard.md",
+      "sameBytes": true,
+      "sha256": "5b5f90ec697b4f5194e728743f12dc232eb9d6ed63d6b65eee1bda25b0426542"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c3/progress.md",
+      "sameBytes": true,
+      "sha256": "e00a092f8142dcd433f72ece3562527b618352a6843c33bfe280892c7416fb81"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c4/README.md",
+      "sameBytes": true,
+      "sha256": "8fe0cb6a0fc1bf7d930fa142bf6bfd43a8f87e8f3fab268362f7f7f769d75628"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c4/personal-summary.md",
+      "sameBytes": true,
+      "sha256": "8f4461fba78812ce106e2e622cb01e0770682aa384e2a2c8aab174707e682e28"
+    },
+    {
+      "pr": 277,
+      "head": "35d038d1ea5c4cdd79ccdd685c777bdd4629d268",
+      "path": "docs/alpha/Jiaqi Zhu/c4/progress.md",
+      "sameBytes": true,
+      "sha256": "e0fcf7430cc75d9c1314981a8d2bce2317c795f2668969e34ad146d2d9571f55"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/cloud-campus-handoff.md",
+      "sameBytes": true,
+      "sha256": "528da5ca8f2a4cae8e36c626fb2d544d7078b6357bd6887474d655ea7d3ac619"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/evidence/check-20261128.txt",
+      "sameBytes": true,
+      "sha256": "549330376d31b23286ab125647ff8d15fcb64f88af85774fb47483f2a1fb8fd1"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/evidence/targeted-20261128.txt",
+      "sameBytes": true,
+      "sha256": "91c0b220bdab45e902f75595c22b6468c3c0f0ca783d48854f84b3ef41ba2fa2"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/final-campus-service.csv",
+      "sameBytes": true,
+      "sha256": "c95d8d990c622db8a4da5d4147b3841dec820ba3a7436f6044904c66bd57e819"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/final-campus-service.json",
+      "sameBytes": true,
+      "sha256": "2f2e2ea5dcf14158dc430e328d25ad9fcc9abf338b33586b8d32d894458e164f"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/personal-summary.md",
+      "sameBytes": true,
+      "sha256": "f6632e5def5db55dcdd275f344d4da4423a19426adacbc3542331bb21ef47132"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "docs/alpha/junhan-huang/c4-20261128/progress.md",
+      "sameBytes": true,
+      "sha256": "c97d1e16b0d650aa3514470c144311d9ca4a3f04b3518abfe88551f118f0ee8e"
+    },
+    {
+      "pr": 278,
+      "head": "2fd41ddd5bb51b2b6a311d87ecf5c88a44c9527c",
+      "path": "tools/alpha-jh/build-c4-final.cjs",
+      "sameBytes": true,
+      "sha256": "85ffb36b7f0f5cd31e072fcf0505cdca7a9f2c79537e7cb5b8c651a58b197612"
+    }
+  ]
+}

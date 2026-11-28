@@ -55,6 +55,28 @@ function fixture(overrides = {}) {
   return { controller, state, service, calls, storage, patches, latest: () => patches.at(-1) };
 }
 
+test('an unconfirmed export uses Chinese feedback and retries the exact original request', async () => {
+  const sent = [];
+  const f = fixture({
+    submit: async (request) => {
+      sent.push(request);
+      if (sent.length === 1) {
+        throw new AppError('NETWORK_ERROR', 'Synthetic offline failure: private transport detail');
+      }
+      return { ok: true, data: { jobId: 'synthetic_export', state: 'ready', format: 'json' } };
+    },
+  });
+  await f.controller.load();
+  await f.controller.requestExport();
+  assert.equal(f.latest().notice, '导出申请结果尚未确认，请重试原操作。');
+  assert.equal(f.latest().pendingKind, 'export');
+  assert.equal(f.latest().exportJob, null);
+  await f.controller.retry();
+  assert.equal(sent[1], sent[0]);
+  assert.equal(f.latest().exportJob.state, 'ready');
+  f.controller.dispose();
+});
+
 for (const action of ['refreshExport', 'download']) {
   test(`an unknown preference write keeps ${action} behind the original operation`, async () => {
     let statusReads = 0;
