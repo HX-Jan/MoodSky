@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
 
-function load(environment) {
+function load(environment = { cloudEnabled: false, journalDemo: false }) {
   const filename = path.resolve(__dirname, '../miniprogram/pages/me/index.js');
   const localRequire = createRequire(filename);
   const values = new Map();

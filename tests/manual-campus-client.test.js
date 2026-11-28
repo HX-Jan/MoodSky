@@ -168,6 +168,40 @@ test('old and paused campus backends keep recommendations visible and restore wr
   assert.equal(f.calls.filter((r) => r.action === 'campus.checkIn').length, 1);
   f.controller.dispose();
 });
+test('a pause applied after loading disables new check-ins without trapping a pending request', async () => {
+  const f = fixture();
+  await f.controller.show();
+  f.write(async () => {
+    throw new AppError('NOT_IMPLEMENTED', '校园打卡暂时暂停，可查看已有记录。');
+  });
+  f.controller.complete(placeId);
+  await settle();
+  assert.equal(f.view.checkinWritesUnavailable, true);
+  assert.equal(f.view.checkinPendingPlace, '');
+  assert.equal(f.controller.getWorkStatus().pending, false);
+  f.controller.complete(PLACES[1].placeId);
+  assert.equal(f.calls.filter((r) => r.action === 'campus.checkIn').length, 1);
+  await f.controller.retry();
+  assert.equal(f.view.checkinWritesUnavailable, false);
+  f.controller.dispose();
+});
+test('a pending daily read cannot be bypassed to write before the pause status is known', async () => {
+  const f = fixture();
+  let resolve;
+  f.read(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  const showing = f.controller.show();
+  f.controller.complete(placeId);
+  assert.equal(f.calls.filter((r) => r.action === 'campus.checkIn').length, 0);
+  resolve({ ok: true, data: { date: row.date, items: [], writesPaused: true } });
+  await showing;
+  assert.equal(f.view.checkinWritesUnavailable, true);
+  f.controller.dispose();
+});
 test('unavailable service never fakes completion; malformed acknowledgement retains original operation', async () => {
   const f = fixture();
   await f.controller.show();
@@ -179,6 +213,9 @@ test('unavailable service never fakes completion; malformed acknowledgement reta
   assert.equal(f.view.checkinPlaces[0].completed, false);
   assert.equal(f.controller.getWorkStatus().pending, false);
   assert.match(f.view.checkinError, /暂未开放/);
+  assert.equal(f.view.checkinWritesUnavailable, true);
+  await f.controller.refresh();
+  assert.equal(f.view.checkinWritesUnavailable, false);
   f.write(async () => ({ ok: true, data: { ...row, placeId: PLACES[1].placeId } }));
   f.controller.complete(placeId);
   await settle();

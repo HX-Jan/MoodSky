@@ -43,6 +43,29 @@ function exportNotice(job) {
   }
   return '导出仍在处理中。';
 }
+function operationNotice(error, pending) {
+  const rejected = {
+    UNAUTHENTICATED: '请重新登录后继续。',
+    ACCOUNT_DISABLED: '账号已停用，请返回登录页。',
+    FORBIDDEN: '当前账号无法访问此数据。',
+    INVALID_INPUT: '操作未提交，请检查输入后重新操作。',
+    CONFLICT: '数据状态已变化，请重新载入后操作。',
+    LOCAL_FILE_UNAVAILABLE: '当前微信无法保存或发送文件。你可以在小程序里查看导出内容。',
+    LOCAL_FILE_ERROR: '文件保存失败。请检查存储空间，或在小程序里查看导出内容。',
+    LOCAL_CLEANUP_PENDING: '账号已停用，本机待确认操作暂未清除，请重试查询。',
+    LOCAL_FILE_HANDOFF_FAILED: '微信未能交付文件。可尝试领取兼容文本，或在小程序里查看导出内容。',
+  };
+  if (Object.hasOwn(rejected, error.code)) {
+    return rejected[error.code];
+  }
+  if (pending?.kind === 'export') {
+    return '导出申请结果尚未确认，请重试原操作。';
+  }
+  if (pending?.kind === 'close') {
+    return '注销结果尚未确认，请重试原操作。';
+  }
+  return '操作未完成，请稍后重试。';
+}
 function createProductionAccountController({
   service,
   storage,
@@ -153,10 +176,10 @@ function createProductionAccountController({
         if (isCurrent()) {
           update({
             notice: invalidated
-              ? error.message || '操作结果未确认，请重试原操作。'
+              ? operationNotice(error, pending)
               : preferencePending
                 ? preferenceNotice(error, pending?.kind === 'preferences')
-                : error.message || '操作结果未确认，请重试原操作。',
+                : operationNotice(error, pending),
             ...(invalidated ? { authenticated: false, preferences: {}, exportJob: null } : {}),
           });
         }
@@ -204,7 +227,10 @@ function createProductionAccountController({
     try {
       onClosed(scope);
     } catch {
-      throw new AppError('CONFLICT', '账号已停用，本机待确认操作暂未清除，请重试查询。');
+      throw new AppError(
+        'LOCAL_CLEANUP_PENDING',
+        '账号已停用，本机待确认操作暂未清除，请重试查询。',
+      );
     }
   }
   async function dispatch(isCurrent) {

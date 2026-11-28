@@ -5,7 +5,7 @@
   <view class="content manual-campus">
     <view class="design-title">校园地点</view>
     <view class="manual-campus-subtitle">福州大学旗山校区</view>
-    <view class="manual-campus-note">{{choosingTaskPlace ? '先选一个地点，到达后再点完成打卡。' : '选个地方走走，到达后点完成打卡。'}}</view>
+    <view class="manual-campus-note">{{checkinWritesUnavailable ? '可浏览地点和已有记录，新增打卡以服务开放状态为准。' : (choosingTaskPlace ? '先选一个地点，到达后再点完成打卡。' : '选个地方走走，到达后点完成打卡。')}}</view>
     <view wx:if="{{checkinError}}" class="manual-campus-message" role="alert">
       <view>{{checkinError}}</view>
       <button class="manual-campus-retry button-motion {{buttonMotionStates['b1']}} {{((checkinBusy)) ? 'button-motion-disabled' : ''}}" bindtap="onCheckinRetry" disabled="{{checkinBusy}}" hover-class="manual-campus-pressed button-motion-hover" hover-start-time="0" hover-stay-time="0"
@@ -26,6 +26,7 @@
       <view class="manual-campus-description">{{item.description}}</view>
       <view class="manual-campus-directions">{{item.directions}}</view>
       <view wx:if="{{item.visitNote}}" class="manual-campus-directions">到访提示：{{item.visitNote}}</view>
+      <view wx:if="{{choosingTaskPlace && chosenTaskPlaceId === item.placeId}}" class="manual-campus-note">已选择此地点{{checkinWritesUnavailable ? '，打卡服务暂未开放。' : '，到达后可完成打卡。'}}</view>
       <view wx:if="{{choosingTaskPlace && chosenTaskPlaceId !== item.placeId && !item.completed && checkinPendingPlace !== item.placeId}}" class="manual-campus-choice-row">
         <button class="manual-campus-choice button-motion {{buttonMotionStates['b2' + '_' + index]}} {{((checkinBusy || checkinPendingPlace)) ? 'button-motion-disabled' : ''}}" aria-label="选择{{item.name}}" bindtap="onChooseTaskPlace" data-place-id="{{item.placeId}}" disabled="{{checkinBusy || checkinPendingPlace}}" hover-class="manual-campus-choice--pressed button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b2' + '_' + index}}"
@@ -43,7 +44,7 @@
         bindtouchend="onButtonPressRelease"
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
-      ><text class="manual-campus-button-label">{{item.completed ? '今日已打卡' : (checkinPendingPlace === item.placeId ? '等待确认' : (checkinWritesUnavailable ? '暂不可打卡' : '完成打卡'))}}</text></button>
+      ><text class="manual-campus-button-label">{{item.completed ? '今日已打卡' : (checkinPendingPlace === item.placeId ? '等待确认' : (checkinWritesUnavailable ? '打卡暂未开放' : '完成打卡'))}}</text></button>
     </view>
     <view class="manual-campus-footnote">开放情况以现场为准，请留意校园公告。</view>
     <view id="checkin-history" class="manual-campus-history-section">

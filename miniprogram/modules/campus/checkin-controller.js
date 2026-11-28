@@ -296,6 +296,9 @@ function createCheckinController({
           return;
         }
         pending = null;
+        if (UNAVAILABLE_CODES.includes(e.code)) {
+          writesUnavailable = true;
+        }
         error = UNAVAILABLE_CODES.includes(e.code) ? '打卡服务暂未开放，请稍后再试。' : e.message;
       } else {
         error = '打卡结果尚未确认，请重试原操作。';
@@ -390,6 +393,7 @@ function createCheckinController({
         !visible ||
         disposed ||
         pending ||
+        loading ||
         storageBlocked ||
         writesUnavailable ||
         flight ||
