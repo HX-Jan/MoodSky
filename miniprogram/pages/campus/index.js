@@ -395,6 +395,9 @@ const pageDefinition = {
       this.data.choosingTaskPlace &&
       !this.data.checkinBusy &&
       !this.data.checkinPendingPlace &&
+      !this.data.checkinPlaces.some(
+        (place) => place.placeId === placeId && place.available === false,
+      ) &&
       PLACES.some((place) => place.placeId === placeId)
     ) {
       this.setData({ chosenTaskPlaceId: placeId });

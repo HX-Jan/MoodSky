@@ -1,0 +1,89 @@
+{
+  "baseCommit": "0890100565a62e44b7fccf3e6e026ad57d64586f",
+  "issue": 280,
+  "version": "0.5.5",
+  "executedOn": "2026-11-29",
+  "executor": "Xiang Hong using Codex",
+  "checks": [
+    {
+      "check": "before",
+      "log": "2026-11-29-alpha-retirement-red.txt",
+      "sha256": "8b50d1385c54160abb8f320eae07cdc3d150cdd2898b2f9aaca95c3624e35a07",
+      "exitCode": 1,
+      "cases": 73
+    },
+    {
+      "check": "page-before",
+      "log": "2026-11-29-alpha-retirement-page-red.txt",
+      "sha256": "9ded6ad7de4de2e990868a6278a4d7db96a29ddea6b0c7a15c2343fc992d3a78",
+      "exitCode": 1,
+      "cases": 2
+    },
+    {
+      "check": "targeted",
+      "log": "2026-11-29-alpha-retirement-targeted.txt",
+      "sha256": "4a29acd5d5272dd946fc9fe3238000624c34fbde85c53be60677d870db0a52e8",
+      "exitCode": 0,
+      "cases": 122
+    },
+    {
+      "check": "full-check",
+      "log": "2026-11-29-alpha-retirement-check.txt",
+      "sha256": "a7d473815972fce14ac572b9b2fcdbbeff5711b9c39598fd1f4d179f65ecd5b0",
+      "exitCode": 0,
+      "cases": 1745
+    },
+    {
+      "check": "production-offline",
+      "log": "2026-11-29-alpha-retirement-production.txt",
+      "sha256": "9990f5c95690aaea599a5c26ccfc9e08d68d10eb50b7df36a949bdd7ccd0fce8",
+      "exitCode": 0,
+      "cases": 8
+    },
+    {
+      "check": "ab-offline",
+      "log": "2026-11-29-alpha-retirement-ab.txt",
+      "sha256": "798e46ba317db0b9909891b5e69c8c790af17ad72628e8e549c52e1d4e12bbca",
+      "exitCode": 0,
+      "cases": 16
+    }
+  ],
+  "nativeCompilation": {
+    "layer": "OFFICIAL_WECHAT_COMPILER_LOCAL_ONLY",
+    "version": "0.5.5",
+    "results": [
+      {
+        "compiler": "wcc.exe",
+        "exitCode": 0,
+        "files": 18,
+        "outputBytes": 299434,
+        "outputSha256": "10efa8c10f880d921502d9a4d7e65023d79cb0479e02d2b3fdb37510645b250b"
+      },
+      {
+        "compiler": "wcsc.exe",
+        "exitCode": 0,
+        "files": 21,
+        "outputBytes": 11007,
+        "outputSha256": "e868d326641e05f561d6e37e6c29ccee604906832cc2c35b05dc5ca8f118cc01"
+      }
+    ],
+    "sourceWxmlSha256": "5c109ff88dbf1fb830320d40a6c2fd05a7d0a76d64bb3fd4655df2af5287ef8b"
+  },
+  "sourceWorktreeDirty": true,
+  "localSyntheticOnly": true,
+  "deployed": false,
+  "uploaded": false,
+  "errors": [],
+  "nativeLayout": {
+    "layer": "OFFICIAL_SIMULATOR_SYNTHETIC_LAYOUT_FIXTURE_NO_CLOUD",
+    "status": "observed",
+    "rawScreenshots": 2,
+    "sourceFilesSameBytes": true,
+    "nativeBackendVerified": false,
+    "screenshots": {
+      "01-disabled.jpg": "aa05eb179da20cd2cede8aca701afef269ba47f194793993680dcb5da434971a",
+      "02-selected-active.jpg": "9ebf668a91186bebde56c13bbdaa6360d9dd8a19ff51879fd9c8c7c39eb43818"
+    },
+    "earlierAutomationTransport": "timeout; used native window for layout validation"
+  }
+}

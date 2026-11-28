@@ -51,6 +51,7 @@ function createCheckinController({
     error = '',
     loading = false,
     writesUnavailable = false,
+    unavailablePlaceIds = [],
     dayExpired = false,
     storageBlocked = false;
   let readOperation = null,
@@ -136,6 +137,7 @@ function createCheckinController({
     publish({
       checkinPlaces: PLACES.map((p) => ({
         ...p,
+        available: !unavailablePlaceIds.includes(p.placeId),
         completed: !dayExpired && records.some((r) => r.placeId === p.placeId && r.date === date),
       })),
       checkinSignedIn: current(binding),
@@ -177,8 +179,13 @@ function createCheckinController({
           return false;
         }
         const data = result?.data;
+        const unavailable = data?.unavailablePlaceIds === undefined ? [] : data.unavailablePlaceIds;
         if (
           result.ok !== true ||
+          !Array.isArray(unavailable) ||
+          unavailable.length > PLACES.length ||
+          new Set(unavailable).size !== unavailable.length ||
+          unavailable.some((id) => !PLACES.some((p) => p.placeId === id)) ||
           !isBusinessDate(data?.date) ||
           !Array.isArray(data.items) ||
           data.items.length > PLACES.length ||
@@ -193,6 +200,7 @@ function createCheckinController({
           }
         });
         records = data.items;
+        unavailablePlaceIds = unavailable.slice();
         date = data.date;
         writesUnavailable = data.writesPaused === true;
         if (writesUnavailable) {
@@ -296,6 +304,13 @@ function createCheckinController({
           return;
         }
         pending = null;
+        if (e.code === 'INVALID_INPUT' && visible) {
+          flight = false;
+          await refresh();
+          if (!current(operation.binding) || disposed) {
+            return;
+          }
+        }
         if (UNAVAILABLE_CODES.includes(e.code)) {
           writesUnavailable = true;
         }
@@ -322,6 +337,7 @@ function createCheckinController({
     date = '';
     dayExpired = false;
     writesUnavailable = false;
+    unavailablePlaceIds = [];
     error = '';
     loading = false;
     if (visible) {
@@ -396,6 +412,7 @@ function createCheckinController({
         loading ||
         storageBlocked ||
         writesUnavailable ||
+        unavailablePlaceIds.includes(placeId) ||
         flight ||
         !PLACES.some((p) => p.placeId === placeId)
       ) {

@@ -4,6 +4,7 @@ const { PLACES } = require('../shared/campus-checkins');
 const { businessDate, isBusinessDate } = require('../shared/date');
 const { ownerPage } = require('../domains/storage-support');
 const { createAccountTransactions } = require('../stores/account-transaction');
+const { createRepositories } = require('../repositories');
 const key = (prefix, values) =>
   prefix + createHash('sha256').update(JSON.stringify(values)).digest('hex');
 const checkinId = (ownerId, placeId, date) => key('checkin_', [ownerId, placeId, date]);
@@ -16,6 +17,29 @@ const fail = () => {
   throw new AppError('CONFLICT', '打卡记录暂时无法确认，请重试原操作。');
 };
 function createProductionCheckins({ db, now = () => new Date(), writesPaused = false }) {
+  const catalogue = createRepositories({ database: () => db }).places;
+  async function placeAvailable(tx, placeId) {
+    // Existing catalogue document ids can differ from their public placeId.
+    const found = await catalogue.findByPlaceId(placeId);
+    if (!found) {
+      return true;
+    }
+    if (typeof found._id !== 'string' || !found._id) {
+      throw new AppError('CONFLICT', '地点状态暂时无法确认，请重新读取。');
+    }
+    // Read the current row in the same transaction as the check-in write so a
+    // concurrent operator update cannot be accepted from a stale query result.
+    const row = (await tx.collection('places').doc(found._id).get()).data;
+    if (
+      !row ||
+      row._id !== found._id ||
+      row.placeId !== placeId ||
+      typeof row.enabled !== 'boolean'
+    ) {
+      throw new AppError('CONFLICT', '地点状态暂时无法确认，请重新读取。');
+    }
+    return row.enabled;
+  }
   // A separate record collection shares the existing activity export revision/fence.
   const accounts = createAccountTransactions(db, {
     taskLayoutRequired: true,
@@ -162,13 +186,22 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       }
       if (!writing) {
         const items = [];
+        const unavailablePlaceIds = [];
         for (const place of PLACES) {
           const { row, prior } = await pair(place.placeId, date);
           if (row || prior) {
             items.push(row ? project(row, ownerId) : legacyRow(prior));
           }
+          if (!(await placeAvailable(tx, place.placeId))) {
+            unavailablePlaceIds.push(place.placeId);
+          }
         }
-        return writesPaused ? { date, items, writesPaused: true } : { date, items };
+        return {
+          date,
+          items,
+          ...(writesPaused ? { writesPaused: true } : {}),
+          ...(unavailablePlaceIds.length ? { unavailablePlaceIds } : {}),
+        };
       }
       const oldReceipt = legacy?.requests.find((r) => r.id === requestId);
       if (oldReceipt) {
@@ -221,6 +254,9 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       // Already committed requests can still return their original receipt while paused.
       if (writesPaused) {
         throw new AppError('NOT_IMPLEMENTED', '校园打卡暂时暂停，可查看已有记录。');
+      }
+      if (!(await placeAvailable(tx, payload.placeId))) {
+        throw new AppError('INVALID_INPUT', '此地点已下架，请选择其他地点。');
       }
       const id = checkinId(ownerId, payload.placeId, date);
       const ref = tx.collection('place_checkins').doc(id);
