@@ -1,13 +1,15 @@
 const { createHash } = require('node:crypto');
 const { AppError } = require('../shared/result');
-const { PLACES } = require('../shared/campus-checkins');
+const { PLACES, isTaskId } = require('../shared/campus-checkins');
+const { historyId, TASK_LAYOUT } = require('../stores/transactional-tasks');
 const { businessDate, isBusinessDate } = require('../shared/date');
 const { ownerPage } = require('../domains/storage-support');
 const { createAccountTransactions } = require('../stores/account-transaction');
 const { createRepositories } = require('../repositories');
 const key = (prefix, values) =>
   prefix + createHash('sha256').update(JSON.stringify(values)).digest('hex');
-const checkinId = (ownerId, placeId, date) => key('checkin_', [ownerId, placeId, date]);
+const checkinId = (ownerId, placeId, date, taskId) =>
+  key('checkin_', [ownerId, placeId, date, ...(taskId ? [taskId] : [])]);
 const sameInstant = (a, b) => Date.parse(a.completedAt) === Date.parse(b.completedAt);
 // Stored history may reference a place that has since been removed from the
 // recommendation catalogue. New writes are still checked against PLACES below;
@@ -45,6 +47,21 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
     taskLayoutRequired: true,
     sourceDomain: 'tasks',
   });
+  async function requireTask(tx, ownerId, taskId, date, writing = false) {
+    const id = historyId(ownerId, taskId, date);
+    const selected = (await tx.collection('task_history').doc(id).get()).data;
+    if (
+      !selected ||
+      selected.ownerId !== ownerId ||
+      selected._id !== id ||
+      selected.layout !== TASK_LAYOUT ||
+      selected.taskId !== taskId ||
+      selected.date !== date ||
+      (writing && selected.state !== 'selected')
+    ) {
+      throw new AppError('INVALID_INPUT', '请返回小任务重新选择当前任务。');
+    }
+  }
   function project(row, ownerId) {
     if (
       !row ||
@@ -52,7 +69,8 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       typeof row.placeId !== 'string' ||
       !PLACE_ID_PATTERN.test(row.placeId) ||
       !isBusinessDate(row.date) ||
-      row._id !== checkinId(ownerId, row.placeId, row.date) ||
+      (row.taskId !== undefined && !isTaskId(row.taskId)) ||
+      row._id !== checkinId(ownerId, row.placeId, row.date, row.taskId) ||
       typeof row.completedAt !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(
         row.completedAt,
@@ -63,18 +81,31 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
     ) {
       fail();
     }
-    return { placeId: row.placeId, date: row.date, completedAt: row.completedAt };
+    return {
+      placeId: row.placeId,
+      date: row.date,
+      completedAt: row.completedAt,
+      ...(row.taskId ? { taskId: row.taskId } : {}),
+    };
   }
   return async (request) => {
     const ownerId = request.actor.accountId;
     const { payload, requestId, action } = request;
     const writing = ['campus.checkIn', 'campus.checkin'].includes(action);
+    const taskId = payload.taskId;
     const history =
-      action === 'campus.checkinHistory' || (!writing && Object.keys(payload).length > 0);
+      action === 'campus.checkinHistory' ||
+      (!writing && ['page', 'pageSize'].some((k) => Object.hasOwn(payload, k)));
     if (
       Object.keys(payload).some((k) =>
-        writing ? k !== 'placeId' : !['page', 'pageSize'].includes(k),
+        writing
+          ? !['placeId', 'taskId'].includes(k)
+          : history
+            ? !['page', 'pageSize'].includes(k)
+            : k !== 'taskId',
       ) ||
+      (Object.hasOwn(payload, 'taskId') &&
+        (!isTaskId(taskId) || !['campus.checkIn', 'campus.checkins'].includes(action))) ||
       (history &&
         (!Number.isInteger(payload.page ?? 1) ||
           (payload.page ?? 1) < 1 ||
@@ -105,19 +136,21 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           fail();
         }
         return project(
-          { ...row, ownerId, _id: checkinId(ownerId, row.placeId, row.date) },
+          { ...row, ownerId, _id: checkinId(ownerId, row.placeId, row.date, row.taskId) },
           ownerId,
         );
       };
-      async function pair(placeId, day, expected) {
+      async function pair(placeId, day, expected, context = taskId) {
         const row = (
           await tx
             .collection('place_checkins')
-            .doc(checkinId(ownerId, placeId, day))
+            .doc(checkinId(ownerId, placeId, day, context))
             .get()
         ).data;
         const matches =
-          legacy?.visits.filter((v) => v?.placeId === placeId && v.date === day) || [];
+          legacy?.visits.filter(
+            (v) => v?.placeId === placeId && v.date === day && (v.taskId || '') === (context || ''),
+          ) || [];
         if (matches.length > 1) {
           fail();
         }
@@ -140,7 +173,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         const rows = new Map();
         for (const row of legacy?.visits || []) {
           const view = legacyRow(row);
-          const id = JSON.stringify([view.placeId, view.date]);
+          const id = JSON.stringify([view.placeId, view.date, view.taskId || '']);
           if (rows.has(id)) {
             fail();
           }
@@ -157,7 +190,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           for (const candidate of page) {
             const row = (await tx.collection('place_checkins').doc(candidate._id).get()).data;
             const view = project(row, ownerId),
-              id = JSON.stringify([view.placeId, view.date]);
+              id = JSON.stringify([view.placeId, view.date, view.taskId || '']);
             const prior = rows.get(id);
             if (prior && !sameInstant(prior, view)) {
               fail();
@@ -172,7 +205,8 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         const items = [...rows.values()].sort(
           (a, b) =>
             Date.parse(b.completedAt) - Date.parse(a.completedAt) ||
-            a.placeId.localeCompare(b.placeId),
+            a.placeId.localeCompare(b.placeId) ||
+            (a.taskId || '').localeCompare(b.taskId || ''),
         );
         const page = payload.page ?? 1,
           pageSize = payload.pageSize ?? 10;
@@ -185,6 +219,9 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         };
       }
       if (!writing) {
+        if (taskId) {
+          await requireTask(tx, ownerId, taskId, date);
+        }
         const items = [];
         const unavailablePlaceIds = [];
         for (const place of PLACES) {
@@ -201,11 +238,13 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           items,
           ...(writesPaused ? { writesPaused: true } : {}),
           ...(unavailablePlaceIds.length ? { unavailablePlaceIds } : {}),
+          ...(taskId ? { taskId } : {}),
         };
       }
       const oldReceipt = legacy?.requests.find((r) => r.id === requestId);
       if (oldReceipt) {
         if (
+          taskId !== undefined ||
           oldReceipt.placeId !== payload.placeId ||
           oldReceipt.result?.visit?.placeId !== payload.placeId
         ) {
@@ -231,12 +270,13 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           receipt.ownerId !== ownerId ||
           !['campus.checkIn', 'campus.checkin'].includes(receipt.action) ||
           receipt.requestId !== requestId ||
-          receipt.placeId !== payload.placeId
+          receipt.placeId !== payload.placeId ||
+          (receipt.taskId || '') !== (taskId || '')
         ) {
           fail();
         }
         const result = project(receipt.result, ownerId);
-        if (result.placeId !== payload.placeId) {
+        if (result.placeId !== payload.placeId || (result.taskId || '') !== (taskId || '')) {
           fail();
         }
         await pair(payload.placeId, result.date, result);
@@ -245,7 +285,8 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         if (
           !sameInstant(legacyRow(visit), result) ||
           visit.placeId !== result.placeId ||
-          visit.date !== result.date
+          visit.date !== result.date ||
+          (visit.taskId || '') !== (result.taskId || '')
         ) {
           fail();
         }
@@ -258,7 +299,10 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       if (!(await placeAvailable(tx, payload.placeId))) {
         throw new AppError('INVALID_INPUT', '此地点已下架，请选择其他地点。');
       }
-      const id = checkinId(ownerId, payload.placeId, date);
+      if (taskId) {
+        await requireTask(tx, ownerId, taskId, date, true);
+      }
+      const id = checkinId(ownerId, payload.placeId, date, taskId);
       const ref = tx.collection('place_checkins').doc(id);
       const existing = await pair(payload.placeId, date);
       const duplicated = Boolean(existing.row || existing.prior);
@@ -274,6 +318,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           placeId: payload.placeId,
           date,
           completedAt: stamp.toISOString(),
+          ...(taskId ? { taskId } : {}),
         };
         const data = { ...row };
         delete data._id;
@@ -287,6 +332,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           action,
           requestId,
           placeId: payload.placeId,
+          ...(taskId ? { taskId } : {}),
           result: row,
           duplicated,
           legacyVisit: visit,

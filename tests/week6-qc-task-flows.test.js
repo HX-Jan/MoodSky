@@ -10,6 +10,7 @@ const { createSessionState } = require('../miniprogram/services/session-state');
 const { createLocalStorage } = require('./helpers/local-storage');
 const { createCloudTaskController } = require('../miniprogram/modules/tasks/cloud');
 const { createJournalController } = require('../miniprogram/modules/journal/controller');
+const { createCheckinController } = require('../miniprogram/modules/campus/checkin-controller');
 const { DEFAULT_TASKS } = require('../miniprogram/shared/task-catalogue');
 const { PLACES } = require('../miniprogram/shared/campus-checkins');
 const event = (dataset) => ({ currentTarget: { dataset } });
@@ -96,6 +97,12 @@ async function fixture(world, mode = 'enabled') {
               createJournalController({ ...o, now: () => world.now, sessionState: state }),
           };
         }
+        if (id.endsWith('/modules/campus/checkin-controller')) {
+          return {
+            createCheckinController: (o) =>
+              createCheckinController({ ...o, clock: () => world.now }),
+          };
+        }
         return local(id);
       },
     });
@@ -146,7 +153,7 @@ for (const mode of ['closed', 'readOnly', 'enabled']) {
       } else {
         assert.equal(page.data.suggestions.find((x) => x.id === ids[0]).state, 'selected');
         assert.equal(w.rows('task_history').length, 1);
-        assert.equal(f.navigations[0], '/pages/campus/index?fromTask=1');
+        assert.equal(f.navigations[0], '/pages/campus/index?fromTask=1&taskId=' + ids[0]);
       }
       page.onUnload();
     });
@@ -239,7 +246,7 @@ for (const destination of ['campus', 'journal']) {
         const saved = await w.call(w.request('journal.get', { date: '2026-11-18' }));
         assert.equal(saved.data.entry.weather, 'SUNNY');
       } else {
-        const child = f.load('campus', { fromTask: '1' });
+        const child = f.load('campus', { fromTask: '1', taskId: id });
         await f.settled(() => !child.data.checkinLoading);
         child.onChooseTaskPlace(event({ placeId: PLACES[0].placeId }));
         await child.onCheckinTap(event({ placeId: PLACES[0].placeId }));
@@ -262,6 +269,44 @@ for (const destination of ['campus', 'journal']) {
     });
   });
 }
+
+test('walking and reading Page round trips keep independent check-ins at the same place', async () => {
+  await withLocalWorld(
+    async (w) => {
+      const f = await fixture(w),
+        parent = f.load('tasks');
+      await f.settled(() => parent.data.taskListLoaded);
+      for (const taskId of ids.slice(0, 2)) {
+        await parent.onTaskAction(event({ taskId, action: 'select' }));
+        assert.equal(f.navigations.at(-1), '/pages/campus/index?fromTask=1&taskId=' + taskId);
+        parent.onHide();
+        const child = f.load('campus', { fromTask: '1', taskId });
+        await f.settled(() => !child.data.checkinLoading);
+        assert.equal(child.data.checkinError, '');
+        assert.equal(child.data.checkinPlaces[0].completed, false);
+        child.onChooseTaskPlace(event({ placeId: PLACES[0].placeId }));
+        await child.onCheckinTap(event({ placeId: PLACES[0].placeId }));
+        await f.settled(() => !child.data.checkinBusy && !child.data.checkinLoading);
+        assert.equal(child.data.checkinPlaces[0].completed, true);
+        child.onHide();
+        child.onUnload();
+        f.pages.pop();
+        parent.onShow();
+        await f.settled(() => parent.data.taskListLoaded);
+        assert.equal(parent.data.suggestions.find((x) => x.id === taskId).state, 'selected');
+        await parent.onTaskAction(event({ taskId, action: 'complete' }));
+        assert.equal(parent.data.suggestions.find((x) => x.id === taskId).state, 'completed');
+      }
+      assert.equal(w.rows('place_checkins').length, 2);
+      assert.deepEqual(
+        new Set(w.rows('place_checkins').map((x) => x.taskId)),
+        new Set(ids.slice(0, 2)),
+      );
+      parent.onUnload();
+    },
+    { campusWritesPaused: false },
+  );
+});
 
 test('W6-QC server readOnly and failed reads remain distinguishable from confirmed empty history', async () => {
   await withLocalWorld(async (w) => {

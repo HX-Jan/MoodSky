@@ -1,0 +1,22 @@
+{
+  "sourceBaseline": "4941bc55a6c41b45faad55cdfa9e1493dff2d479",
+  "sourceWorktreeDirty": true,
+  "realCloud": false,
+  "syntheticLayoutOnly": true,
+  "fixtureModified": ["app.js", "config/environment.local.js", "project.config.json"],
+  "sourcePageBytesEqual": true,
+  "compile": [
+    {
+      "kind": "wxml",
+      "files": 18,
+      "exitCode": 0,
+      "outputSha256": "15445160eb32d1e0c64a41e3c9cb2d995ddd82b5f96f9bff39bc80af40877cbc"
+    },
+    {
+      "kind": "wxss",
+      "files": 21,
+      "exitCode": 0,
+      "outputSha256": "e868d326641e05f561d6e37e6c29ccee604906832cc2c35b05dc5ca8f118cc01"
+    }
+  ]
+}

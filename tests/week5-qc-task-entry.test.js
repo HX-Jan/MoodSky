@@ -168,7 +168,7 @@ test('confirmed tasks open their own activity, while an ordinary task stays in t
   f.page.onOpenActivity(choose);
   assert.deepEqual(
     f.navigations.map((request) => request.url),
-    ['/pages/campus/index?fromTask=1'],
+    ['/pages/campus/index?fromTask=1&taskId=synthetic_w5'],
   );
   f.page.onHide();
   f.page.onShow();
@@ -176,7 +176,7 @@ test('confirmed tasks open their own activity, while an ordinary task stays in t
   await f.page.onTaskAction(event({ taskId: 'indoor', action: 'select' }));
   assert.equal(f.navigations.length, 1);
   await f.page.onTaskAction(choose);
-  assert.equal(f.navigations[1].url, '/pages/campus/index?fromTask=1');
+  assert.equal(f.navigations[1].url, '/pages/campus/index?fromTask=1&taskId=synthetic_w5');
   f.page.onHide();
   f.page.onShow();
   await setImmediate();

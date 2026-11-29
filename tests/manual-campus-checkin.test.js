@@ -12,6 +12,7 @@ const {
   accountId,
 } = require('../cloudfunctions/moodsky/production/config');
 const { PLACES } = require('../miniprogram/shared/campus-checkins');
+const { DEFAULT_TASKS } = require('../miniprogram/shared/task-catalogue');
 const config = readProductionConfig({
   MOODSKY_PRODUCTION_ENABLED: 'true',
   MOODSKY_IDENTITY_KEY_HEX: '11'.repeat(32),
@@ -19,7 +20,7 @@ const config = readProductionConfig({
   MOODSKY_RECEIPT_KEY_HEX: '33'.repeat(32),
 });
 const placeId = PLACES[0].placeId;
-function client(db) {
+function client(db, tasksWritesEnabled = false) {
   let time = new Date('2026-11-04T15:59:59.000Z'),
     sequence = 0;
   let writesPaused = false;
@@ -33,6 +34,7 @@ function client(db) {
     },
     async call(who, action, payload = {}, id) {
       const entry = createProductionEntry({
+        tasksWritesEnabled,
         readIdentity: () => ({
           APPID: APP_ID,
           ENV: ENV_ID,
@@ -283,6 +285,39 @@ test('disabled account cannot check in or read; cleanup deletes only its private
   );
   assert.equal(ok(await c.call('b', 'campus.checkins')).items.length, 1);
 });
+test('cleanup removes every task-scoped visit for A while preserving B and public places', async () => {
+  const seed = Object.fromEntries(DEFAULT_TASKS.map((row) => ['task_templates:' + row._id, row]));
+  seed['places:public_fixture'] = { _id: 'public_fixture', placeId, enabled: true };
+  const f = databaseFixture(seed),
+    c = client(f.db, true);
+  for (const who of ['a', 'b']) {
+    ok(await c.call(who, 'account.session'));
+    for (const task of DEFAULT_TASKS.slice(0, 2)) {
+      ok(await c.call(who, 'tasks.transition', { taskId: task._id, transition: 'select' }));
+      ok(await c.call(who, 'campus.checkIn', { placeId, taskId: task._id }));
+    }
+  }
+  const closed = ok(await c.call('a', 'account.close', { confirm: 'CLOSE' }));
+  const worker = createProductionCleanup({ db: f.db });
+  let result;
+  for (let i = 0; i < 20; i++) {
+    result = await worker.step(closed.cleanup.jobId);
+    if (result.state === 'completed') {
+      break;
+    }
+  }
+  assert.equal(result.state, 'completed');
+  const visits = Object.entries(f.inspect())
+    .filter(([key]) => key.startsWith('place_checkins:'))
+    .map(([, value]) => value);
+  assert.equal(
+    visits.some((x) => x.ownerId === accountId(config, 'a')),
+    false,
+  );
+  assert.equal(visits.filter((x) => x.ownerId === accountId(config, 'b')).length, 2);
+  assert.deepEqual(f.inspect()['places:public_fixture'], seed['places:public_fixture']);
+});
+
 test('installed native SDK executes manual checkin, retry and export through the production adapter offline', async () => {
   await withOfflineWxDatabase(
     {},

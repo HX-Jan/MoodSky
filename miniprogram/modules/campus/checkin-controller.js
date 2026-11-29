@@ -1,4 +1,4 @@
-const { PLACES } = require('../../shared/campus-checkins');
+const { PLACES, isTaskId } = require('../../shared/campus-checkins');
 const { isBusinessDate, businessDate } = require('../../shared/date');
 const { AppError } = require('../../shared/result');
 const { createCheckinHistory } = require('./checkin-history-controller');
@@ -18,6 +18,7 @@ function validateRecord(row, allowRetired = false) {
     !PLACE_ID_PATTERN.test(row.placeId) ||
     (!allowRetired && !PLACES.some((place) => place.placeId === row.placeId)) ||
     !isBusinessDate(row.date) ||
+    (row.taskId !== undefined && !isTaskId(row.taskId)) ||
     typeof row.completedAt !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(row.completedAt) ||
     !isBusinessDate(row.completedAt.slice(0, 10)) ||
@@ -36,11 +37,15 @@ function createCheckinController({
   login,
   historyLogin = login,
   pendingStorage,
+  taskId = '',
   toast = () => {},
   clock = () => new Date(),
   schedule = (fn, delay) => setTimeout(fn, delay),
   cancel = (timer) => clearTimeout(timer),
 }) {
+  if (taskId && !isTaskId(taskId)) {
+    throw new AppError('INVALID_INPUT', '小任务入口无效，请重新选择。');
+  }
   let visible = false,
     disposed = false,
     sequence = 0;
@@ -112,7 +117,10 @@ function createCheckinController({
       storageBlocked = false;
       if (request) {
         pending = { placeId: request.payload.placeId, binding, request };
-        error = '打卡结果尚未确认，请重试原操作。';
+        error =
+          (request.payload.taskId || '') === taskId
+            ? '打卡结果尚未确认，请重试原操作。'
+            : '上次打卡结果尚未确认，请先重试原操作，再进行当前任务。';
       }
       return true;
     } catch {
@@ -174,7 +182,9 @@ function createCheckinController({
       let succeeded = false,
         crossedDay = false;
       try {
-        const result = await service.submit(service.createRequest('campus.checkins'));
+        const result = await service.submit(
+          service.createRequest('campus.checkins', taskId ? { taskId } : {}),
+        );
         if (token !== sequence || !visible || disposed || !current(scope)) {
           return false;
         }
@@ -182,6 +192,7 @@ function createCheckinController({
         const unavailable = data?.unavailablePlaceIds === undefined ? [] : data.unavailablePlaceIds;
         if (
           result.ok !== true ||
+          (data?.taskId || '') !== taskId ||
           !Array.isArray(unavailable) ||
           unavailable.length > PLACES.length ||
           new Set(unavailable).size !== unavailable.length ||
@@ -195,7 +206,7 @@ function createCheckinController({
         }
         data.items.forEach((r) => {
           validateRecord(r);
-          if (r.date !== data.date) {
+          if (r.date !== data.date || (r.taskId || '') !== taskId) {
             throw new AppError('INVALID_RESPONSE', '打卡日期不一致。');
           }
         });
@@ -267,7 +278,11 @@ function createCheckinController({
         return;
       }
       const row = validateRecord(result?.data);
-      if (result.ok !== true || row.placeId !== operation.placeId) {
+      if (
+        result.ok !== true ||
+        row.placeId !== operation.placeId ||
+        (row.taskId || '') !== (operation.request.payload.taskId || '')
+      ) {
         throw new AppError('INVALID_RESPONSE', '打卡结果暂时无法确认。');
       }
       if (!clearPending(operation)) {
@@ -277,9 +292,11 @@ function createCheckinController({
       flight = false;
       date = row.date;
       dayExpired = date !== businessDate(clock());
-      records = records.filter((r) => r.placeId !== row.placeId && r.date === date).concat(row);
+      if ((row.taskId || '') === taskId) {
+        records = records.filter((r) => r.placeId !== row.placeId && r.date === date).concat(row);
+      }
       if (visible) {
-        toast('已打卡');
+        toast((row.taskId || '') === taskId ? '已打卡' : '上次打卡已确认');
         await refresh();
       }
     } catch (e) {
@@ -366,7 +383,10 @@ function createCheckinController({
       render();
       if (pending) {
         if (!flight) {
-          error = '打卡结果尚未确认，请重试原操作。';
+          error =
+            (pending.request.payload.taskId || '') === taskId
+              ? '打卡结果尚未确认，请重试原操作。'
+              : '上次打卡结果尚未确认，请先重试原操作，再进行当前任务。';
           render();
         }
         return;
@@ -410,6 +430,7 @@ function createCheckinController({
         disposed ||
         pending ||
         loading ||
+        (taskId && !date) ||
         storageBlocked ||
         writesUnavailable ||
         unavailablePlaceIds.includes(placeId) ||
@@ -429,7 +450,10 @@ function createCheckinController({
         render();
         return;
       }
-      const request = service.createRequest('campus.checkIn', { placeId });
+      const request = service.createRequest('campus.checkIn', {
+        placeId,
+        ...(taskId ? { taskId } : {}),
+      });
       try {
         pendingStorage?.save(binding.scope, request);
       } catch {

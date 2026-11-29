@@ -15,7 +15,8 @@ const {
   pausePageNavigation,
   isPageNavigationBlocked,
 } = require('../../modules/system/page-navigation');
-const { PLACES } = require('../../shared/campus-checkins');
+const { PLACES, isTaskId } = require('../../shared/campus-checkins');
+const { DEFAULT_TASKS } = require('../../shared/task-catalogue');
 const environment = require('../../config/environment.local');
 const { isExperience } = require('../../config/experience');
 const preview = require('../../modules/campus/simulated-weather');
@@ -153,6 +154,8 @@ const pageDefinition = {
     checkinHistoryRestart: false,
     manualCheckinMode: !isExperience(environment),
     choosingTaskPlace: false,
+    checkinTaskTitle: '',
+    checkinTaskId: '',
     chosenTaskPlaceId: '',
     checkinRefreshing: false,
     checkinScrollTarget: '',
@@ -229,10 +232,26 @@ const pageDefinition = {
     this._disposed = false;
     this._campusVisible = true;
     if (this.data.manualCheckinMode) {
-      this.setData({ choosingTaskPlace: options.fromTask === '1' });
+      const fromTask = options.fromTask === '1';
+      const taskId = fromTask && isTaskId(options.taskId) ? options.taskId : '';
+      if (fromTask && Object.hasOwn(options, 'taskId') && !taskId) {
+        this.setData({
+          checkinWritesUnavailable: true,
+          checkinError: '小任务入口无效，请返回小任务重新选择。',
+        });
+        return;
+      }
+      this.setData({
+        choosingTaskPlace: fromTask,
+        checkinTaskId: taskId,
+        checkinTaskTitle: taskId
+          ? DEFAULT_TASKS.find((task) => task._id === taskId)?.title || '当前小任务'
+          : '',
+      });
       resetPageNavigation(this);
       this._checkins = createCheckinController({
         service: { createRequest: api.createRequest, submit: api.call },
+        taskId,
         session: cloudSessionState,
         pendingStorage: createCheckinOutbox(wx, environment),
         ensureSession: ensureCloudSession,

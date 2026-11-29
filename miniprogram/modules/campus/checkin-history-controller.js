@@ -1,9 +1,12 @@
 const { PLACES } = require('../../shared/campus-checkins');
+const { DEFAULT_TASKS } = require('../../shared/task-catalogue');
 const { AppError } = require('../../shared/result');
 const PAGE_SIZE = 10;
 const order = (a, b) =>
-  Date.parse(b.completedAt) - Date.parse(a.completedAt) || a.placeId.localeCompare(b.placeId);
-const recordKey = (row) => row.date + ':' + row.placeId;
+  Date.parse(b.completedAt) - Date.parse(a.completedAt) ||
+  a.placeId.localeCompare(b.placeId) ||
+  (a.taskId || '').localeCompare(b.taskId || '');
+const recordKey = (row) => row.date + ':' + row.placeId + (row.taskId ? ':' + row.taskId : '');
 function createCheckinHistory({ service, session, validateRecord, publish, isBlocked, login }) {
   let visible = false,
     disposed = false,
@@ -26,6 +29,9 @@ function createCheckinHistory({ service, session, validateRecord, publish, isBlo
         // A retired place keeps its history but no longer has a display name.
         name: PLACES.find((place) => place.placeId === row.placeId)?.name || '已下架地点',
         date: row.date,
+        taskTitle: row.taskId
+          ? DEFAULT_TASKS.find((task) => task._id === row.taskId)?.title || '小任务到访'
+          : '自由到访',
         time: new Date(Date.parse(row.completedAt) + 8 * 3600000).toISOString().slice(11, 16),
       })),
       checkinHistoryBusy: operation !== null,
@@ -98,7 +104,12 @@ function createCheckinHistory({ service, session, validateRecord, publish, isBlo
         }
         const incoming = data.items.map((row) => {
           validateRecord(row);
-          return { placeId: row.placeId, date: row.date, completedAt: row.completedAt };
+          return {
+            placeId: row.placeId,
+            date: row.date,
+            completedAt: row.completedAt,
+            ...(row.taskId ? { taskId: row.taskId } : {}),
+          };
         });
         const previous = more ? rows : [];
         const seen = new Set(previous.map(recordKey));

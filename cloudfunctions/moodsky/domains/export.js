@@ -29,7 +29,7 @@ const SOURCES = {
     'updatedAt',
   ],
   campus_checkin_states: ['ownerId', 'owner', 'visits', 'requests', 'revision'],
-  place_checkins: ['ownerId', 'placeId', 'date', 'completedAt'],
+  place_checkins: ['ownerId', 'placeId', 'date', 'completedAt', 'taskId'],
   favorites: ['ownerId', 'placeId', 'placeName', 'createdAt'],
   task_history: ['ownerId', 'taskId', 'taskTitle', 'date', 'state', 'createdAt'],
   preferences: ['ownerId', 'cardTextPreview', 'decorationsEnabled', 'profile', 'updatedAt'],

@@ -1,3 +1,4 @@
+const { isTaskId } = require('../../miniprogram/shared/campus-checkins');
 // Pure formatter candidate. It neither queries storage nor authorizes file delivery.
 // Callers must obtain ONE complete, owner-filtered snapshot after trusted authentication.
 const { AppError } = require('../../cloudfunctions/moodsky/shared/result');
@@ -58,12 +59,20 @@ function projectCheckins(snapshot, accountId, maxRecords) {
         return fail();
       }
       const completedAt = timestamp(row.completedAt);
-      const key = JSON.stringify([row.placeId, row.date]);
+      if (row.taskId !== undefined && !isTaskId(row.taskId)) {
+        return fail();
+      }
+      const key = JSON.stringify([row.placeId, row.date, row.taskId || '']);
       if (businessDate(new Date(completedAt)) !== row.date || seen.has(key)) {
         return fail();
       }
       seen.add(key);
-      const visit = { placeId: row.placeId, date: row.date, completedAt };
+      const visit = {
+        placeId: row.placeId,
+        date: row.date,
+        completedAt,
+        ...(row.taskId ? { taskId: row.taskId } : {}),
+      };
       if (source === 'campusCheckins') {
         if (row.selfReported !== true) {
           return fail();
@@ -82,7 +91,10 @@ function projectCheckins(snapshot, accountId, maxRecords) {
     }
   }
   return [...visits.values()].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.placeId.localeCompare(b.placeId),
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.placeId.localeCompare(b.placeId) ||
+      (a.taskId || '').localeCompare(b.taskId || ''),
   );
 }
 // Candidate task/place association projection. The upstream candidate service
@@ -387,6 +399,7 @@ function markdown(document) {
           inline(row.placeName || row.placeId) +
           ' · ' +
           row.completedAt +
+          (row.taskId ? ' · 小任务：' + inline(row.taskId) : '') +
           (row.selfReported ? ' · 用户自报完成' : ''),
       );
     }

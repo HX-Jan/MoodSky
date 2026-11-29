@@ -320,7 +320,7 @@ const pageDefinition = {
     }
     const task = this.data.suggestions.find((item) => item.id === taskId && item.canComplete);
     if (task?.destination === 'campus') {
-      navigateOnce(this, wx, '/pages/campus/index?fromTask=1');
+      navigateOnce(this, wx, '/pages/campus/index?fromTask=1&taskId=' + encodeURIComponent(taskId));
     } else if (task?.destination === 'journal') {
       navigateOnce(this, wx, '/pages/record/index?fromTask=1');
     }
