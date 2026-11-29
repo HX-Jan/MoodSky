@@ -107,4 +107,6 @@ C2-XY 导出访问验证：[Xiang Yu C2 阶段稿](alpha/xiang-yu/c2-20261123/RE
 
 C3-XY 到期维护与分批清理：[Xiang Yu C3 阶段稿](alpha/xiang-yu/c3-20261127/README.md)，基线 `aff5862`，11 批清理 30 行、6 条到期残留、回执与进度可追溯，A/B/公共范围对照齐全；真实云、触发器与恢复验证见[维护与恢复交接单](alpha/xiang-yu/c3-20261127/maintenance-handoff.md)，待蔡奇真、Yuen 独立复核。
 
+C4-XY 最终候选复验：[Xiang Yu C4 阶段稿](alpha/xiang-yu/c4-20261129/README.md)，基线 `9348256`，三套工具在最终候选上复跑（C1 9 场景 15 断言、C2 64 用例、清理 14 场景），汇总为 24 行生命周期结果；含最终脱敏样例、[外部数据清单](alpha/xiang-yu/c4-20261129/external-data-checklist.md)与[演示合成数据说明](alpha/xiang-yu/c4-20261129/demo-synthetic-data.md)。真实云、触发器、自然到期与真机送达仍未验证，待蔡奇真、Yuen 与 Linghan 复核。
+
 11 月 21 日七项成员成果的来源与整合验证：[审查记录](reviews/2026-11-21-member-pr-integration/README.md)。保留当前右侧选择按钮及原始报告；上传的 0.5.3 来源与此次源码分开。

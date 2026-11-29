@@ -1,0 +1,25 @@
+序号,阶段,检查项,预期结果,实际结果,结论,证据来源
+L01,申请,A 通过生产入口申请 JSON 导出,ok，state=ready，format=json,ready/json，jobId 为合成值,通过（本地）,c2:C02；c2 证据
+L02,申请,A 申请并领取 Markdown,state=ready；extension=md；byteLength=1834,extension=md，正文可解析,通过（本地）,c2:C13；c2:样本
+L03,领取,本人领取 JSON 正文,返回 content/extension/byteLength（样例 2875 字节）,返回正文与字节数，JSON 可解析,通过（本地）,c2:C03 c2:C04；c2 证据
+L04,归属,正文只含本人业务字段,顶层仅 exportVersion/exportedAt/data；无 ownerId/openid；不含 B 内容,与预期一致,通过（本地）,c2:C05 c2:C06 c2:C11；c2 证据
+L05,归属,公共地点只出现 placeId,checkins 行含 placeId/date/completedAt，无地点名称回填,与预期一致,通过（本地）,c2:C10；c2 证据
+L06,访问边界,B 用 A 的 jobId 查询,FORBIDDEN，文案与 CONFLICT 相同（不泄露存在性）,FORBIDDEN,通过（本地）,c2:C15；c2 证据
+L07,访问边界,B 用 A 的 jobId 领取,FORBIDDEN，不返回正文,FORBIDDEN,通过（本地）,c2:C16；c2 证据
+L08,访问边界,未知 jobId 查询,FORBIDDEN，与真实任务同文案,FORBIDDEN,通过（本地）,c2:C17；c2 证据
+L09,访问边界,payload 夹带归属字段,INVALID_REQUEST「身份与权限由服务端确定。」,INVALID_REQUEST,通过（本地）,c2:C19；c2 证据
+L10,旧回执,记录改动后查询旧导出,state=expired,expired,通过（本地）,c2:C24 c2:C26；c2 证据
+L11,旧回执,记录改动后领取旧导出,CONFLICT，不返回正文,CONFLICT,通过（本地）,c2:C27；c2 证据
+L12,旧回执,偏好改动后查询旧导出,state=expired,expired,通过（本地）,c2:C30；c2 证据
+L13,到期,readyAt + 24h − 1ms,state=ready，可领取,ready,通过（注入时钟）,c2:C34；c2 证据
+L14,到期,readyAt + 24h 起,state=expired；领取 CONFLICT,expired / CONFLICT,通过（注入时钟）,c2:C35 c2:C36；c2 证据
+L15,停用,停用后状态、申请、领取,三动作均 ACCOUNT_DISABLED,ACCOUNT_DISABLED,通过（本地）,c2:C41 c2:C42 c2:C43；c2 证据
+L16,停用,停用 A 不影响 B,B 仍可查询与领取,B ready 且可领取,通过（本地）,c2:C44；c2 证据
+L17,注销,close 返回清理任务与一次性回执,cleanup.jobId 与 receipt 返回，回执不落盘,jobId 返回；回执仅登记长度 151,通过（本地）,c2:C40；c1:R8 / c2:C40
+L18,清理,分批清理至完成,每批 ≤10 行；11 批；累计 30 行；completed,11 批、30 行、completed,通过（本地）,cleanup:S10 + cleanup-batches.csv
+L19,清理,清理后范围与恢复,A 不可复活；B 逐字节不变；公共未触碰,A ACCOUNT_DISABLED；B 不变；公共未动,通过（本地）,cleanup:S10/S11
+L20,回执,凭回执查询清理进度,completed，progress 总数 30,completed / 30,通过（本地）,cleanup:S12
+L21,重新注册,旧 scope 重放,UNAUTHENTICATED「登录范围已变化，请重新登录。」,UNAUTHENTICATED,通过（本地）,c2:C49；c2 证据
+L22,重新注册,新代数账号读取旧 jobId,FORBIDDEN，旧数据不可见,FORBIDDEN,通过（本地）,c2:C50；c2 证据
+L23,领取凭证,planClaim / authorizeRead 策略,他人凭证、过期、改源均拒绝；策略不签发 token,按契约拒绝；生产未接入,通过（策略，生产未接入）,c2:C53 c2:C56 c2:C60 c2:C61；c2 证据
+L24,泄露,样例与回执不含真实身份/凭证,无 openid/acct_ 原值、无 v1. 回执 token,掩码后无原值,通过（本地）,c2 样本 / c1 日志

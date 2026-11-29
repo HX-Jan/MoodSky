@@ -1,0 +1,11 @@
+{
+  "rows": 24,
+  "passed": 24,
+  "c2Cases": 64,
+  "cleanupScenarios": 14,
+  "cleanupPassed": 14,
+  "sampleBytes": {
+    "json": 2875,
+    "markdown": 1834
+  }
+}
