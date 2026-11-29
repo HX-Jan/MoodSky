@@ -1,7 +1,7 @@
 const { AppError } = require('../../shared/result');
 const { validateRequest } = require('../../shared/validation');
 const { CLOUD_FUNCTION_NAME } = require('../../shared/constants');
-const { PLACES } = require('../../shared/campus-checkins');
+const { PLACES, isTaskId } = require('../../shared/campus-checkins');
 const PREFIX = 'moodsky.campus.manual-pending.v1:';
 function createCheckinOutbox(storage, environment) {
   const namespace = JSON.stringify([
@@ -23,7 +23,8 @@ function createCheckinOutbox(storage, environment) {
     validateRequest(request);
     if (
       request.action !== 'campus.checkIn' ||
-      Object.keys(request.payload).length !== 1 ||
+      Object.keys(request.payload).some((key) => !['placeId', 'taskId'].includes(key)) ||
+      (Object.hasOwn(request.payload, 'taskId') && !isTaskId(request.payload.taskId)) ||
       !PLACES.some((p) => p.placeId === request.payload.placeId)
     ) {
       return fail();
@@ -32,7 +33,10 @@ function createCheckinOutbox(storage, environment) {
       apiVersion: request.apiVersion,
       action: request.action,
       requestId: request.requestId,
-      payload: Object.freeze({ placeId: request.payload.placeId }),
+      payload: Object.freeze({
+        placeId: request.payload.placeId,
+        ...(request.payload.taskId ? { taskId: request.payload.taskId } : {}),
+      }),
     });
   }
   function read(scope) {

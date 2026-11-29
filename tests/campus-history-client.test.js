@@ -99,6 +99,17 @@ test('history accepts chronological UTC rows with mixed fractional precision', a
   assert.equal(f.view.checkinHistoryError, '');
 });
 
+test('history retains same-place same-day visits for two tasks and a plain visit', async (t) => {
+  const f = fixture(t);
+  const base = records(1)[0];
+  f.rows([base, { ...base, taskId: 'moodsky_01_walk' }, { ...base, taskId: 'moodsky_02_read' }]);
+  await f.controller.show();
+  assert.equal(await f.controller.toggleHistory(), true);
+  assert.equal(f.view.checkinHistory.length, 3);
+  assert.equal(new Set(f.view.checkinHistory.map((x) => x.key)).size, 3);
+  assert.equal(new Set(f.view.checkinHistory.map((x) => x.taskTitle)).size, 3);
+});
+
 test('history keeps a retired place but never offers it as a new checkin', async (t) => {
   const f = fixture(t);
   const retired = 'fzu-qishan-retired-place';

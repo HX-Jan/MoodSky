@@ -47,7 +47,7 @@ function storageFixture() {
   };
   return { values, faults, platform, outbox: createCheckinOutbox(platform, environment) };
 }
-function controllerFixture(storage, session = createSessionState()) {
+function controllerFixture(storage, session = createSessionState(), taskId = '') {
   if (!session.capture()) {
     session.accept(A);
   }
@@ -55,6 +55,7 @@ function controllerFixture(storage, session = createSessionState()) {
     view = {};
   let write = async () => ({ ok: true, data: row });
   const controller = createCheckinController({
+    taskId,
     session,
     pendingStorage: storage.outbox,
     service: {
@@ -62,7 +63,7 @@ function controllerFixture(storage, session = createSessionState()) {
       async submit(request) {
         calls.push(request);
         return request.action === 'campus.checkins'
-          ? { ok: true, data: { date: row.date, items: [] } }
+          ? { ok: true, data: { date: row.date, items: [], ...(taskId ? { taskId } : {}) } }
           : write(request);
       },
     },
@@ -81,6 +82,24 @@ function controllerFixture(storage, session = createSessionState()) {
     },
   };
 }
+
+test('restored walking request retains its task and cannot mark the reading task checked in', async (t) => {
+  const storage = storageFixture();
+  const original = createRequest('campus.checkIn', { placeId, taskId: 'moodsky_01_walk' });
+  storage.outbox.save(A, original);
+  const f = controllerFixture(storage, createSessionState(), 'moodsky_02_read');
+  t.after(() => f.controller.dispose());
+  f.write(async (request) => {
+    assert.deepEqual(request, original);
+    return { ok: true, data: { ...row, taskId: 'moodsky_01_walk', replayed: true } };
+  });
+  await f.controller.show();
+  assert.match(f.view.checkinError, /上次打卡/);
+  await f.controller.retry();
+  assert.equal(storage.outbox.read(A), null);
+  assert.equal(f.view.checkinPlaces[0].completed, false);
+  assert.equal(f.calls.at(-1).payload.taskId, 'moodsky_02_read');
+});
 
 test('outbox isolates accounts and cloud destinations while preserving the member legacy key', () => {
   const f = storageFixture();

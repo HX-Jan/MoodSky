@@ -14,6 +14,8 @@ expectedDate 纳入新回执 digest；三列旧 digest/旧客户端输入仍按�
 
 私有接口 `campus.checkIn` 接收 `{placeId}` 并返回 `{placeId,date,completedAt,replayed}`。`campus.checkins` 接收 `{}` 并返回服务器北京时间当天的 `{date,items:[{placeId,date,completedAt}]}`，暂停新增时附带 `writesPaused: true`。0.5.5起可附 `unavailablePlaceIds: string[]`，表示后台 `places.enabled=false` 的内置地点；省略表示无停用覆盖。通过业务placeId查目录，再在打卡事务重读真实文档ID的状态；缺行保留内置资料，重复映射、坏状态或读取失败不假称开放。下架须保留行并设置enabled=false，不能用物理删除表达。停用地点的新请求返回INVALID_INPUT，已有成功requestId仍可重放，本人历史继续可读。用户自行到达后点击完成，归属与日期取服务端。原 requestId 跨日重试可取回已提交回执，同账号、地点和日期去重。完整约定见[手动打卡](week4/xiang-hong/manual-checkin-20261104.md)。
 
+0.5.6起，小任务入口携带公共模板`taskId`；`campus.checkIn`和当天查询`campus.checkins`接受可选`taskId`，并在结果与记录中原样返回。服务端核对本人当天的确定性任务行，新打卡要求任务仍为已选；归属、日期始终取服务器。同账号、任务、地点、北京时间日期去重，散心与阅读同地点各存一条；省略任务时保持原自由到访语义及旧ID。原成功请求在跨日、任务完成或地点下架后仍可重放，不能改任务复用requestId。历史查询仍接受`page/pageSize`，包含各任务与自由到访；记录、JSON和Markdown导出保留可选taskId，注销继续按owner清理同一集合。旧记录不猜测任务、不迁移、不恢复成新任务成果。后端先更新，再上传带taskId的客户端；来源与验证见[任务打卡修复](releases/0.5.6-task-campus.md)。
+
 ## 2026-11-02当前装配范围
 
 以下为v0.4.0源码核对，优先于后文带日期的早期候选状态：production/backend.js已经装配account.session/profile/preferences/导出/注销、journal与review读取、公开任务和私人任务事务服务。普通默认开发入口、独立private-pilot与release:package生成的生产入口不同，不能据旧“默认未接入”描述判断最新生产装配。

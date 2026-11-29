@@ -5,6 +5,7 @@
   <view class="content manual-campus">
     <view class="design-title">校园地点</view>
     <view class="manual-campus-subtitle">福州大学旗山校区</view>
+    <view wx:if="{{checkinTaskTitle}}" class="manual-campus-note">{{checkinTaskTitle}} · 本任务独立打卡</view>
     <view class="manual-campus-note">{{checkinWritesUnavailable ? '可浏览地点和已有记录，新增打卡以服务开放状态为准。' : (choosingTaskPlace ? '先选一个地点，到达后再点完成打卡。' : '选个地方走走，到达后点完成打卡。')}}</view>
     <view wx:if="{{checkinError}}" class="manual-campus-message" role="alert">
       <view>{{checkinError}}</view>
@@ -37,14 +38,14 @@
           bindanimationend="onButtonPressAnimationEnd"
         ><text class="manual-campus-choice-label">选这里</text></button>
       </view>
-      <button wx:else class="manual-campus-complete {{item.completed ? 'manual-campus-done' : ''}} button-motion {{buttonMotionStates['b3' + '_' + index]}} {{((item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || checkinStorageBlocked || checkinWritesUnavailable) || (checkinBusy && checkinPendingPlace === item.placeId)) ? 'button-motion-disabled' : ''}}" bindtap="onCheckinTap" data-place-id="{{item.placeId}}" disabled="{{item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || checkinStorageBlocked || checkinWritesUnavailable}}" loading="{{checkinBusy && checkinPendingPlace === item.placeId}}" hover-class="manual-campus-pressed button-motion-hover" hover-start-time="0" hover-stay-time="0"
+      <button wx:else class="manual-campus-complete {{item.completed ? 'manual-campus-done' : ''}} button-motion {{buttonMotionStates['b3' + '_' + index]}} {{((item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || (checkinTaskId && !checkinDate) || checkinStorageBlocked || checkinWritesUnavailable) || (checkinBusy && checkinPendingPlace === item.placeId)) ? 'button-motion-disabled' : ''}}" bindtap="onCheckinTap" data-place-id="{{item.placeId}}" disabled="{{item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || (checkinTaskId && !checkinDate) || checkinStorageBlocked || checkinWritesUnavailable}}" loading="{{checkinBusy && checkinPendingPlace === item.placeId}}" hover-class="manual-campus-pressed button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="{{'b3' + '_' + index}}"
-        data-motion-disabled="{{(item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || checkinStorageBlocked || checkinWritesUnavailable) || (checkinBusy && checkinPendingPlace === item.placeId)}}"
+        data-motion-disabled="{{(item.available === false || item.completed || checkinBusy || checkinPendingPlace || checkinLoading || (checkinTaskId && !checkinDate) || checkinStorageBlocked || checkinWritesUnavailable) || (checkinBusy && checkinPendingPlace === item.placeId)}}"
         bindtouchstart="onButtonPressStart"
         bindtouchend="onButtonPressRelease"
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
-      ><text class="manual-campus-button-label">{{item.completed ? '今日已打卡' : (checkinPendingPlace === item.placeId ? '等待确认' : (item.available === false ? '地点已下架' : (checkinWritesUnavailable ? '打卡暂未开放' : '完成打卡')))}}</text></button>
+      ><text class="manual-campus-button-label">{{item.completed ? (checkinTaskId ? '本任务今日已打卡' : '今日已打卡') : (checkinPendingPlace === item.placeId ? '等待确认' : (item.available === false ? '地点已下架' : (checkinWritesUnavailable ? '打卡暂未开放' : '完成打卡')))}}</text></button>
     </view>
     <view class="manual-campus-footnote">开放情况以现场为准，请留意校园公告。</view>
     <view id="checkin-history" class="manual-campus-history-section">
@@ -57,7 +58,7 @@
         bindanimationend="onButtonPressAnimationEnd"
       ><text>我的打卡</text><text class="manual-campus-history-meta">{{checkinHistoryOpen ? '收起' : '展开'}}</text></button>
       <view wx:if="{{checkinHistoryOpen}}" class="manual-campus-history">
-        <view wx:for="{{checkinHistory}}" wx:key="key" class="manual-campus-history-row"><view><view class="manual-campus-history-name">{{item.name}}</view><view class="manual-campus-history-meta">{{item.date}}</view></view><text class="manual-campus-history-meta">{{item.time}}</text></view>
+        <view wx:for="{{checkinHistory}}" wx:key="key" class="manual-campus-history-row"><view><view class="manual-campus-history-name">{{item.name}}</view><view class="manual-campus-history-meta">{{item.date}}</view><view class="manual-campus-history-meta">{{item.taskTitle}}</view></view><text class="manual-campus-history-meta">{{item.time}}</text></view>
         <view wx:if="{{checkinHistoryBusy}}" class="manual-campus-note">正在读取…</view>
         <view wx:if="{{checkinHistoryEmpty}}" class="manual-campus-note">还没有打卡记录</view>
         <view wx:if="{{checkinHistoryError}}" class="manual-campus-note" role="alert">{{checkinHistoryError}}</view>

@@ -95,8 +95,8 @@
     {
       "name": "place_checkins",
       "owner": "Xiang Hong / Junhan Huang / Xiang Yu",
-      "uniqueKeys": [["ownerId", "placeId", "date"]],
-      "notes": "SOURCE PLAN ONLY; self-reported manual arrival. Server Beijing day; deterministic document; private export and cleanup. Not deployed."
+      "uniqueKeys": [["ownerId", "placeId", "date", "taskId"]],
+      "notes": "SOURCE INDEX PLAN ONLY (0.5.6); optional public taskId scopes self-reported visits. Server Beijing day and deterministic document; private export and owner cleanup. Before deployment inspect actual indexes: an old unique ownerId/placeId/date index would block different tasks and must be replaced under the release change procedure. Missing taskId retains plain-visit semantics. No online index change or data migration is performed by this plan."
     },
     {
       "name": "campus_checkin_states",
