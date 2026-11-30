@@ -33,6 +33,12 @@ function productionReady(config) {
   return trustedCloudReady(config);
 }
 
+function expansionPreviewReady(config) {
+  return (
+    config?.expansionPreview === true && config.cloudEnabled === false && !config.releaseProfile
+  );
+}
+
 // This build decision never grants server permissions. Production remains closed
 // until the release owner selects the scope supported by the target cloud.
 function taskMode(config) {
@@ -89,5 +95,6 @@ module.exports = {
   clientStage,
   productionReady,
   trustedCloudReady,
+  expansionPreviewReady,
   taskMode,
 };

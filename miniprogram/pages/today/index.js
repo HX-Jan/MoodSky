@@ -5,7 +5,7 @@ const {
   prepareSharedPage,
 } = require('../../modules/share/app-share');
 const environment = require('../../config/environment.local');
-const { clientCapabilities } = require('../../modules/system/capabilities');
+const { clientCapabilities, expansionPreviewReady } = require('../../modules/system/capabilities');
 const { hasRememberedLogin } = require('../../modules/account/login-memory');
 const { cloudSessionState } = require('../../services/session-state');
 const {
@@ -48,6 +48,7 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/today/index' }),
   data: {
     isGuest: false,
+    expansionAvailable: expansionPreviewReady(environment),
     tasksVisible: clientCapabilities(environment).tasks.state !== 'unavailable',
     isExperience: isExperience(environment),
     phase: 'loading',

@@ -9,4 +9,6 @@ module.exports = {
 
   // Explicit memory-only Today demo; keep cloudEnabled false when enabling it.
   journalDemo: false,
+  // Open the expansion workspace with synthetic profiles and memory-only data.
+  expansionPreview: false,
 };
