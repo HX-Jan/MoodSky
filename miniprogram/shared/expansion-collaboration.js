@@ -6,12 +6,27 @@ const {
   requireCondition,
 } = require('./expansion-contract');
 
-function createCollaboration({ clock, nextId, readProfile, templates = [], canCheckIn }) {
+function createCollaboration({
+  clock,
+  nextId,
+  readProfile,
+  templates = [],
+  canCheckIn,
+  state = {},
+}) {
   const catalog = new Map(
     templates.map((item) => [item.id, { ...item, nodes: item.nodes.map((node) => ({ ...node })) }]),
   );
-  const relationships = new Map();
-  const activities = new Map();
+  const relationships = new Map(state.relationships);
+  const activities = new Map(
+    (state.activities || []).map(([id, activity]) => [
+      id,
+      {
+        ...activity,
+        notes: new Map(activity.notes.map(([member, notes]) => [member, new Map(notes)])),
+      },
+    ]),
+  );
 
   const pair = (a, b) => JSON.stringify([a, b].sort());
   const isFriend = (a, b) =>
@@ -27,7 +42,9 @@ function createCollaboration({ clock, nextId, readProfile, templates = [], canCh
       .filter((item) => item.from === self || item.to === self)
       .flatMap((item) => {
         const other = readProfile(item.from === self ? item.to : item.from);
-        return other ? [{ ...other, status: item.status, incoming: item.to === self }] : [];
+        return other
+          ? [{ id: other.id, name: other.name, status: item.status, incoming: item.to === self }]
+          : [];
       });
 
   function sendFriendRequest(self, { friendId }) {
@@ -186,6 +203,38 @@ function createCollaboration({ clock, nextId, readProfile, templates = [], canCh
   return {
     isFriend,
     visited,
+    removeProfile(id) {
+      for (const [key, relation] of relationships) {
+        if (relation.from === id || relation.to === id) {
+          relationships.delete(key);
+        }
+      }
+      for (const [key, activity] of activities) {
+        if (!activity.memberIds.includes(id)) {
+          continue;
+        }
+        if (activity.memberIds.length === 1) {
+          activities.delete(key);
+        } else {
+          activity.notes.set(id, new Map());
+          if (['pending', 'active'].includes(activity.status)) {
+            activity.status = 'ended';
+          }
+        }
+      }
+    },
+    snapshot() {
+      return {
+        relationships: [...relationships],
+        activities: [...activities].map(([id, activity]) => [
+          id,
+          {
+            ...activity,
+            notes: [...activity.notes].map(([member, notes]) => [member, [...notes]]),
+          },
+        ]),
+      };
+    },
     actions: {
       'friend.list': listFriends,
       'friend.request': sendFriendRequest,

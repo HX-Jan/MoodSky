@@ -8,7 +8,7 @@ const {
 // 演示模式（journalDemo 且云关闭）下提供：月历（W1 Z02）、月份档案/分布时间线入口（Z03/Z04）、
 // 装饰与素材失败降级（W1 Z05）。云模式走校验后的私人只读服务，未连接时不展示模拟记录。
 const environment = require('../../config/environment.local');
-const { getPreview } = require('../../modules/expansion/preview');
+const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { isExperience } = require('../../config/experience');
 const { businessDate, isBusinessDate } = require('../../shared/date');
 const { AppError } = require('../../shared/result');
@@ -197,7 +197,7 @@ const pageDefinition = {
     this._pageVisible = true;
     this._pullRefresh = null;
     this._demo = isDemo;
-    this._preview = getPreview(environment);
+    this._preview = getWorkspace(environment, typeof wx === 'undefined' ? undefined : wx);
     this._enabled = !!this._preview || isDemo || environment.cloudEnabled === true;
     this._service = isDemo ? reviewDemoService : reviewReader;
     this._requestSeq = 0;
@@ -415,7 +415,7 @@ const pageDefinition = {
     });
     try {
       const data = this._preview
-        ? this._previewCalendar(month)
+        ? await this._previewCalendar(month)
         : (await this._service.calendar(month)).data;
       if (token !== this._requestSeq) {
         return false; // 丢弃迟到的旧月份响应，不覆盖当前视图（R15）。
@@ -444,10 +444,13 @@ const pageDefinition = {
       return false;
     }
   },
-  _previewCalendar(month) {
-    const days = this._preview
-      .call(this._preview.currentActor(), 'journal.days')
-      .filter(({ date }) => monthOf(date) === month);
+  async _previewCalendar(month) {
+    const actor = this._preview.currentActor();
+    const days = actor
+      ? (await this._preview.call(actor, 'journal.days')).filter(
+          ({ date }) => monthOf(date) === month,
+        )
+      : [];
     return {
       month,
       recordCount: days.reduce((count, day) => count + day.count, 0),

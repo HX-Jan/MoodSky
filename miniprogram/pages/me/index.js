@@ -19,6 +19,7 @@ const { openPrivacyContract, clearPrivacyNotice } = require('../../modules/syste
 const {
   clientCapabilities,
   expansionPreviewReady,
+  expansionCloudReady,
   UNAVAILABLE_MESSAGE,
 } = require('../../modules/system/capabilities');
 const {
@@ -48,6 +49,7 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/me/index' }),
   data: {
     expansionAvailable: expansionPreviewReady(environment),
+    expansionCloud: expansionCloudReady(environment),
     isExperience: isExperience(environment),
     isProduction: environment.releaseProfile === 'production',
     wechatAuthenticated: false,
@@ -300,6 +302,9 @@ const pageDefinition = {
     this._hidden = false;
     this._healthSeq = 0;
     this._profileSeq = 0;
+    if (this.data.expansionCloud) {
+      return;
+    }
     this.setData(capabilityRows(''));
     try {
       const info = wx.getAccountInfoSync?.().miniProgram;
@@ -343,6 +348,9 @@ const pageDefinition = {
     this._hidden = false;
     enableAppShare(wx);
     syncTab(this, 3);
+    if (this.data.expansionCloud) {
+      return;
+    }
     this.syncWechatLogin();
     if (this.data.isProduction && (cloudSessionState.capture() || hasRememberedLogin(wx))) {
       this.loadWechatProfile();

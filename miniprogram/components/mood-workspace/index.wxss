@@ -198,3 +198,7 @@ button[disabled] {
   display: block;
   margin-top: 12rpx;
 }
+
+.workspace-busy {
+  pointer-events: none;
+}

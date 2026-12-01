@@ -1,5 +1,5 @@
 const environment = require('../../config/environment.local');
-const { getPreview } = require('../../modules/expansion/preview');
+const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { isBusinessDate, canCreateEntry } = require('../../shared/date');
 const {
   isPageNavigationBlocked,
@@ -110,11 +110,12 @@ Component({
     taskDaysIndex: 0,
   },
   lifetimes: {
-    attached() {
-      this.preview = getPreview(environment);
+    async attached() {
+      this.preview = getWorkspace(environment, typeof wx === 'undefined' ? undefined : wx);
       if (!this.preview) {
         return;
       }
+      this.initializing = true;
       const query = this.data.context || {};
       const today = this.preview.today();
       const date = isBusinessDate(query.date) && query.date <= today ? query.date : today;
@@ -123,30 +124,19 @@ Component({
         today,
         date,
         profiles: this.preview.profiles,
-        templates: ['campus', 'tasks'].includes(this.data.scope)
-          ? this.preview.call(null, 'campus.browse')
-          : [],
+        cloud: !!this.preview.cloud,
       });
-      this.syncActor();
-      if (this.data.scope === 'record') {
-        const draft = this.preview.takeRecordDraft(date);
-        const entry = this.data.entries.find(({ id }) => id === query.entryId);
-        if (query.cardId) {
-          this.editCard({ currentTarget: { dataset: { id: query.cardId } } });
-        } else if (entry && query.card === '1') {
-          this.makeCard({ currentTarget: { dataset: { id: entry.id } } });
-        } else if (entry) {
-          this.loadEntry(entry);
-        } else if (draft) {
-          this.setData({ entry: draft });
+      await this.perform(async () => {
+        await this.syncActor();
+        if (this.data.scope === 'record' && !this.hidden) {
+          this.openInitialRecord(query, date);
         }
-        if (!entry && query.activityId && query.nodeId) {
-          this.setData({ visit: { activityId: query.activityId, nodeId: query.nodeId } });
-        }
-        this.updateLeaveGuard();
-      }
+      });
+      this.initializing = false;
     },
     detached() {
+      this.hidden = true;
+      this.readSequence = (this.readSequence || 0) + 1;
       this.actorRevision = (this.actorRevision || 0) + 1;
       if (this.data.scope === 'record') {
         syncLeaveGuard(this, wx, '');
@@ -155,8 +145,9 @@ Component({
   },
   pageLifetimes: {
     show() {
+      this.hidden = false;
       resetPageNavigation(this);
-      if (!this.preview) {
+      if (!this.preview || this.initializing) {
         return;
       }
       const { today, date, scope } = this.data;
@@ -165,104 +156,219 @@ Component({
         today: nextToday,
         date: scope === 'today' && date === today ? nextToday : date,
       });
-      this.syncActor();
-      if (scope === 'record') {
-        this._leaveGuardNeedsSync = true;
-        this.updateLeaveGuard();
-      }
+      return this.perform(async () => {
+        await this.syncActor();
+        if (scope === 'record') {
+          this._leaveGuardNeedsSync = true;
+          this.updateLeaveGuard();
+        }
+      });
     },
     hide() {
+      this.hidden = true;
+      this.readSequence = (this.readSequence || 0) + 1;
       pausePageNavigation(this);
       this.actorRevision = (this.actorRevision || 0) + 1;
-      this.setData({ openCard: null, cardPreview: null, message: '' });
+      this.setData({
+        openCard: null,
+        cardPreview: null,
+        exportText: '',
+        closePassword: '',
+        message: '',
+      });
     },
   },
   methods: {
-    perform(action) {
-      if (!this.preview) {
+    openInitialRecord(query, date) {
+      const draft = this.preview.takeRecordDraft(date);
+      const entry = this.data.entries.find(({ id }) => id === query.entryId);
+      if (query.cardId) {
+        this.editCard({ currentTarget: { dataset: { id: query.cardId } } });
+      } else if (entry && query.card === '1') {
+        this.makeCard({ currentTarget: { dataset: { id: entry.id } } });
+      } else if (entry) {
+        this.loadEntry(entry);
+      } else if (draft) {
+        this.setData({ entry: draft });
+      }
+      if (!entry && query.activityId && query.nodeId) {
+        this.setData({ visit: { activityId: query.activityId, nodeId: query.nodeId } });
+      }
+      this.updateLeaveGuard();
+    },
+    async perform(action) {
+      if (!this.preview || this.data.busy || this.hidden) {
         return;
       }
+      this.setData({ busy: true, message: '' });
       try {
-        action();
-        this.setData({ message: '' });
+        return await action();
       } catch (error) {
+        if (this.hidden) {
+          return;
+        }
+        if (this.preview.cloud && !this.preview.currentActor()) {
+          this.resetActor('');
+        }
         const message = error.message || '暂时无法完成此操作。';
         this.setData({ message });
         wx.showToast?.({ title: message, icon: 'none' });
+      } finally {
+        this.setData({ busy: false, retryPending: this.preview.hasPending?.() === true });
       }
     },
     call(action, payload) {
       return this.preview.call(this.data.actor, action, payload);
     },
-    refresh() {
+    async refresh() {
       const { actor, date, scope } = this.data;
-      if (!actor) {
+      const sequence = (this.readSequence = (this.readSequence || 0) + 1);
+      const journal = scope === 'today' || scope === 'record';
+      const activity = scope === 'tasks' || scope === 'campus';
+      const contact = ['record', 'tasks', 'profile'].includes(scope);
+      const readsCards = scope === 'record' || scope === 'cards';
+      const [templates, contacts, entries, cards, activities, profile] = await Promise.all([
+        activity && !this.data.templates.length ? this.call('campus.browse') : this.data.templates,
+        actor && contact ? this.call('friend.list') : [],
+        actor && journal ? this.call('journal.listDay', { date }) : [],
+        actor && readsCards ? this.call('weatherCard.list') : [],
+        actor && activity ? this.call('activity.list') : [],
+        actor && scope === 'profile' && this.preview.cloud ? this.call('account.me') : null,
+      ]);
+      if (this.hidden || sequence !== this.readSequence || actor !== this.preview.currentActor()) {
         return;
       }
-      const patch = {};
-      if (['record', 'tasks', 'profile'].includes(scope)) {
-        const contacts = this.call('friend.list');
-        const friends = contacts.filter(({ status }) => status === 'accepted');
-        patch.contacts = contacts;
-        patch.friends = friends;
-        patch.friendIndex = Math.min(this.data.friendIndex, Math.max(0, friends.length - 1));
-        patch.otherProfiles = this.data.profiles.filter(
-          ({ id }) => id !== actor && !contacts.some((contact) => contact.id === id),
-        );
-      }
-      if (scope === 'today' || scope === 'record') {
-        patch.entries = this.call('journal.listDay', { date }).map(presentEntry);
-        patch.dateYear = date.slice(0, 4);
-        patch.dateMonthDay = date.slice(5).replace('-', '/');
-        patch.canCreate = canCreateEntry(date);
-      }
-      if (scope === 'record' || scope === 'cards') {
-        const cards = this.call('weatherCard.list').map(presentCard);
-        patch.cards = cards;
-        if (scope === 'record') {
-          const entryIds = new Set(patch.entries.map(({ id }) => id));
-          patch.cards = cards.filter((card) => card.mine && entryIds.has(card.sourceId));
-        }
-        patch.openCard = null;
-      }
-      if (scope === 'tasks' || scope === 'campus') {
-        patch.activities = this.call('activity.list')
+      const friends = contacts.filter(({ status }) => status === 'accepted');
+      const entryIds = new Set(entries.map(({ id }) => id));
+      this.setData({
+        templates,
+        contacts,
+        friends,
+        profile,
+        entries: entries.map(presentEntry),
+        cards: cards
+          .filter((item) => scope !== 'record' || (item.mine && entryIds.has(item.sourceId)))
+          .map(presentCard),
+        activities: activities
           .filter(({ memberIds }) =>
             scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
           )
-          .map((activity) => presentActivity(activity, actor));
-      }
-      this.setData(patch);
+          .map((item) => presentActivity(item, actor)),
+        friendIndex: Math.min(this.data.friendIndex, Math.max(0, friends.length - 1)),
+        otherProfiles: this.data.profiles.filter(
+          ({ id }) => id !== actor && !contacts.some((other) => other.id === id),
+        ),
+        dateYear: date.slice(0, 4),
+        dateMonthDay: date.slice(5).replace('-', '/'),
+        canCreate: canCreateEntry(date),
+        openCard: null,
+      });
     },
     syncActor() {
       const actor = this.preview.currentActor();
       if (actor !== this.data.actor) {
-        this.actorRevision = (this.actorRevision || 0) + 1;
-        this.setData({
-          actor,
-          actorIndex: this.data.profiles.findIndex(({ id }) => id === actor),
-          entry: newEntryDraft(),
-          card: newCardDraft(),
-          editId: '',
-          sourceId: '',
-          visit: null,
-          openCard: null,
-          cardPreview: null,
-          selectedTags: {},
-          selectedFriends: {},
-          cardQuery: '',
-          friendIndex: 0,
-          message: '',
-        });
+        this.resetActor(actor);
       }
-      this.refresh();
+      return this.refresh();
+    },
+    resetActor(actor) {
+      this.actorRevision = (this.actorRevision || 0) + 1;
+      this.entryBaseline = '';
+      this.setData({
+        actor,
+        actorIndex: this.data.profiles.findIndex(({ id }) => id === actor),
+        entry: newEntryDraft(),
+        card: newCardDraft(),
+        editId: '',
+        sourceId: '',
+        visit: null,
+        entries: [],
+        cards: [],
+        contacts: [],
+        friends: [],
+        activities: [],
+        profile: null,
+        openCard: null,
+        cardPreview: null,
+        selectedTags: {},
+        selectedFriends: {},
+        cardQuery: '',
+        friendCodeInput: '',
+        friendMatch: null,
+        friendIndex: 0,
+        exportText: '',
+        closePassword: '',
+        closeOpen: false,
+        message: '',
+      });
     },
     selectActor(event) {
       const profile = this.data.profiles[Number(event.detail.value)];
-      if (profile) {
+      if (!this.data.busy && profile && !this.preview.cloud) {
         this.preview.selectActor(profile.id);
-        this.syncActor();
+        return this.perform(() => this.syncActor());
       }
+    },
+    openLogin() {
+      navigateOnce(this, wx, '/pages/login/index');
+    },
+    retryReading() {
+      return this.perform(() => this.syncActor());
+    },
+    retryOriginal() {
+      return this.perform(async () => {
+        const action = await this.preview.retry();
+        if (action.startsWith('journal.')) {
+          this.clearEntry();
+        }
+        if (action === 'weatherCard.save') {
+          this.closeCard();
+        }
+        await this.syncActor();
+      });
+    },
+    setFriendCode(event) {
+      this.setData({ friendCodeInput: event.detail.value, friendMatch: null });
+    },
+    lookupFriend() {
+      return this.perform(async () => {
+        const match = await this.call('friend.lookup', { code: this.data.friendCodeInput.trim() });
+        if (!this.hidden) {
+          this.setData({ friendMatch: match });
+        }
+      });
+    },
+    logout() {
+      return this.perform(async () => {
+        await this.call('auth.logout');
+        this.preview.clear();
+        await this.syncActor();
+      });
+    },
+    toggleExport() {
+      if (this.data.exportText) {
+        this.setData({ exportText: '' });
+        return;
+      }
+      return this.perform(async () => {
+        const data = await this.call('account.export');
+        if (!this.hidden) {
+          this.setData({ exportText: JSON.stringify(data, null, 2) });
+        }
+      });
+    },
+    toggleClose() {
+      this.setData({ closeOpen: !this.data.closeOpen, closePassword: '' });
+    },
+    setClosePassword(event) {
+      this.setData({ closePassword: event.detail.value });
+    },
+    closeAccount() {
+      return this.perform(async () => {
+        await this.call('account.close', { confirm: 'CLOSE', password: this.data.closePassword });
+        this.preview.clear();
+        await this.syncActor();
+      });
     },
     toggleFriends() {
       this.setData({ expandingFriends: !this.data.expandingFriends, message: '' });
@@ -284,10 +390,10 @@ Component({
       }
     },
     changeDate(date) {
-      if (date !== this.data.date) {
+      if (!this.data.busy && date !== this.data.date) {
         this.clearEntry();
         this.setData({ date, message: '' });
-        this.refresh();
+        return this.perform(() => this.refresh());
       }
     },
     openCampus() {
@@ -388,7 +494,7 @@ Component({
       syncLeaveGuard(this, wx, dirty || sourceId ? '有未保存的内容，确定离开吗？' : '');
     },
     saveEntry() {
-      this.perform(() => {
+      return this.perform(async () => {
         const { date, entry, editId, editVersion, visit } = this.data;
         const { weather, weatherName, text, tags } = entry;
         const input = {
@@ -399,16 +505,16 @@ Component({
           ...(weather === 'CUSTOM' ? { weatherName } : {}),
         };
         if (editId) {
-          this.call('journal.updateEntry', {
+          await this.call('journal.updateEntry', {
             ...input,
             entryId: editId,
             expectedVersion: editVersion,
           });
         } else {
-          this.call('journal.createEntry', { ...input, ...(visit ? { visit } : {}) });
+          await this.call('journal.createEntry', { ...input, ...(visit ? { visit } : {}) });
         }
         this.clearEntry();
-        this.refresh();
+        await this.refresh();
         wx.showToast?.({ title: '已保存', icon: 'success' });
         if (this.data.context?.fromTask) {
           backOrHome(wx);
@@ -423,11 +529,11 @@ Component({
         content: '由它制作的天气卡也会被收回。',
         success: ({ confirm }) => {
           if (confirm && revision === this.actorRevision) {
-            this.perform(() => {
-              this.call('journal.deleteEntry', { entryId: id, expectedVersion: version });
+            return this.perform(async () => {
+              await this.call('journal.deleteEntry', { entryId: id, expectedVersion: version });
               this.clearEntry();
               this.setData({ openCard: null });
-              this.refresh();
+              await this.refresh();
             });
           }
         },
@@ -479,7 +585,12 @@ Component({
       }
     },
     selectAudience(event) {
-      this.setData({ 'card.audienceIndex': Number(event.detail.value), cardPreview: null });
+      const audienceIndex = Number(event.detail.value);
+      this.setData({
+        'card.audienceIndex': audienceIndex,
+        ...(this.data.cloud && audienceIndex !== 0 ? { 'card.note': '' } : {}),
+        cardPreview: null,
+      });
     },
     changeAudienceFriends(event) {
       this.setData({
@@ -505,27 +616,44 @@ Component({
       };
     },
     previewCard() {
-      this.perform(() => {
-        const result = this.call('weatherCard.preview', this.cardInput());
+      return this.perform(async () => {
+        const result = await this.call('weatherCard.preview', this.cardInput());
         this.setData({ cardPreview: presentCard(result) });
       });
     },
     saveCard() {
-      this.perform(() => {
-        this.call('weatherCard.save', this.cardInput());
+      return this.perform(async () => {
+        await this.call('weatherCard.save', this.cardInput());
         this.closeCard();
-        this.refresh();
+        await this.refresh();
       });
     },
     publishCard(event) {
       const { id, version, revoke } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call(revoke ? 'weatherCard.revoke' : 'weatherCard.publish', {
+      const card = this.data.cards.find((item) => item.id === id);
+      if (this.data.cloud && !revoke && card?.audience !== 'SELF') {
+        const revision = this.actorRevision;
+        wx.showModal({
+          title: '发布天气卡？',
+          content: '可见范围为「' + card.audienceLabel + '」。发布后，有权限的人可以看到所选字段。',
+          success: ({ confirm }) => {
+            if (confirm && revision === this.actorRevision) {
+              this.writePublication(id, version, revoke);
+            }
+          },
+        });
+        return;
+      }
+      return this.writePublication(id, version, revoke);
+    },
+    writePublication(id, version, revoke) {
+      return this.perform(async () => {
+        await this.call(revoke ? 'weatherCard.revoke' : 'weatherCard.publish', {
           cardId: id,
           expectedVersion: version,
         });
         this.setData({ openCard: null });
-        this.refresh();
+        await this.refresh();
       });
     },
     setCardQuery(event) {
@@ -533,33 +661,34 @@ Component({
     },
     readCard() {
       this.setData({ openCard: null });
-      this.perform(() => {
+      return this.perform(async () => {
         this.setData({
           openCard: presentCard(
-            this.call('weatherCard.get', { cardId: this.data.cardQuery.trim() }),
+            await this.call('weatherCard.get', { cardId: this.data.cardQuery.trim() }),
           ),
         });
       });
     },
     sendFriendRequest(event) {
-      this.perform(() => {
-        this.call('friend.request', { friendId: event.currentTarget.dataset.id });
-        this.refresh();
+      return this.perform(async () => {
+        await this.call('friend.request', { friendId: event.currentTarget.dataset.id });
+        this.setData({ friendCodeInput: '', friendMatch: null });
+        await this.refresh();
       });
     },
     decideFriendRequest(event) {
       const { id, accept } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call('friend.decide', { friendId: id, accept });
-        this.refresh();
+      return this.perform(async () => {
+        await this.call('friend.decide', { friendId: id, accept });
+        await this.refresh();
       });
     },
     endFriendship(event) {
       const { id, block } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call('friend.end', { friendId: id, block: block === true });
+      return this.perform(async () => {
+        await this.call('friend.end', { friendId: id, block: block === true });
         this.setData({ openCard: null, cardPreview: null });
-        this.refresh();
+        await this.refresh();
       });
     },
     chooseTaskOption(event) {
@@ -569,40 +698,40 @@ Component({
       }
     },
     startActivity(event) {
-      this.perform(() => {
+      return this.perform(async () => {
         const { templates, templateIndex, friends, friendIndex, taskDaysIndex } = this.data;
         const today = this.preview.today();
         const soloId = event.currentTarget.dataset.id;
-        if (!soloId && !friends[friendIndex]) {
+        if (!soloId && (!friends[friendIndex] || !templates[templateIndex])) {
           throw new Error('请先添加一位好友。');
         }
         const days = soloId ? 0 : [0, 1, 2][taskDaysIndex];
-        this.call('activity.start', {
+        await this.call('activity.start', {
           templateId: soloId || templates[templateIndex].id,
           deadline: Date.parse(today + 'T00:00:00+08:00') + (days + 1) * DAY,
           ...(!soloId ? { friendId: friends[friendIndex]?.id } : {}),
         });
-        this.refresh();
+        await this.refresh();
       });
     },
     decideTask(event) {
       const { id, accept } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call('activity.decide', { activityId: id, accept });
-        this.refresh();
+      return this.perform(async () => {
+        await this.call('activity.decide', { activityId: id, accept });
+        await this.refresh();
       });
     },
     endTask(event) {
-      this.perform(() => {
-        this.call('activity.end', { activityId: event.currentTarget.dataset.id });
-        this.refresh();
+      return this.perform(async () => {
+        await this.call('activity.end', { activityId: event.currentTarget.dataset.id });
+        await this.refresh();
       });
     },
     checkIn(event) {
       const { activity, node } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call('activity.checkIn', { activityId: activity, nodeId: node });
-        this.refresh();
+      return this.perform(async () => {
+        await this.call('activity.checkIn', { activityId: activity, nodeId: node });
+        await this.refresh();
       });
     },
     noteVisit(event) {
@@ -620,14 +749,14 @@ Component({
     },
     linkVisit(event) {
       const { id, version } = event.currentTarget.dataset;
-      this.perform(() => {
-        this.call('journal.linkVisit', {
+      return this.perform(async () => {
+        await this.call('journal.linkVisit', {
           ...this.data.visit,
           entryId: id,
           expectedVersion: version,
         });
         this.clearEntry();
-        this.refresh();
+        await this.refresh();
       });
     },
   },

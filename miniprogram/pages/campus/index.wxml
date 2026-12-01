@@ -1,6 +1,11 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view wx:if="{{expansionCloud}}" class="page">
+  <view class="title">校园地点</view>
+  <mood-workspace scope="campus" />
+</view>
+<block wx:else>
 <scroll-view wx:if="{{manualCheckinMode}}" scroll-y="true" class="screen" scroll-into-view="{{checkinScrollTarget}}" refresher-enabled="{{true}}" refresher-triggered="{{checkinRefreshing}}" refresher-background="#faf8f3" bindrefresherrefresh="onCheckinRefresh" bindrefresherabort="onCheckinRefreshAbort">
   <view class="content manual-campus">
     <view class="design-title">校园地点</view>
@@ -373,4 +378,5 @@
   </view>
 </scroll-view>
 
+</block>
 </block>

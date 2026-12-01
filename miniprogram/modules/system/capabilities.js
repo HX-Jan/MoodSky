@@ -33,6 +33,15 @@ function productionReady(config) {
   return trustedCloudReady(config);
 }
 
+function expansionCloudReady(config) {
+  return (
+    config?.expansionPilot === true &&
+    trustedCloudReady(config) &&
+    config.releaseProfile === 'production' &&
+    config.cloudFunctionName === 'moodsky-release'
+  );
+}
+
 function expansionPreviewReady(config) {
   return (
     config?.expansionPreview === true && config.cloudEnabled === false && !config.releaseProfile
@@ -96,5 +105,6 @@ module.exports = {
   productionReady,
   trustedCloudReady,
   expansionPreviewReady,
+  expansionCloudReady,
   taskMode,
 };

@@ -16,15 +16,29 @@ function createExpansionWorkspace({
   templates,
   allowExternalCard = () => false,
   canCheckIn = () => false,
+  state = {},
+  generateId,
+  receiptMaxAge = Infinity,
+  receiptInput = (input) => input,
+  writeProjection = (_action, data) => data,
 } = {}) {
-  let sequence = 0;
-  const nextId = () => 'mood-' + ++sequence;
-  const profiles = new Map();
-  const entries = new Map();
-  const cards = new Map();
-  const receipts = new Map();
+  let sequence = state.sequence || 0;
+  const nextId = generateId || (() => 'mood-' + ++sequence);
+  const profiles = new Map(state.profiles);
+  const entries = new Map(state.entries);
+  const cards = new Map(state.cards);
+  const receipts = new Map(
+    (state.receipts || []).filter(([, row]) => clock() - row.at < receiptMaxAge),
+  );
   const readProfile = (id) => profiles.get(id);
-  const collaboration = createCollaboration({ clock, nextId, readProfile, templates, canCheckIn });
+  const collaboration = createCollaboration({
+    clock,
+    nextId,
+    readProfile,
+    templates,
+    canCheckIn,
+    state: state.collaboration,
+  });
 
   const ownedEntry = (self, entryId) => {
     const entry = entries.get(entryId);
@@ -262,13 +276,67 @@ function createExpansionWorkspace({
     'weatherCard.get': getCard,
     'weatherCard.list': listCards,
     'friend.list': collaboration.actions['friend.list'],
+    'friend.lookup': (self, { code }) => {
+      invalidUnless(
+        typeof code === 'string' && /^[a-f0-9]{16}$/i.test(code),
+        '请输入有效的好友码。',
+      );
+      const found = [...profiles.values()].find(
+        (profile) => profile.friendCode === code.toLowerCase(),
+      );
+      notFoundUnless(found && found.id !== self);
+      return { id: found.id, name: found.name };
+    },
+    'account.export': (self) => ({
+      entries: [...entries.values()].filter(({ owner }) => owner === self).map(viewEntry),
+      cards: listCards(self).filter(({ mine }) => mine),
+      activities: collaboration.actions['activity.list'](self).map(
+        ({ title, status, deadline, nodes }) => ({
+          title,
+          status,
+          deadline,
+          nodes,
+        }),
+      ),
+    }),
     'activity.list': collaboration.actions['activity.list'],
     'campus.browse': collaboration.actions['campus.browse'],
   };
 
   return {
-    addProfile(id, name) {
-      profiles.set(id, Object.freeze({ id, name }));
+    addProfile(id, name, friendCode) {
+      profiles.set(id, Object.freeze({ id, name, ...(friendCode ? { friendCode } : {}) }));
+    },
+    removeProfile(id) {
+      profiles.delete(id);
+      for (const [key, entry] of entries) {
+        if (entry.owner === id) {
+          entries.delete(key);
+        }
+      }
+      for (const [key, card] of cards) {
+        if (card.owner === id) {
+          cards.delete(key);
+        }
+      }
+      // Stored projections can mention the departing account. Remove its own receipts
+      // and any projection that refers to it.
+      for (const [key, row] of receipts) {
+        if (row.owner === id || row.result.includes(id)) {
+          receipts.delete(key);
+        }
+      }
+      collaboration.removeProfile(id);
+    },
+    snapshot() {
+      return {
+        sequence,
+        profiles: [...profiles],
+        entries: [...entries],
+        cards: [...cards],
+        receipts: [...receipts],
+        collaboration: collaboration.snapshot(),
+      };
     },
     dispatch(self, request) {
       const payload = validateExpansionRequest(request);
@@ -289,14 +357,14 @@ function createExpansionWorkspace({
         '请求标识无效。',
       );
       const key = JSON.stringify([self, requestId]);
-      const input = JSON.stringify([action, payload]);
+      const input = receiptInput(JSON.stringify([action, payload]));
       const receipt = receipts.get(key);
       if (receipt) {
         conflictUnless(receipt.input === input, '同一请求标识不能提交不同的操作。');
         return JSON.parse(receipt.result);
       }
-      const result = writes[action](self, payload);
-      receipts.set(key, { input, result: JSON.stringify(result) });
+      const result = writeProjection(action, writes[action](self, payload));
+      receipts.set(key, { input, result: JSON.stringify(result), at: clock(), owner: self });
       return result;
     },
     today: () => businessDate(new Date(clock())),

@@ -1,6 +1,11 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view wx:if="{{expansionCloud}}" class="page">
+  <view class="title">我的</view>
+  <mood-workspace scope="profile" />
+</view>
+<block wx:else>
 <scroll-view scroll-y class="screen account-screen" wx:if="{{isProduction}}"><view class="account-content">
   <button id="account-profile" class="account-hero button-motion {{buttonMotionStates['b1']}}" bindtap="onProfileTap" aria-label="{{wechatAuthenticated ? '编辑个人资料' : '登录 MoodSky'}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
     data-motion-key="{{'b1'}}"
@@ -381,4 +386,5 @@
   <view class="footer">校园情绪天气 {{experienceVersion}} · 内部体验</view>
 </view></scroll-view>
 
+</block>
 </block>

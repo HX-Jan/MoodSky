@@ -7,6 +7,19 @@ const AUDIENCES = Object.freeze([
   { id: 'FRIENDS_EXCLUDE', label: '指定好友不可见' },
 ]);
 
+const READ_ACTIONS = Object.freeze([
+  'account.me',
+  'account.export',
+  'campus.browse',
+  'journal.listDay',
+  'journal.days',
+  'weatherCard.preview',
+  'weatherCard.get',
+  'weatherCard.list',
+  'friend.lookup',
+  'friend.list',
+  'activity.list',
+]);
 const PUBLIC_ACTIONS = Object.freeze(['campus.browse']);
 const AUTH_ACTIONS = Object.freeze(['auth.register', 'auth.login', 'auth.recover', 'auth.logout']);
 
@@ -71,6 +84,7 @@ function validateExpansionRequest(request) {
 module.exports = {
   AUDIENCES,
   AUTH_ACTIONS,
+  READ_ACTIONS,
   PUBLIC_ACTIONS,
   requireCondition,
   invalidUnless,

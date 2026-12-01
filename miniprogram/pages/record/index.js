@@ -5,7 +5,7 @@ const {
   prepareSharedPage,
 } = require('../../modules/share/app-share');
 const environment = require('../../config/environment.local');
-const { expansionPreviewReady } = require('../../modules/system/capabilities');
+const { expansionPreviewReady, expansionCloudReady } = require('../../modules/system/capabilities');
 const { cloudSessionState } = require('../../services/session-state');
 const { backOrHome } = require('../../modules/system/navigation');
 const {
@@ -52,7 +52,7 @@ const pageDefinition = {
     ) {
       return;
     }
-    if (expansionPreviewReady(environment)) {
+    if (expansionPreviewReady(environment) || expansionCloudReady(environment)) {
       this.setData({
         expansionContext: {
           date: query.date || '',

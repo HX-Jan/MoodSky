@@ -37,13 +37,45 @@ function passwordKey(password, salt) {
   return deriveKey(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
 }
 
-// Only instantiated by offline callers. A deployment needs persistent identity, session and quota stores.
-function createExpansionCandidate({ clock = Date.now, templates, canCheckIn } = {}) {
-  const workspace = createExpansionWorkspace({ clock, templates, canCheckIn });
-  const accounts = new Map();
+function createExpansionCandidate({
+  clock = Date.now,
+  templates,
+  canCheckIn,
+  allowExternalCard,
+  state = {},
+  maxAccounts = Infinity,
+  generateId,
+  receiptMaxAge,
+  receiptInput,
+  writeProjection,
+} = {}) {
+  const workspace = createExpansionWorkspace({
+    clock,
+    templates,
+    canCheckIn,
+    allowExternalCard,
+    generateId,
+    receiptMaxAge,
+    receiptInput,
+    writeProjection,
+    state: state.workspace,
+  });
+  const accounts = new Map(
+    (state.accounts || []).map(([username, account]) => [
+      username,
+      {
+        ...account,
+        salt: Buffer.from(account.salt, 'hex'),
+        key: Buffer.from(account.key, 'hex'),
+        recovery: Buffer.from(account.recovery, 'hex'),
+      },
+    ]),
+  );
   const registering = new Set();
-  const sessions = new Map();
-  const attempts = new Map();
+  const sessions = new Map(
+    (state.sessions || []).filter(([, session]) => session.expiresAt > clock()),
+  );
+  const attempts = new Map((state.attempts || []).filter(([, bucket]) => bucket.until > clock()));
   const missingSalt = randomBytes(16);
   const missingKey = randomBytes(64);
 
@@ -71,7 +103,7 @@ function createExpansionCandidate({ clock = Date.now, templates, canCheckIn } = 
       id: account.id,
       expiresAt: clock() + SESSION_AGE,
     });
-    return { token, expiresIn: SESSION_AGE };
+    return { token, accountId: account.id, expiresIn: SESSION_AGE };
   }
 
   function resetRecovery(account) {
@@ -83,6 +115,11 @@ function createExpansionCandidate({ clock = Date.now, templates, canCheckIn } = 
   async function register(username, { password }) {
     checkedPassword(password);
     conflictUnless(!accounts.has(username) && !registering.has(username), '此账号已被使用。');
+    requireCondition(
+      accounts.size + registering.size < maxAccounts,
+      'FORBIDDEN',
+      '本次试用账号名额已满。',
+    );
     registering.add(username);
     try {
       const salt = randomBytes(16);
@@ -90,7 +127,8 @@ function createExpansionCandidate({ clock = Date.now, templates, canCheckIn } = 
       const account = { id: randomSecret(), salt, key };
       const recoveryCode = resetRecovery(account);
       accounts.set(username, account);
-      workspace.addProfile(account.id, '新同学');
+      const friendCode = randomBytes(8).toString('hex');
+      workspace.addProfile(account.id, '同学 ' + friendCode.slice(-4).toUpperCase(), friendCode);
       return { ...openSession(account), recoveryCode };
     } finally {
       registering.delete(username);
@@ -143,14 +181,51 @@ function createExpansionCandidate({ clock = Date.now, templates, canCheckIn } = 
     return key;
   }
 
+  async function close(token, { confirm, password }) {
+    invalidUnless(confirm === 'CLOSE', '请确认注销操作。');
+    const id = sessions.get(sessionKey(token)).id;
+    const [username, account] = [...accounts].find(([, value]) => value.id === id);
+    const key = await passwordKey(checkedPassword(password), account.salt);
+    requireCondition(timingSafeEqual(key, account.key), 'UNAUTHENTICATED', '账号或密码有误。');
+    accounts.delete(username);
+    for (const [keyId, session] of sessions) {
+      if (session.id === id) {
+        sessions.delete(keyId);
+      }
+    }
+    workspace.removeProfile(id);
+    return { closed: true };
+  }
+
   const credentialActions = {
     'auth.register': register,
     'auth.login': login,
     'auth.recover': recover,
   };
   return {
+    snapshot() {
+      return {
+        accounts: [...accounts].map(([username, account]) => [
+          username,
+          {
+            ...account,
+            salt: account.salt.toString('hex'),
+            key: account.key.toString('hex'),
+            recovery: account.recovery.toString('hex'),
+          },
+        ]),
+        sessions: [...sessions],
+        attempts: [...attempts],
+        workspace: workspace.snapshot(),
+      };
+    },
     async dispatch(token, request) {
       const payload = validateExpansionRequest(request);
+      if (request.action === 'account.close') {
+        const account = sessions.get(sessionKey(token)).id;
+        countAttempt('close:' + account, 8);
+        return close(token, payload);
+      }
       if (request.action === 'auth.logout') {
         sessions.delete(sessionKey(token));
         return { signedOut: true };

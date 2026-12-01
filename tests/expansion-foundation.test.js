@@ -207,7 +207,7 @@ test('the preview stays closed for production and keeps synthetic actors isolate
   assert.deepEqual(preview.call(b.id, 'journal.listDay', { date }), []);
 });
 
-test('the existing tabs share one actor through friend invitations, check-ins, journals and weather cards', (t) => {
+test('the existing tabs share one actor through friend invitations, check-ins, journals and weather cards', async (t) => {
   const configPath = require.resolve('../miniprogram/config/environment.local');
   const componentPath = require.resolve('../miniprogram/components/mood-workspace/index.js');
   const previousConfig = require.cache[configPath];
@@ -234,7 +234,7 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   };
   globalThis.wx = { navigateTo: ({ url }) => links.push(new URL(url, 'https://moodsky.test')) };
   require(componentPath);
-  function mount(scope, context = null) {
+  async function mount(scope, context = null) {
     const component = {
       ...definition.methods,
       data: { ...JSON.parse(JSON.stringify(definition.data)), scope, context },
@@ -247,38 +247,38 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
         }
       },
     };
-    definition.lifetimes.attached.call(component);
+    await definition.lifetimes.attached.call(component);
     return component;
   }
   const tap = (dataset) => ({ currentTarget: { dataset } });
   const show = (component) => definition.pageLifetimes.show.call(component);
   const select = (profile, index) => profile.selectActor({ detail: { value: String(index) } });
-  const profile = mount('profile');
-  const tasks = mount('tasks');
-  const today = mount('today');
+  const profile = await mount('profile');
+  const tasks = await mount('tasks');
+  const today = await mount('today');
   assert.equal(today.data.actor, 'demo-a');
-  profile.sendFriendRequest(tap({ id: 'demo-b' }));
-  select(profile, 1);
-  profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
-  select(profile, 0);
-  show(tasks);
-  tasks.startActivity(tap({}));
+  await profile.sendFriendRequest(tap({ id: 'demo-b' }));
+  await select(profile, 1);
+  await profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
+  await select(profile, 0);
+  await show(tasks);
+  await tasks.startActivity(tap({}));
   const task = tasks.data.activities.find(({ status }) => status === 'pending');
   assert.ok(task, tasks.data.message);
-  select(profile, 1);
-  show(tasks);
-  tasks.decideTask(tap({ id: task.id, accept: true }));
+  await select(profile, 1);
+  await show(tasks);
+  await tasks.decideTask(tap({ id: task.id, accept: true }));
   const accepted = tasks.data.activities.find(({ id }) => id === task.id);
   const node = accepted.nodes[0].id;
-  tasks.checkIn(tap({ activity: task.id, node }));
+  await tasks.checkIn(tap({ activity: task.id, node }));
   const checked = tasks.data.activities.find(({ id }) => id === task.id).nodes[0];
   assert.equal(checked.done, true);
   tasks.noteVisit(tap({ activity: task.id, node, date: checked.checkedInDate }));
   const recordUrl = links.pop();
   assert.equal(recordUrl.pathname, '/pages/record/index');
-  const record = mount('record', Object.fromEntries(recordUrl.searchParams));
+  const record = await mount('record', Object.fromEntries(recordUrl.searchParams));
   record.selectWeather(tap({ id: 'SUNNY' }));
-  record.saveEntry();
+  await record.saveEntry();
   assert.equal(record.data.entry.weather, '');
   const linked = record.data.entries.find(({ visit }) => !!visit);
   assert.ok(linked, record.data.message);
@@ -286,25 +286,25 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   record.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
   record.makeCard(tap({ id: linked.id }));
   assert.equal(record.data.card.note, '');
-  record.previewCard();
+  await record.previewCard();
   assert.equal(record.data.cardPreview.audienceLabel, '仅自己');
-  record.saveCard();
-  const cards = mount('cards');
+  await record.saveCard();
+  const cards = await mount('cards');
   assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
   cards.editCard(tap({ id: cards.data.cards[0].id }));
   const editUrl = links.pop();
-  const cardEditor = mount('record', Object.fromEntries(editUrl.searchParams));
+  const cardEditor = await mount('record', Object.fromEntries(editUrl.searchParams));
   assert.equal(cardEditor.data.cardId, cards.data.cards[0].id);
-  show(today);
+  await show(today);
   assert.equal(today.data.entries.length, 1);
   today.selectWeather(tap({ id: 'RAINY' }));
-  today.saveEntry();
+  await today.saveEntry();
   assert.equal(today.data.entries.length, 2);
   record.setEntryText({ detail: { value: '合成未保存日记' } });
-  select(profile, 2);
-  show(record);
-  show(today);
-  show(cards);
+  await select(profile, 2);
+  await show(record);
+  await show(today);
+  await show(cards);
   assert.equal(record.data.entry.text, '');
   assert.deepEqual(today.data.entries, []);
   assert.deepEqual(cards.data.cards, []);
