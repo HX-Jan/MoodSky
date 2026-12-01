@@ -128,6 +128,7 @@ function buildWeeks(month, entries, today) {
         id: entry.id,
         icon: view.icon,
         label: view.label,
+        recordCount: Number.isInteger(entry.count) && entry.count > 1 ? entry.count : 1,
         weather: entry.weather,
         isToday,
       });

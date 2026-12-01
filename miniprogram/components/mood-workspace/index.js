@@ -128,6 +128,8 @@ Component({
     writing: false,
     visit: null,
     profileSection: '',
+    exportView: null,
+    exportRawOpen: false,
     ownCards: [],
     friendCards: [],
     cardListView: 'mine',
@@ -187,7 +189,8 @@ Component({
       this.setData({
         openCard: null,
         cardPreview: null,
-        exportText: '',
+        exportView: null,
+        exportRawOpen: false,
         closePassword: '',
         closeOpen: false,
         rotationOpen: false,
@@ -412,7 +415,8 @@ Component({
         friendCodeInput: '',
         friendMatch: null,
         friendIndex: 0,
-        exportText: '',
+        exportView: null,
+        exportRawOpen: false,
         closePassword: '',
         closeOpen: false,
         rotationOpen: false,
@@ -493,16 +497,37 @@ Component({
       });
     },
     toggleExport() {
-      if (this.data.exportText) {
-        this.setData({ exportText: '' });
+      if (this.data.exportView) {
+        this.setData({ exportView: null, exportRawOpen: false });
         return;
       }
+      const revision = this.actorRevision;
+      const actor = this.data.actor;
       return this.perform(async () => {
         const data = await this.call('account.export');
-        if (!this.hidden) {
-          this.setData({ exportText: JSON.stringify(data, null, 2) });
+        if (
+          this.hidden ||
+          revision !== this.actorRevision ||
+          actor !== this.preview.currentActor() ||
+          this.data.profileSection !== 'account'
+        ) {
+          return;
         }
+        this.setData({
+          exportView: {
+            entries: Array.isArray(data?.entries) ? data.entries.length : null,
+            cards: Array.isArray(data?.cards) ? data.cards.length : null,
+            activities: Array.isArray(data?.activities) ? data.activities.length : null,
+            json: JSON.stringify(data, null, 2),
+          },
+          exportRawOpen: false,
+        });
       });
+    },
+    toggleExportRaw() {
+      if (this.data.exportView) {
+        this.setData({ exportRawOpen: !this.data.exportRawOpen });
+      }
     },
     toggleClose() {
       this.setData({
@@ -550,7 +575,8 @@ Component({
     showProfileSection(section) {
       this.setData({
         profileSection: section,
-        exportText: '',
+        exportView: null,
+        exportRawOpen: false,
         closePassword: '',
         closeOpen: false,
         rotationOpen: false,

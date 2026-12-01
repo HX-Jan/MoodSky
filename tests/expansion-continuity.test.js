@@ -449,3 +449,73 @@ test('refreshing an open invitation preserves the selected IDs and closes a remo
   assert.equal(record.data.inviteOpen, false);
   assert.equal(record.data.message, '好友或路线有变化，请重新选择。');
 });
+
+test('a data copy shows counts first and stays cleared when its old response arrives after return', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'profile' });
+  await authenticate('first');
+  const data = {
+    entries: [{ text: '合成私密内容' }],
+    cards: [],
+    activities: [{ title: '课间散步' }],
+  };
+  const call = globalThis.wx.cloud.callFunction;
+  let release;
+  let reads = 0;
+  const hold = new Promise((resolve) => {
+    release = resolve;
+  });
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const response = await call(options);
+    if (options.data.expansionAction === 'account.export') {
+      if (++reads === 1) {
+        await hold;
+      }
+      response.result.data = data;
+    }
+    return response;
+  };
+  record.data.scope = 'profile';
+  await record.lifetimes.attached.call(record);
+  record.selectProfileSection({ currentTarget: { dataset: { section: 'account' } } });
+  const old = record.toggleExport();
+  record.pageLifetimes.hide.call(record);
+  await record.pageLifetimes.show.call(record);
+  release();
+  await old;
+  assert.equal(record.data.exportView, null);
+
+  await record.toggleExport();
+  assert.equal(record.data.exportView.entries, 1);
+  assert.equal(record.data.exportView.cards, 0);
+  assert.equal(record.data.exportView.activities, 1);
+  assert.deepEqual(JSON.parse(record.data.exportView.json), data);
+  assert.equal(record.data.exportRawOpen, false);
+  record.toggleExportRaw();
+  assert.equal(record.data.exportRawOpen, true);
+  record.selectProfileSection({ currentTarget: { dataset: { section: 'friends' } } });
+  assert.equal(record.data.exportView, null);
+  assert.equal(record.data.exportRawOpen, false);
+});
+
+test('a month calendar retains multiple records on one day and opens that day as a group', async (t) => {
+  const { login, calendar, authenticate, events } = fixture(t);
+  login.onLoad({ resume: 'calendar' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const response = await call(options);
+    if (options.data.expansionAction === 'journal.days') {
+      response.result.data[0].count = 3;
+    }
+    return response;
+  };
+  calendar.onLoad({ month: DATE.slice(0, 7) });
+  await nextTurn();
+  const day = calendar.data.weeks.flat().find(({ date }) => date === DATE);
+  assert.equal(day.recorded, true);
+  assert.equal(day.recordCount, 3);
+  assert.equal(calendar.data.monthRecordCount, 3);
+  calendar.onDayTap({ currentTarget: { dataset: { date: DATE, id: day.id } } });
+  assert.deepEqual(events.navigation.pop(), ['navigateTo', '/pages/record/index?date=' + DATE]);
+});

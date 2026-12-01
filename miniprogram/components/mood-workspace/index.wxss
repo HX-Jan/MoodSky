@@ -465,6 +465,29 @@ button[disabled] {
   margin-top: 10rpx;
 }
 
+.export-preview {
+  padding: 14rpx 16rpx;
+  border-radius: 16rpx;
+  background: var(--color-surface);
+  font-size: 28rpx;
+}
+
+.export-preview .row {
+  margin-bottom: 9rpx;
+}
+
+.export-raw {
+  box-sizing: border-box;
+  height: 280rpx;
+  margin-top: 12rpx;
+  padding: 12rpx;
+  border-radius: 12rpx;
+  background: var(--color-background);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 25rpx;
+}
+
 .account-session-actions {
   margin-top: 12rpx;
   border-top: 1rpx solid var(--color-border);

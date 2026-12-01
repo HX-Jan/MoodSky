@@ -239,9 +239,17 @@
         <text class="entry-arrow">{{profileSection === 'account' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'account'}}" class="panel">
-        <button class="list-button" bindtap="toggleExport">{{exportText ? '收起数据副本' : '查看数据副本'}}</button>
+        <button class="list-button" bindtap="toggleExport" aria-expanded="{{!!exportView}}">{{exportView ? '收起数据副本' : '查看数据副本'}}</button>
+        <view wx:if="{{exportView}}" class="export-preview">
+          <view wx:if="{{exportView.entries !== null}}" class="row"><text>日记</text><text>{{exportView.entries}} 条</text></view>
+          <view wx:if="{{exportView.cards !== null}}" class="row"><text>天气卡</text><text>{{exportView.cards}} 张</text></view>
+          <view wx:if="{{exportView.activities !== null}}" class="row"><text>校园活动</text><text>{{exportView.activities}} 项</text></view>
+          <button class="choice" bindtap="toggleExportRaw" aria-expanded="{{exportRawOpen}}">{{exportRawOpen ? '收起完整数据' : '查看完整数据'}}</button>
+          <scroll-view wx:if="{{exportRawOpen}}" class="export-raw" scroll-y>
+            <text user-select="{{true}}">{{exportView.json}}</text>
+          </scroll-view>
+        </view>
         <button class="list-button" disabled="{{busy}}" bindtap="toggleRecoveryRotation">{{rotationOpen ? '收起恢复码设置' : '更换恢复码'}}</button>
-        <textarea wx:if="{{exportText}}" class="field text-entry" value="{{exportText}}" disabled="{{true}}" />
         <block wx:if="{{rotationOpen}}">
           <view wx:if="{{rotatedRecoveryCode}}">
             <view class="muted hint-line">保存新恢复码。旧码已失效。</view>
