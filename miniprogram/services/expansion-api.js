@@ -6,7 +6,6 @@ let sequence = 0;
 function createExpansionApi(platform, config) {
   let session;
   let pending;
-  const safeFailure = () => new AppError('INTERNAL_ERROR', '网络操作未确认，请重试原操作。');
   const capture = () => (session?.expiresAt > Date.now() ? session : undefined);
   function clearSession() {
     session = undefined;
@@ -15,11 +14,21 @@ function createExpansionApi(platform, config) {
 
   async function call(action, payload = {}, { credentials = false } = {}) {
     const binding = capture();
+    const reading = READ_ACTIONS.includes(action);
     const mutation =
       !credentials &&
-      !READ_ACTIONS.includes(action) &&
+      !reading &&
       action !== 'auth.logout' &&
       !PASSWORD_CONFIRMATION_ACTIONS.includes(action);
+    const safeFailure = () =>
+      new AppError(
+        'INTERNAL_ERROR',
+        mutation
+          ? '操作结果还没确认，请重试。'
+          : reading
+            ? '暂时读不到数据，请重试。'
+            : '网络异常，请稍后重试。',
+      );
     const key = mutation ? JSON.stringify([action, payload]) : undefined;
     if (mutation && pending && pending.binding === binding && pending.key !== key) {
       throw new AppError('CONFLICT', '有操作尚未确认，请先重试原操作。');
@@ -97,11 +106,11 @@ function createExpansionApi(platform, config) {
     hasPending: () => Boolean(pending && pending.binding === capture()),
     async retry() {
       if (!pending || pending.binding !== capture()) {
-        return '';
+        return null;
       }
       const [action, payload] = JSON.parse(pending.key);
       await call(action, payload);
-      return action;
+      return { action, payload };
     },
     accept({ accountId, token, expiresIn }) {
       if (

@@ -41,10 +41,29 @@
     </view>
   </view>
 </template>
+<template name="friendRows">
+  <view wx:for="{{people}}" wx:key="id" class="item">
+    <view class="item-title">{{item.name}}</view>
+    <view wx:if="{{item.status === 'pending' && item.incoming}}" class="controls">
+      <button class="primary" data-id="{{item.id}}" data-accept="{{true}}" bindtap="decideFriendRequest">接受</button>
+      <button class="choice" data-id="{{item.id}}" data-accept="{{false}}" bindtap="decideFriendRequest">拒绝</button>
+    </view>
+    <view wx:elif="{{item.status === 'pending'}}" class="controls">
+      <button class="choice" data-id="{{item.id}}" bindtap="endFriendship">取消申请</button>
+    </view>
+    <view wx:elif="{{item.status === 'accepted'}}" class="controls">
+      <button class="choice" data-id="{{item.id}}" bindtap="endFriendship">解除好友</button>
+      <button class="choice quiet" data-id="{{item.id}}" data-block="{{true}}" bindtap="endFriendship">屏蔽</button>
+    </view>
+  </view>
+</template>
 <view wx:if="{{available}}" class="{{busy ? 'workspace-busy' : ''}}">
   <view wx:if="{{message}}" class="notice" role="alert">{{message}}</view>
   <view wx:if="{{busy}}" class="muted" role="status">请稍候…</view>
-  <button wx:if="{{retryPending && !busy}}" class="choice" bindtap="retryOriginal">重试</button>
+  <view wx:if="{{retryPending && !busy}}" class="panel pending-retry">
+    <text wx:if="{{!message}}" class="muted" role="status">上次操作还没确认。</text>
+    <button class="choice" bindtap="retryOriginal">重试上次操作</button>
+  </view>
   <button wx:if="{{message && cloud && !busy && !retryPending}}" class="choice" bindtap="retryReading">刷新</button>
   <view wx:if="{{cloud && !actor && scope !== 'campus'}}" class="panel sign-in-panel">
     <view class="heading">{{scope === 'today' ? '记心情' : scope === 'tasks' ? '好友约伴' : scope === 'cards' ? '天气卡' : scope === 'record' ? '心情日记' : '登录后使用'}}</view>
@@ -86,9 +105,10 @@
         <text wx:if="{{entries.length}}" class="muted">{{entries.length}} 条</text>
       </view>
       <view wx:if="{{!entries.length && !busy && !message}}" class="muted">这天还没有记录。</view>
-      <button wx:for="{{entries}}" wx:key="id" class="list-button journal-summary" data-id="{{item.id}}" bindtap="openDay" aria-label="{{'查看' + item.label + '记录'}}">
+      <button wx:for="{{entries}}" wx:key="id" class="list-button journal-summary" data-id="{{item.id}}" bindtap="openDay" aria-label="{{'查看' + item.label + '记录' + (item.createdTime ? '，' + item.createdTime : '')}}">
         <image class="summary-weather" src="/assets/jiaqi/{{item.weather}}.png" mode="aspectFit" />
-        <text class="grow">{{item.label}}</text>
+        <text class="grow journal-label">{{item.label}}</text>
+        <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text>
         <text class="entry-arrow">›</text>
       </button>
     </view>
@@ -141,7 +161,10 @@
       </view>
       <view wx:if="{{!entries.length}}" class="muted">这天还没有记录。</view>
       <view wx:for="{{entries}}" wx:key="id" wx:if="{{!focusedEntryId || focusedEntryId === item.id}}" class="item">
-        <view class="item-title">{{item.label}}</view>
+        <view class="row">
+          <view class="item-title grow journal-label">{{item.label}}</view>
+          <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text>
+        </view>
         <view wx:if="{{item.text}}" class="item-text">{{item.text}}</view>
         <view wx:if="{{item.visit}}" class="muted">{{item.visit}}</view>
         <view class="controls">
@@ -172,10 +195,14 @@
       <button class="list-button profile-menu-row" data-section="friends" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'friends'}}">
         <image class="profile-menu-icon" src="/assets/jiaqi/user.png" mode="aspectFit" />
         <text class="grow">好友</text>
-        <text class="muted">{{pendingFriends ? pendingFriends + ' 条申请' : friends.length + ' 位好友'}}</text>
+        <text class="muted">{{incomingFriendRequests.length ? incomingFriendRequests.length + ' 条待回复' : friends.length + ' 位好友'}}</text>
         <text class="entry-arrow">{{profileSection === 'friends' ? '⌃' : '›'}}</text>
       </button>
       <block wx:if="{{profileSection === 'friends'}}">
+        <view wx:if="{{incomingFriendRequests.length}}" class="panel">
+          <view class="heading">收到的申请</view>
+          <template is="friendRows" data="{{people: incomingFriendRequests}}" />
+        </view>
         <view class="panel">
           <view class="heading">添加好友</view>
           <text wx:if="{{cloud && profile}}" class="muted" user-select="{{true}}">我的好友码 {{profile.friendCode}}</text>
@@ -194,22 +221,16 @@
         </view>
         <view class="panel">
           <view class="heading">好友列表</view>
-          <view wx:if="{{!contacts.length}}" class="muted">还没有好友和申请。</view>
-          <view wx:for="{{contacts}}" wx:key="id" class="item">
-            <view class="item-title">{{item.name}}</view>
-            <view wx:if="{{item.status === 'pending' && item.incoming}}" class="controls">
-              <button class="primary" data-id="{{item.id}}" data-accept="{{true}}" bindtap="decideFriendRequest">接受</button>
-              <button class="choice" data-id="{{item.id}}" data-accept="{{false}}" bindtap="decideFriendRequest">拒绝</button>
-            </view>
-            <view wx:elif="{{item.status === 'pending'}}" class="controls">
-              <text class="muted">等待通过</text><button class="choice" data-id="{{item.id}}" bindtap="endFriendship">取消申请</button>
-            </view>
-            <view wx:elif="{{item.status === 'accepted'}}" class="controls">
-              <button class="choice" data-id="{{item.id}}" bindtap="endFriendship">解除好友</button>
-              <button class="choice quiet" data-id="{{item.id}}" data-block="{{true}}" bindtap="endFriendship">屏蔽</button>
-            </view>
-            <view wx:else class="muted">已屏蔽</view>
-          </view>
+          <view wx:if="{{!friends.length}}" class="muted">还没有好友。</view>
+          <template is="friendRows" data="{{people: friends}}" />
+        </view>
+        <view wx:if="{{sentFriendRequests.length}}" class="panel">
+          <view class="heading">发出的申请</view>
+          <template is="friendRows" data="{{people: sentFriendRequests}}" />
+        </view>
+        <view wx:if="{{blockedFriends.length}}" class="panel">
+          <view class="heading">已屏蔽</view>
+          <template is="friendRows" data="{{people: blockedFriends}}" />
         </view>
       </block>
       <button wx:if="{{cloud && profile}}" class="list-button profile-menu-row" data-section="account" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'account'}}">
@@ -218,9 +239,17 @@
         <text class="entry-arrow">{{profileSection === 'account' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'account'}}" class="panel">
-        <button class="list-button" bindtap="toggleExport">{{exportText ? '收起数据副本' : '查看数据副本'}}</button>
+        <button class="list-button" bindtap="toggleExport" aria-expanded="{{!!exportView}}">{{exportView ? '收起数据副本' : '查看数据副本'}}</button>
+        <view wx:if="{{exportView}}" class="export-preview">
+          <view wx:if="{{exportView.entries !== null}}" class="row"><text>日记</text><text>{{exportView.entries}} 条</text></view>
+          <view wx:if="{{exportView.cards !== null}}" class="row"><text>天气卡</text><text>{{exportView.cards}} 张</text></view>
+          <view wx:if="{{exportView.activities !== null}}" class="row"><text>校园活动</text><text>{{exportView.activities}} 项</text></view>
+          <button class="choice" bindtap="toggleExportRaw" aria-expanded="{{exportRawOpen}}">{{exportRawOpen ? '收起完整数据' : '查看完整数据'}}</button>
+          <scroll-view wx:if="{{exportRawOpen}}" class="export-raw" scroll-y>
+            <text user-select="{{true}}">{{exportView.json}}</text>
+          </scroll-view>
+        </view>
         <button class="list-button" disabled="{{busy}}" bindtap="toggleRecoveryRotation">{{rotationOpen ? '收起恢复码设置' : '更换恢复码'}}</button>
-        <textarea wx:if="{{exportText}}" class="field text-entry" value="{{exportText}}" disabled="{{true}}" />
         <block wx:if="{{rotationOpen}}">
           <view wx:if="{{rotatedRecoveryCode}}">
             <view class="muted hint-line">保存新恢复码。旧码已失效。</view>
@@ -312,7 +341,8 @@
           </view>
           <view class="route-action">
             <text class="muted">约{{item.duration}}分钟</text>
-            <button wx:if="{{actor}}" class="choice" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity" aria-label="{{'开始' + item.title}}">开始</button>
+            <button wx:if="{{actor && item.started}}" class="choice" bindtap="showCampusProgress" aria-label="{{'查看' + item.title + '的打卡进度'}}">看进度</button>
+            <button wx:elif="{{actor}}" class="choice" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity" aria-label="{{'开始' + item.title}}">开始</button>
           </view>
         </view>
       </view>
@@ -322,7 +352,7 @@
         <block wx:if="{{!friends.length}}">
           <view class="heading">还没有好友</view>
           <view class="muted">添加好友后可以发出邀请。</view>
-          <button class="choice follow" bindtap="openProfile">去「我的」添加</button>
+          <button class="choice follow" bindtap="openAddFriend">去添加好友</button>
         </block>
         <button wx:elif="{{!inviteOpen}}" class="primary-button invite-button" bindtap="toggleInvite">邀请好友</button>
         <block wx:else>

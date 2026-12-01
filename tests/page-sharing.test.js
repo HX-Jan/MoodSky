@@ -76,6 +76,46 @@ test('both native callbacks preserve the active page and validated navigation co
     );
   }
 });
+test('trial share titles match the tab names without including private activity state', () => {
+  const singlePage = { getEnterOptionsSync: () => ({ scene: 1154 }) };
+  const options = {
+    fromShare: 'page',
+    date: '2026-12-01',
+    month: '2026-12',
+    entryId: 'PRIVATE_ID',
+    activityId: 'PRIVATE_ACTIVITY',
+    text: 'PRIVATE_TEXT',
+  };
+  const pilot = {
+    expansionPilot: true,
+    cloudEnabled: true,
+    cloudEnvId: 'synthetic',
+    trustedSessionEnabled: true,
+    cloudFunctionName: 'moodsky-release',
+    releaseProfile: 'production',
+  };
+  for (const config of [{ expansionPreview: true, cloudEnabled: false }, pilot]) {
+    for (const [route, title] of [
+      ['pages/today/index', '记心情'],
+      ['pages/tasks/index', '校园'],
+      ['pages/universe/index', '回顾'],
+      ['pages/me/index', '我的'],
+    ]) {
+      const p = page(route, { config, platform: singlePage });
+      p.onLoad(options);
+      const friend = p.onShareAppMessage();
+      assert.equal(friend.title, '校园情绪天气 · ' + title);
+      assert.equal(p.onShareTimeline().title, friend.title);
+      assert.equal(p.data.sharePageTitle, title);
+      assert.doesNotMatch(JSON.stringify(friend), /PRIVATE|entryId|activityId|text=/);
+    }
+  }
+  const regular = page('pages/universe/index', { platform: singlePage });
+  regular.onLoad(options);
+  assert.equal(regular.data.sharePageTitle, '天气宇宙');
+  assert.equal(regular.onShareAppMessage().title, '校园情绪天气 · 天气宇宙');
+});
+
 test('invalid or injected dates, windows, row IDs and form state never enter share URLs', () => {
   for (const route of routes) {
     const target = shareTarget(route, {

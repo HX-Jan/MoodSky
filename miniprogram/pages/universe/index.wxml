@@ -16,6 +16,10 @@
       <button class="expansion-switch-button {{showWeatherCards ? 'active' : ''}}" bindtap="onSelectWeatherCards" aria-pressed="{{showWeatherCards}}">天气卡</button>
     </view>
     <mood-workspace id="mood-workspace" wx:if="{{expansionAvailable && showWeatherCards}}" scope="cards" />
+    <view wx:elif="{{expansionNeedsLogin}}" class="card">
+      <empty-state title="登录后查看月历" />
+      <button class="entry-button" bindtap="onLoginForCalendar">登录 / 注册</button>
+    </view>
     <block wx:else>
     <view class="month-privacy"><image class="design-icon" src="/assets/jiaqi/calendar-active.png" /><view class="month-nav">
         <button class="month-button button-motion {{buttonMotionStates['b1']}} {{((calendarBusy)) ? 'button-motion-disabled' : ''}}" bindtap="onPreviousMonth" disabled="{{calendarBusy}}" aria-label="上一个月" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
@@ -59,7 +63,7 @@
           data-date="{{cell.date}}"
           data-id="{{cell.id}}"
           bindtap="onDayTap"
-          aria-label="{{cell.blank ? '' : cell.date + '，' + (cell.recorded ? cell.label + '，已记录' : '未记录')}}"
+          aria-label="{{cell.blank ? '' : cell.date + '，' + (cell.recorded ? cell.label + (expansionAvailable && cell.recordCount > 1 ? '，' + cell.recordCount + ' 条记录' : '，已记录') : '未记录')}}"
           aria-disabled="{{!cell.recorded}}"
           hover-class="{{cell.recorded ? 'day-cell-pressed' : 'none'}}"
           hover-start-time="20"
@@ -71,11 +75,12 @@
             <block wx:if="{{cell.recorded}}">
               <image class="day-icon" src="/assets/jiaqi/{{cell.weather}}.png" />
               <text class="day-label">{{cell.label}}</text>
+              <text wx:if="{{expansionAvailable && cell.recordCount > 1}}" class="day-count">{{cell.recordCount}}条</text>
             </block>
           </block>
         </view>
       </view>
-      <view class="calendar-summary">
+      <view wx:if="{{monthRecordCount || calendarBusy || !expansionAvailable}}" class="calendar-summary">
         <text>{{monthSummary}}</text>
         <text wx:if="{{calendarBusy}}" class="calendar-busy">正在读取…</text>
       </view>
@@ -91,7 +96,7 @@
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
       >重新读取</button>
-      <view class="calendar-hint">点击有天气的日期查看记录。</view>
+      <view wx:if="{{monthRecordCount || !expansionAvailable}}" class="calendar-hint">点击有天气的日期查看记录。</view>
     </view>
 
     <block wx:if="{{!expansionAvailable}}">

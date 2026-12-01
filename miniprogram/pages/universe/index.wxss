@@ -151,6 +151,11 @@
 .day-label {
   display: none;
 }
+.day-count {
+  color: var(--color-primary);
+  font-size: 20rpx;
+  line-height: 1.1;
+}
 .calendar-summary {
   padding: 22rpx 6rpx 12rpx;
   color: var(--color-text);
