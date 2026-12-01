@@ -290,16 +290,18 @@ function createExpansionWorkspace({
     'account.export': (self) => ({
       entries: [...entries.values()].filter(({ owner }) => owner === self).map(viewEntry),
       cards: listCards(self).filter(({ mine }) => mine),
-      activities: collaboration.actions['activity.list'](self).map(
-        ({ title, status, deadline, nodes }) => ({
-          title,
-          status,
-          deadline,
-          nodes,
-        }),
-      ),
+      activities: collaboration.listActivities(self).map(({ title, status, deadline, nodes }) => ({
+        title,
+        status,
+        deadline,
+        nodes,
+      })),
     }),
-    'activity.list': collaboration.actions['activity.list'],
+    'activity.list': (self) =>
+      collaboration.listActivities(self).map((activity) => ({
+        ...activity,
+        nodes: activity.nodes.map((node) => ({ ...node, available: canCheckIn(node.id) })),
+      })),
     'campus.browse': collaboration.actions['campus.browse'],
   };
 

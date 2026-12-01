@@ -135,6 +135,11 @@ function createCollaboration({
     if (friendId !== undefined) {
       conflictUnless(isFriend(self, friendId), '只有当前好友可以一起参加。');
     }
+    requireCondition(
+      template.nodes.every(({ id }) => canCheckIn(id)),
+      'FORBIDDEN',
+      '这项行动有地点暂停打卡，请重新选择。',
+    );
     const memberIds = friendId === undefined ? [self] : [self, friendId];
     const activity = {
       id: nextId(),
@@ -203,6 +208,12 @@ function createCollaboration({
   return {
     isFriend,
     visited,
+    listActivities(self) {
+      return Array.from(activities.values())
+        .filter(({ memberIds }) => memberIds.includes(self))
+        .reverse()
+        .map((item) => viewActivity(item, self));
+    },
     removeProfile(id) {
       for (const [key, relation] of relationships) {
         if (relation.from === id || relation.to === id) {
@@ -243,17 +254,12 @@ function createCollaboration({
       'campus.browse': () =>
         Array.from(catalog.values(), (item) => ({
           ...item,
-          nodes: item.nodes.map((node) => ({ ...node })),
+          nodes: item.nodes.map((node) => ({ ...node, available: canCheckIn(node.id) })),
         })),
       'activity.start': start,
       'activity.decide': decide,
       'activity.end': end,
       'activity.checkIn': checkIn,
-      'activity.list': (self) =>
-        Array.from(activities.values())
-          .filter(({ memberIds }) => memberIds.includes(self))
-          .reverse()
-          .map((item) => viewActivity(item, self)),
     },
   };
 }

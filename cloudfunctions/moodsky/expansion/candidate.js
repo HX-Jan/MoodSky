@@ -197,6 +197,16 @@ function createExpansionCandidate({
     return { closed: true };
   }
 
+  async function rotateRecovery(token, { password }) {
+    const id = sessions.get(sessionKey(token)).id;
+    countAttempt('rotate:' + id, 8);
+    const account = [...accounts.values()].find((candidate) => candidate.id === id);
+    const key = await passwordKey(checkedPassword(password), account.salt);
+    sessionKey(token);
+    requireCondition(timingSafeEqual(key, account.key), 'FORBIDDEN', '当前密码有误。');
+    return { recoveryCode: resetRecovery(account) };
+  }
+
   const credentialActions = {
     'auth.register': register,
     'auth.login': login,
@@ -229,6 +239,9 @@ function createExpansionCandidate({
       if (request.action === 'auth.logout') {
         sessions.delete(sessionKey(token));
         return { signedOut: true };
+      }
+      if (request.action === 'account.rotateRecovery') {
+        return rotateRecovery(token, payload);
       }
       if (AUTH_ACTIONS.includes(request.action)) {
         countAttempt('credential-requests', 30);

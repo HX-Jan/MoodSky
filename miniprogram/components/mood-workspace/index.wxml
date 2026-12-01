@@ -160,10 +160,26 @@
       <text class="muted" user-select="{{true}}">好友码 {{profile.friendCode}}</text>
       <view class="controls">
         <button class="choice" bindtap="toggleExport">{{exportText ? '关闭数据副本' : '查看数据副本'}}</button>
+        <button class="choice" disabled="{{busy}}" bindtap="toggleRecoveryRotation">更换恢复码</button>
         <button class="choice" bindtap="logout">退出登录</button>
-        <button class="choice quiet" bindtap="toggleClose">注销账号</button>
+        <button class="choice quiet" disabled="{{busy}}" bindtap="toggleClose">注销账号</button>
       </view>
       <textarea wx:if="{{exportText}}" class="field text-entry" value="{{exportText}}" disabled="{{true}}" />
+      <block wx:if="{{rotationOpen}}">
+        <view wx:if="{{rotatedRecoveryCode}}">
+          <view class="muted hint-line">请在关闭前妥善记下新恢复码。旧恢复码已失效。</view>
+          <text class="field" user-select="{{true}}">{{rotatedRecoveryCode}}</text>
+          <button class="choice" bindtap="toggleRecoveryRotation">已保存，关闭</button>
+        </view>
+        <form wx:else bindsubmit="rotateRecovery">
+          <view class="muted hint-line">请输入当前密码。生成新恢复码后，旧码立即失效。若网络中断，可用当前密码重新生成。</view>
+          <input class="field" name="password" type="text" password="{{true}}" disabled="{{busy}}" placeholder="当前密码" />
+          <view class="controls">
+            <button class="choice" disabled="{{busy}}" form-type="submit">生成新恢复码</button>
+            <button class="choice" disabled="{{busy}}" bindtap="toggleRecoveryRotation">取消</button>
+          </view>
+        </form>
+      </block>
       <view wx:if="{{closeOpen}}">
         <view class="muted hint-line">注销后将删除这个账号的日记、天气卡和到访记录。请输入密码确认。</view>
         <input class="field" type="text" password="{{true}}" placeholder="当前密码" value="{{closePassword}}" bindinput="setClosePassword" />
@@ -232,9 +248,9 @@
         <view wx:for="{{templates}}" wx:key="id" class="item">
           <view class="row"><view class="item-title">{{item.title}}</view><text class="muted">约 {{item.duration}} 分钟</text></view>
           <view wx:for="{{item.nodes}}" wx:for-item="node" wx:key="id" class="muted node-label">
-            <view>{{node.name}}</view><view wx:if="{{node.directions}}">{{node.directions}}</view>
+            <view>{{node.name}}{{node.available === false ? ' · 暂停打卡' : ''}}</view><view wx:if="{{node.directions}}">{{node.directions}}</view>
           </view>
-          <button wx:if="{{actor}}" class="choice follow" data-id="{{item.id}}" bindtap="startActivity">开始行动</button>
+          <button wx:if="{{actor}}" class="choice follow" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity">开始行动</button>
         </view>
       </view>
   </block>
@@ -244,9 +260,9 @@
         <view wx:if="{{!friends.length}}" class="muted">添加好友后，你们可以各自完成打卡。</view>
         <block wx:else>
           <picker range="{{friends}}" range-key="name" value="{{friendIndex}}" data-field="friendIndex" bindchange="chooseTaskOption"><view class="field">好友 · {{friends[friendIndex].name}} ›</view></picker>
-          <picker range="{{templates}}" range-key="title" value="{{templateIndex}}" data-field="templateIndex" bindchange="chooseTaskOption"><view class="field">行动 · {{templates[templateIndex].title}} ›</view></picker>
+          <picker range="{{templates}}" range-key="label" value="{{templateIndex}}" data-field="templateIndex" bindchange="chooseTaskOption"><view class="field">行动 · {{templates[templateIndex].label}} ›</view></picker>
           <picker range="{{taskDays}}" value="{{taskDaysIndex}}" data-field="taskDaysIndex" bindchange="chooseTaskOption"><view class="field">{{taskDays[taskDaysIndex]}} ›</view></picker>
-          <button class="primary-button" bindtap="startActivity">发出邀请</button>
+          <button class="primary-button" disabled="{{busy || !templates[templateIndex].available}}" bindtap="startActivity">发出邀请</button>
         </block>
       </view>
   </block>
@@ -265,7 +281,8 @@
           <view wx:for="{{item.nodes}}" wx:for-item="node" wx:key="id" class="list-button">
             <text>{{node.name}}</text>
             <button wx:if="{{node.done}}" class="choice" data-activity="{{item.id}}" data-node="{{node.id}}" data-date="{{node.checkedInDate}}" bindtap="noteVisit">已打卡 · 记心情</button>
-            <button wx:elif="{{item.status === 'active'}}" class="choice" data-activity="{{item.id}}" data-node="{{node.id}}" bindtap="checkIn">完成打卡</button>
+            <text wx:elif="{{item.status === 'active' && node.available === false}}" class="muted">暂停打卡</text>
+            <button wx:elif="{{item.status === 'active'}}" class="choice" disabled="{{busy}}" data-activity="{{item.id}}" data-node="{{node.id}}" bindtap="checkIn">完成打卡</button>
           </view>
           <button wx:if="{{item.canEnd}}" class="choice quiet follow" data-id="{{item.id}}" bindtap="endTask">{{item.status === 'pending' ? '取消邀请' : '结束行动'}}</button>
         </view>

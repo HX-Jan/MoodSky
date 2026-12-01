@@ -22,6 +22,7 @@ const READ_ACTIONS = Object.freeze([
 ]);
 const PUBLIC_ACTIONS = Object.freeze(['campus.browse']);
 const AUTH_ACTIONS = Object.freeze(['auth.register', 'auth.login', 'auth.recover', 'auth.logout']);
+const PASSWORD_CONFIRMATION_ACTIONS = Object.freeze(['account.close', 'account.rotateRecovery']);
 
 function requireCondition(condition, code, message) {
   if (!condition) {
@@ -84,6 +85,7 @@ function validateExpansionRequest(request) {
 module.exports = {
   AUDIENCES,
   AUTH_ACTIONS,
+  PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,
   PUBLIC_ACTIONS,
   requireCondition,

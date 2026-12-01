@@ -1,11 +1,13 @@
 const { createHash, randomBytes } = require('node:crypto');
 const { createExpansionCandidate } = require('./candidate');
+const { createRepositories } = require('../repositories');
 const { PLACES } = require('../shared/campus-checkins');
 const { API_VERSION } = require('../shared/constants');
 const { AppError, failure, success } = require('../shared/result');
 const { REQUEST_ID_PATTERN } = require('../shared/validation');
 const {
   AUTH_ACTIONS,
+  PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,
   invalidUnless,
   requireCondition,
@@ -28,6 +30,7 @@ const TEMPLATES = [
     return { id: placeId, name, directions };
   }),
 }));
+const PLACE_IDS = [...new Set(TEMPLATES.flatMap(({ nodes }) => nodes.map(({ id }) => id)))];
 
 function createExpansionEntry({
   db,
@@ -35,6 +38,7 @@ function createExpansionEntry({
   allowExternalCards = false,
   writesPaused = false,
 }) {
+  const catalogue = createRepositories({ database: () => db }).places;
   function document(source) {
     return source.collection(COLLECTION).doc(DOCUMENT);
   }
@@ -71,6 +75,39 @@ function createExpansionEntry({
     });
   }
 
+  async function findPlace(id) {
+    try {
+      const found = await catalogue.findByPlaceId(id);
+      if (found === null || (typeof found._id === 'string' && found._id)) {
+        return found;
+      }
+    } catch {
+      // Fail closed for new writes while keeping saved progress and receipts readable.
+    }
+    return undefined;
+  }
+
+  async function enabledPlaces(source, places) {
+    const available = await Promise.all(
+      places.map(async ([id, found]) => {
+        if (found === null) {
+          return id; // Built-in location without an operator override.
+        }
+        if (!found) {
+          return null;
+        }
+        try {
+          const row =
+            source === db ? found : (await source.collection('places').doc(found._id).get()).data;
+          return row?._id === found._id && row.placeId === id && row.enabled === true ? id : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return new Set(available.filter(Boolean));
+  }
+
   return async (event) => {
     const { requestId, apiVersion, expansionAction: action, payload, expansionToken } = event;
     try {
@@ -84,41 +121,30 @@ function createExpansionEntry({
         '请求格式无效。',
       );
       const request = { action, requestId, payload };
+      let placeIds = [];
+      if (action === 'campus.browse' || action === 'activity.list') {
+        placeIds = PLACE_IDS;
+      } else if (action === 'activity.start') {
+        placeIds =
+          TEMPLATES.find(({ id }) => id === payload?.templateId)?.nodes.map(({ id }) => id) || [];
+      } else if (action === 'activity.checkIn' && PLACE_IDS.includes(payload?.nodeId)) {
+        placeIds = [payload.nodeId];
+      }
+      // Legacy catalogue document IDs can differ from their public place IDs.
+      const places = writesPaused
+        ? []
+        : await Promise.all(placeIds.map(async (id) => [id, await findPlace(id)]));
       if (action === 'campus.browse') {
-        return success(requestId, await service({}, new Set()).dispatch(undefined, request));
+        const candidate = service({}, await enabledPlaces(db, places));
+        return success(requestId, await candidate.dispatch(undefined, request));
       }
       if (READ_ACTIONS.includes(action)) {
-        return success(
-          requestId,
-          await service(await load(db), new Set()).dispatch(expansionToken, request),
-        );
-      }
-      // A lookup outside the transaction resolves legacy physical document ids.
-      // The read inside the transaction checks the actual node status at commit.
-      let matched = [];
-      const nodeId = payload?.nodeId;
-      if (
-        action === 'activity.checkIn' &&
-        TEMPLATES.some((template) => template.nodes.some((node) => node.id === nodeId))
-      ) {
-        matched = (await db.collection('places').where({ placeId: nodeId }).limit(2).get()).data;
+        const candidate = service(await load(db), await enabledPlaces(db, places));
+        return success(requestId, await candidate.dispatch(expansionToken, request));
       }
       const result = await db.runTransaction(async (tx) => {
-        const enabled = new Set();
-        if (action === 'activity.checkIn' && matched.length === 0) {
-          enabled.add(nodeId);
-        }
-        if (
-          action === 'activity.checkIn' &&
-          matched.length === 1 &&
-          typeof matched[0]._id === 'string'
-        ) {
-          const { data } = await tx.collection('places').doc(matched[0]._id).get();
-          if (data?.placeId === nodeId && data.enabled === true) {
-            enabled.add(nodeId);
-          }
-        }
-        const candidate = service(await load(tx), enabled);
+        // Recheck the resolved catalogue rows inside the transaction before committing.
+        const candidate = service(await load(tx), await enabledPlaces(tx, places));
         let response;
         try {
           response = success(requestId, await candidate.dispatch(expansionToken, request));
@@ -126,8 +152,8 @@ function createExpansionEntry({
           if (!(error instanceof AppError)) {
             throw error;
           }
-          // Failed logins must still consume the shared rate limit.
-          if (!AUTH_ACTIONS.includes(action) && action !== 'account.close') {
+          // Failed credential checks must still consume the rate limit.
+          if (!AUTH_ACTIONS.includes(action) && !PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
             throw error;
           }
           response = failure(requestId, error.code, error.message);

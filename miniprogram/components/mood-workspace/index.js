@@ -174,6 +174,8 @@ Component({
         cardPreview: null,
         exportText: '',
         closePassword: '',
+        rotationOpen: false,
+        rotatedRecoveryCode: '',
         message: '',
       });
     },
@@ -210,7 +212,21 @@ Component({
         if (this.preview.cloud && !this.preview.currentActor()) {
           this.resetActor('');
         }
-        const message = error.message || '暂时无法完成此操作。';
+        let message = error.message || '暂时无法完成此操作。';
+        if (
+          error.code === 'FORBIDDEN' &&
+          ['campus', 'tasks'].includes(this.data.scope) &&
+          this.preview.currentActor()
+        ) {
+          try {
+            await this.refresh();
+          } catch (refreshError) {
+            message = refreshError.message || message;
+          }
+        }
+        if (this.hidden) {
+          return;
+        }
         this.setData({ message });
         wx.showToast?.({ title: message, icon: 'none' });
       } finally {
@@ -228,7 +244,7 @@ Component({
       const contact = ['record', 'tasks', 'profile'].includes(scope);
       const readsCards = scope === 'record' || scope === 'cards';
       const [templates, contacts, entries, cards, activities, profile] = await Promise.all([
-        activity && !this.data.templates.length ? this.call('campus.browse') : this.data.templates,
+        activity ? this.call('campus.browse') : [],
         actor && contact ? this.call('friend.list') : [],
         actor && journal ? this.call('journal.listDay', { date }) : [],
         actor && readsCards ? this.call('weatherCard.list') : [],
@@ -241,7 +257,10 @@ Component({
       const friends = contacts.filter(({ status }) => status === 'accepted');
       const entryIds = new Set(entries.map(({ id }) => id));
       this.setData({
-        templates,
+        templates: templates.map((item) => {
+          const available = item.nodes.every((node) => node.available !== false);
+          return { ...item, available, label: available ? item.title : item.title + '（暂停）' };
+        }),
         contacts,
         friends,
         profile,
@@ -299,6 +318,8 @@ Component({
         exportText: '',
         closePassword: '',
         closeOpen: false,
+        rotationOpen: false,
+        rotatedRecoveryCode: '',
         message: '',
       });
     },
@@ -358,7 +379,12 @@ Component({
       });
     },
     toggleClose() {
-      this.setData({ closeOpen: !this.data.closeOpen, closePassword: '' });
+      this.setData({
+        closeOpen: !this.data.closeOpen,
+        closePassword: '',
+        rotationOpen: false,
+        rotatedRecoveryCode: '',
+      });
     },
     setClosePassword(event) {
       this.setData({ closePassword: event.detail.value });
@@ -368,6 +394,24 @@ Component({
         await this.call('account.close', { confirm: 'CLOSE', password: this.data.closePassword });
         this.preview.clear();
         await this.syncActor();
+      });
+    },
+    toggleRecoveryRotation() {
+      this.setData({
+        rotationOpen: !this.data.rotationOpen,
+        rotatedRecoveryCode: '',
+        closeOpen: false,
+        closePassword: '',
+      });
+    },
+    rotateRecovery(event) {
+      const { password } = event.detail.value;
+      const revision = this.actorRevision;
+      return this.perform(async () => {
+        const { recoveryCode } = await this.call('account.rotateRecovery', { password });
+        if (revision === this.actorRevision && !this.hidden && this.data.rotationOpen) {
+          this.setData({ rotatedRecoveryCode: recoveryCode });
+        }
       });
     },
     toggleFriends() {

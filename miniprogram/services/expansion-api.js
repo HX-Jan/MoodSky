@@ -1,6 +1,6 @@
 const { API_VERSION } = require('../shared/constants');
 const { AppError } = require('../shared/result');
-const { READ_ACTIONS } = require('../shared/expansion-contract');
+const { READ_ACTIONS, PASSWORD_CONFIRMATION_ACTIONS } = require('../shared/expansion-contract');
 let sequence = 0;
 
 function createExpansionApi(platform, config) {
@@ -15,11 +15,12 @@ function createExpansionApi(platform, config) {
 
   async function call(action, payload = {}, { credentials = false } = {}) {
     const binding = capture();
-    const key = JSON.stringify([action, payload]);
     const mutation =
       !credentials &&
       !READ_ACTIONS.includes(action) &&
-      !['auth.logout', 'account.close'].includes(action);
+      action !== 'auth.logout' &&
+      !PASSWORD_CONFIRMATION_ACTIONS.includes(action);
+    const key = mutation ? JSON.stringify([action, payload]) : undefined;
     if (mutation && pending && pending.binding === binding && pending.key !== key) {
       throw new AppError('CONFLICT', '有操作尚未确认，请先重试原操作。');
     }

@@ -270,6 +270,31 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   await tasks.decideTask(tap({ id: task.id, accept: true }));
   const accepted = tasks.data.activities.find(({ id }) => id === task.id);
   const node = accepted.nodes[0].id;
+  const call = tasks.preview.call.bind(tasks.preview);
+  let placeOpen = true;
+  tasks.preview.call = async (actor, action, payload) => {
+    const result = await call(actor, action, payload);
+    if (action === 'campus.browse' || action === 'activity.list') {
+      return result.map((item) => ({
+        ...item,
+        nodes: item.nodes.map((location) => ({
+          ...location,
+          available: location.id === node ? placeOpen : location.available,
+        })),
+      }));
+    }
+    return result;
+  };
+  t.after(() => {
+    tasks.preview.call = call;
+  });
+  placeOpen = false;
+  await show(tasks);
+  assert.equal(tasks.data.templates[0].available, false);
+  assert.equal(tasks.data.activities.find(({ id }) => id === task.id).nodes[0].available, false);
+  placeOpen = true;
+  await tasks.retryReading();
+  assert.equal(tasks.data.templates[0].available, true);
   await tasks.checkIn(tap({ activity: task.id, node }));
   const checked = tasks.data.activities.find(({ id }) => id === task.id).nodes[0];
   assert.equal(checked.done, true);
@@ -308,4 +333,18 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(record.data.entry.text, '');
   assert.deepEqual(today.data.entries, []);
   assert.deepEqual(cards.data.cards, []);
+
+  const code = 'synthetic-recovery-code';
+  const submit = { detail: { value: { password: 'synthetic local password' } } };
+  profile.call = async (action, payload) => {
+    assert.equal(action, 'account.rotateRecovery');
+    assert.equal(payload.password, submit.detail.value.password);
+    return { recoveryCode: code };
+  };
+  profile.toggleRecoveryRotation();
+  await profile.rotateRecovery(submit);
+  assert.equal(profile.data.rotatedRecoveryCode, code);
+  definition.pageLifetimes.hide.call(profile);
+  assert.equal(profile.data.rotatedRecoveryCode, '');
+  assert.equal(profile.data.rotationOpen, false);
 });
