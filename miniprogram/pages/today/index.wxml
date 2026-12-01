@@ -1,7 +1,7 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status id="app-status" />
-<view wx:if="{{expansionAvailable}}" class="page"><mood-workspace wx:if="{{expansionContext}}" scope="today" context="{{expansionContext}}" /></view>
+<view wx:if="{{expansionAvailable}}" class="page"><mood-workspace id="mood-workspace" wx:if="{{expansionContext}}" scope="today" context="{{expansionContext}}" /></view>
 <block wx:else>
 <view class="page" wx:if="{{isGuest}}"><view class="title">今天，是什么天气？</view><view class="card"><view class="weather-prompt">记录今天的天气</view><view class="detail-help">登录后保存记录，仅自己可见。</view><button class="primary-button button-motion {{buttonMotionStates['b1']}}" bindtap="onWechatLogin" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
   data-motion-key="{{'b1'}}"

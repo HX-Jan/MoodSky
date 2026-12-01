@@ -23,10 +23,10 @@
         <view class="login-heading">{{passwordMode === 'register' ? '注册独立账号' : passwordMode === 'recover' ? '用恢复码重置密码' : '登录 MoodSky'}}</view>
         <block wx:for="{{[passwordMode + '-' + passwordFormKey]}}" wx:key="*this">
           <form bindsubmit="onPasswordSubmit">
-            <input name="username" class="password-field" placeholder="账号（4–24 位字母、数字或下划线）" maxlength="24" />
+            <input id="independent-username" name="username" class="password-field" aria-label="MoodSky 账号" placeholder="账号（4–24 位字母、数字或下划线）" maxlength="24" />
             <input wx:if="{{passwordMode === 'recover'}}" name="recoveryCode" class="password-field" placeholder="填写恢复码" maxlength="48" />
             <input wx:if="{{passwordMode === 'register'}}" name="invitationCode" class="password-field" placeholder="填写试用邀请码" maxlength="80" />
-            <input name="password" class="password-field" password="{{true}}" placeholder="{{passwordMode === 'login' ? '密码' : '新密码（15–64 个字符）'}}" maxlength="128" />
+            <input id="independent-password" name="password" class="password-field" aria-label="密码" password="{{true}}" placeholder="{{passwordMode === 'login' ? '密码' : '新密码（15–64 个字符）'}}" maxlength="128" />
             <input wx:if="{{passwordMode !== 'login'}}" name="confirmPassword" class="password-field" password="{{true}}" placeholder="再次输入密码" maxlength="128" />
             <checkbox-group class="agreement-group" bindchange="onAgreement">
               <label class="agreement"><checkbox value="agree" checked="{{agreed}}" color="#386e61" />我已阅读并同意<text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></label>

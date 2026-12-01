@@ -334,7 +334,10 @@ Component({
       navigateOnce(this, wx, '/pages/login/index');
     },
     retryReading() {
-      return this.perform(() => this.syncActor());
+      return this.perform(async () => {
+        await this.syncActor();
+        return true;
+      });
     },
     retryOriginal() {
       return this.perform(async () => {

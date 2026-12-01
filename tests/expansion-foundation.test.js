@@ -323,6 +323,8 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   await show(today);
   assert.equal(today.data.entries.length, 1);
   today.selectWeather(tap({ id: 'RAINY' }));
+  assert.equal(await today.retryReading(), true);
+  assert.equal(today.data.entry.weather, 'RAINY');
   await today.saveEntry();
   assert.equal(today.data.entries.length, 2);
   record.setEntryText({ detail: { value: '合成未保存日记' } });

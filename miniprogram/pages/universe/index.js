@@ -327,6 +327,12 @@ const pageDefinition = {
     this._pullRefresh = operation;
     operation.promise = (async () => {
       try {
+        if (this.data.expansionAvailable && this.data.showWeatherCards) {
+          const workspace = this.selectComponent('#mood-workspace');
+          return workspace && !workspace.data.busy
+            ? Boolean(await workspace.retryReading())
+            : false;
+        }
         const loaded = await this._loadMonth(operation.month);
         if (
           !loaded ||
