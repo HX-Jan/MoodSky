@@ -19,16 +19,23 @@ const STATUS = {
   ended: '已结束',
   expired: '已过期',
 };
-const EMPTY_ENTRY = { weather: '', weatherName: '', text: '', tags: [] };
-const EMPTY_CARD = {
-  audienceIndex: 0,
-  friends: [],
-  note: '',
-  includeWeather: true,
-  includeDate: true,
-  includePlace: false,
-};
 const DAY = 24 * 60 * 60 * 1000;
+
+// The Mini Program runtime applies dotted setData paths in place.
+function newEntryDraft() {
+  return { weather: '', weatherName: '', text: '', tags: [] };
+}
+
+function newCardDraft() {
+  return {
+    audienceIndex: 0,
+    friends: [],
+    note: '',
+    includeWeather: true,
+    includeDate: true,
+    includePlace: false,
+  };
+}
 
 function presentEntry(entry) {
   return { ...entry, label: weatherLabel(entry.weather, entry.weatherName) };
@@ -85,9 +92,9 @@ Page({
     cards: [],
     activities: [],
     actor: '',
-    entry: EMPTY_ENTRY,
+    entry: newEntryDraft(),
     selectedTags: {},
-    card: EMPTY_CARD,
+    card: newCardDraft(),
     selectedFriends: {},
     templateIndex: 0,
     friendIndex: 0,
@@ -166,8 +173,8 @@ Page({
       this.setData({
         actor,
         actorName: profile.name,
-        entry: EMPTY_ENTRY,
-        card: EMPTY_CARD,
+        entry: newEntryDraft(),
+        card: newCardDraft(),
         editId: '',
         sourceId: '',
         visit: null,
@@ -228,7 +235,7 @@ Page({
     }
   },
   clearEntry() {
-    this.setData({ entry: EMPTY_ENTRY, editId: '', visit: null, selectedTags: {} });
+    this.setData({ entry: newEntryDraft(), editId: '', visit: null, selectedTags: {} });
   },
   saveEntry() {
     this.perform(() => {
@@ -271,7 +278,7 @@ Page({
       section: 'cards',
       sourceId: event.currentTarget.dataset.id,
       cardId: '',
-      card: EMPTY_CARD,
+      card: newCardDraft(),
       selectedFriends: {},
       cardPreview: null,
       message: '',

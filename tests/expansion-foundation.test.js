@@ -233,7 +233,7 @@ test('the native expansion page can accept an invitation, check in and create a 
     ...definition,
     data: JSON.parse(JSON.stringify(definition.data)),
     setData(patch) {
-      for (const [key, value] of Object.entries(JSON.parse(JSON.stringify(patch)))) {
+      for (const [key, value] of Object.entries(patch)) {
         const parts = key.split('.');
         const field = parts.pop();
         const bucket = parts.reduce((node, part) => node[part], this.data);
@@ -262,14 +262,20 @@ test('the native expansion page can accept an invitation, check in and create a 
   page.noteVisit(tap({ activity: task.id, node, date: checked.checkedInDate }));
   page.selectWeather(tap({ id: 'SUNNY' }));
   page.saveEntry();
+  assert.equal(page.data.entry.weather, '');
   const linked = page.data.entries.find(({ visit }) => !!visit);
   assert.ok(linked, page.data.message);
   page.makeCard(tap({ id: linked.id }));
+  page.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
+  page.makeCard(tap({ id: linked.id }));
+  assert.equal(page.data.card.note, '');
   page.previewCard();
   assert.equal(page.data.cardPreview.audienceLabel, '仅自己');
   page.saveCard();
   assert.ok(page.data.cards.some((item) => item.mine && item.audience === 'SELF'));
+  page.setEntryText({ detail: { value: '合成未保存日记' } });
   page.selectActor(tap({ id: 'demo-c' }));
+  assert.equal(page.data.entry.text, '');
   assert.deepEqual(page.data.entries, []);
   assert.deepEqual(page.data.cards, []);
 });
