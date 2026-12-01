@@ -23,6 +23,7 @@ const STATUS = {
 };
 const DAY = 24 * 60 * 60 * 1000;
 const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
+const addFriendIntents = new WeakMap();
 
 // The Mini Program runtime applies dotted setData paths in place.
 function newEntryDraft() {
@@ -358,10 +359,20 @@ Component({
       if (actor !== this.data.actor) {
         this.resetActor(actor);
       }
-      if ((await this.refresh()) && actor && this.initialRecord) {
+      if (!(await this.refresh()) || !actor) {
+        return;
+      }
+      if (this.initialRecord) {
         const { query, date } = this.initialRecord;
         this.initialRecord = null;
         this.openInitialRecord(query, date);
+      }
+      if (this.data.scope === 'profile') {
+        const intent = addFriendIntents.get(this.preview);
+        addFriendIntents.delete(this.preview);
+        if (intent?.actor === actor && this.data.profileSection !== 'friends') {
+          this.showProfileSection('friends');
+        }
       }
     },
     resetActor(actor) {
@@ -534,8 +545,11 @@ Component({
       if (this.data.busy || !['friends', 'account'].includes(section)) {
         return;
       }
+      this.showProfileSection(this.data.profileSection === section ? '' : section);
+    },
+    showProfileSection(section) {
       this.setData({
-        profileSection: this.data.profileSection === section ? '' : section,
+        profileSection: section,
         exportText: '',
         closePassword: '',
         closeOpen: false,
@@ -567,8 +581,18 @@ Component({
         return this.perform(() => this.refresh());
       }
     },
-    openProfile() {
-      navigateOnce(this, wx, '/pages/me/index', 'switchTab');
+    openAddFriend() {
+      const actor = this.preview?.currentActor();
+      if (!actor || isPageNavigationBlocked(this)) {
+        return;
+      }
+      const intent = { actor };
+      addFriendIntents.set(this.preview, intent);
+      navigateOnce(this, wx, '/pages/me/index', 'switchTab', undefined, () => {
+        if (addFriendIntents.get(this.preview) === intent) {
+          addFriendIntents.delete(this.preview);
+        }
+      });
     },
     openDay(event) {
       const { id, card } = event.currentTarget.dataset;

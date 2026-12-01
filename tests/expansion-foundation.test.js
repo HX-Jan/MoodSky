@@ -232,7 +232,10 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   globalThis.Component = (component) => {
     definition = component;
   };
-  globalThis.wx = { navigateTo: ({ url }) => links.push(new URL(url, 'https://moodsky.test')) };
+  function rememberNavigation({ url }) {
+    links.push(new URL(url, 'https://moodsky.test'));
+  }
+  globalThis.wx = { navigateTo: rememberNavigation, switchTab: rememberNavigation };
   require(componentPath);
   async function mount(scope, context = null) {
     const component = {
@@ -257,6 +260,14 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   const tasks = await mount('tasks');
   const today = await mount('today');
   assert.equal(today.data.actor, 'demo-a');
+  tasks.openAddFriend();
+  assert.equal(links.pop().pathname, '/pages/me/index');
+  await show(profile);
+  assert.equal(profile.data.profileSection, 'friends');
+  profile.selectProfileSection(tap({ section: 'friends' }));
+  await show(profile);
+  assert.equal(profile.data.profileSection, '', 'the tab opens the friend section only once');
+
   await profile.sendFriendRequest(tap({ id: 'demo-b' }));
   assert.deepEqual(
     profile.data.sentFriendRequests.map(({ id }) => id),

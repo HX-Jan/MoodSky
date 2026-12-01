@@ -344,7 +344,7 @@
         <block wx:if="{{!friends.length}}">
           <view class="heading">还没有好友</view>
           <view class="muted">添加好友后可以发出邀请。</view>
-          <button class="choice follow" bindtap="openProfile">去「我的」添加</button>
+          <button class="choice follow" bindtap="openAddFriend">去添加好友</button>
         </block>
         <button wx:elif="{{!inviteOpen}}" class="primary-button invite-button" bindtap="toggleInvite">邀请好友</button>
         <block wx:else>
