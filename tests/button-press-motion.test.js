@@ -177,6 +177,8 @@ test('task template motion follows actual disabled and loading attributes for ev
     buttons.filter((button) => button['data-action']).map((button) => button['data-action']),
     ['select', 'complete', 'replace', 'skip'],
   );
+  const motionButtons = buttons.filter((button) => button['data-motion-key']);
+  assert.ok(motionButtons.length > 0);
   const flags = ['isCloud', 'writeBlocked', 'busy', 'loading', 'retryPending'];
   for (let combination = 0; combination < 2 ** flags.length; combination += 1) {
     const values = Object.fromEntries(
@@ -202,7 +204,7 @@ test('task template motion follows actual disabled and loading attributes for ev
         ? vm.runInContext(attribute.slice(2, -2), context)
         : attribute === 'true';
     };
-    for (const button of buttons) {
+    for (const button of motionButtons) {
       const blocked = Boolean(evaluate(button.disabled) || evaluate(button.loading));
       const motionDisabled = evaluate(button['data-motion-disabled']);
       const key = evaluate(button['data-motion-key']);

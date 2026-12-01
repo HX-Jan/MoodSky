@@ -53,10 +53,14 @@ const pageDefinition = {
       return;
     }
     if (expansionPreviewReady(environment) || expansionCloudReady(environment)) {
+      wx.setNavigationBarTitle?.({
+        title: query.cardId || query.card === '1' ? '天气卡' : '心情日记',
+      });
       this.setData({
         expansionContext: {
           date: query.date || '',
           entryId: query.entryId || '',
+          write: query.write || '',
           card: query.card || '',
           cardId: query.cardId || '',
           activityId: query.activityId || '',

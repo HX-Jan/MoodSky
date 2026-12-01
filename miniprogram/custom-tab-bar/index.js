@@ -1,12 +1,15 @@
 const { withButtonPressComponent } = require('../modules/presentation/button-press');
+const environment = require('../config/environment.local');
+const { expansionCloudReady, expansionPreviewReady } = require('../modules/system/capabilities');
+const expansion = expansionCloudReady(environment) || expansionPreviewReady(environment);
 const pageDefinition = {
   data: {
     selected: 0,
     switching: false,
     tabs: [
       { path: '/pages/today/index', label: '今天', icon: 'sun' },
-      { path: '/pages/tasks/index', label: '小任务', icon: 'leaf' },
-      { path: '/pages/universe/index', label: '天气宇宙', icon: 'universe' },
+      { path: '/pages/tasks/index', label: expansion ? '校园' : '小任务', icon: 'leaf' },
+      { path: '/pages/universe/index', label: expansion ? '回顾' : '天气宇宙', icon: 'universe' },
       { path: '/pages/me/index', label: '我的', icon: 'user' },
     ],
   },

@@ -98,8 +98,18 @@ Component({
     actorIndex: 0,
     sourceId: '',
     editId: '',
+    focusedEntryId: '',
+    writing: false,
     visit: null,
-    expandingFriends: false,
+    profileSection: '',
+    pendingFriends: 0,
+    ownCards: [],
+    friendCards: [],
+    cardListView: 'mine',
+    cardLookupOpen: false,
+    activeActivities: [],
+    activityHistoryOpen: false,
+    inviteOpen: false,
     entry: newEntryDraft(),
     selectedTags: {},
     card: newCardDraft(),
@@ -174,6 +184,7 @@ Component({
         cardPreview: null,
         exportText: '',
         closePassword: '',
+        closeOpen: false,
         rotationOpen: false,
         rotatedRecoveryCode: '',
         message: '',
@@ -189,9 +200,9 @@ Component({
       } else if (entry && query.card === '1') {
         this.makeCard({ currentTarget: { dataset: { id: entry.id } } });
       } else if (entry) {
-        this.loadEntry(entry);
-      } else if (draft) {
-        this.setData({ entry: draft });
+        this.setData({ focusedEntryId: entry.id });
+      } else if (draft || query.write === '1') {
+        this.setData({ writing: true, ...(draft ? { entry: draft } : {}) });
       }
       if (!entry && query.activityId && query.nodeId) {
         this.setData({ visit: { activityId: query.activityId, nodeId: query.nodeId } });
@@ -256,6 +267,17 @@ Component({
       }
       const friends = contacts.filter(({ status }) => status === 'accepted');
       const entryIds = new Set(entries.map(({ id }) => id));
+      const visibleCards = cards
+        .filter((item) => scope !== 'record' || (item.mine && entryIds.has(item.sourceId)))
+        .map(presentCard);
+      const visibleActivities = activities
+        .filter(({ memberIds }) =>
+          scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
+        )
+        .map((item) => presentActivity(item, actor));
+      const activeActivities = visibleActivities.filter(
+        ({ status }) => status === 'active' || status === 'pending',
+      );
       this.setData({
         templates: templates.map((item) => {
           const available = item.nodes.every((node) => node.available !== false);
@@ -263,16 +285,15 @@ Component({
         }),
         contacts,
         friends,
+        pendingFriends: contacts.filter(({ status, incoming }) => status === 'pending' && incoming)
+          .length,
         profile,
         entries: entries.map(presentEntry),
-        cards: cards
-          .filter((item) => scope !== 'record' || (item.mine && entryIds.has(item.sourceId)))
-          .map(presentCard),
-        activities: activities
-          .filter(({ memberIds }) =>
-            scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
-          )
-          .map((item) => presentActivity(item, actor)),
+        cards: visibleCards,
+        ownCards: visibleCards.filter(({ mine }) => mine),
+        friendCards: visibleCards.filter(({ mine }) => !mine),
+        activities: visibleActivities,
+        activeActivities,
         friendIndex: Math.min(this.data.friendIndex, Math.max(0, friends.length - 1)),
         otherProfiles: this.data.profiles.filter(
           ({ id }) => id !== actor && !contacts.some((other) => other.id === id),
@@ -299,19 +320,30 @@ Component({
         entry: newEntryDraft(),
         card: newCardDraft(),
         editId: '',
+        focusedEntryId: '',
+        writing: false,
         sourceId: '',
         visit: null,
         entries: [],
         cards: [],
+        ownCards: [],
+        friendCards: [],
+        cardListView: 'mine',
         contacts: [],
         friends: [],
+        pendingFriends: 0,
         activities: [],
+        activeActivities: [],
+        activityHistoryOpen: false,
+        inviteOpen: false,
         profile: null,
+        profileSection: '',
         openCard: null,
         cardPreview: null,
         selectedTags: {},
         selectedFriends: {},
         cardQuery: '',
+        cardLookupOpen: false,
         friendCodeInput: '',
         friendMatch: null,
         friendIndex: 0,
@@ -417,8 +449,20 @@ Component({
         }
       });
     },
-    toggleFriends() {
-      this.setData({ expandingFriends: !this.data.expandingFriends, message: '' });
+    selectProfileSection(event) {
+      const section = event.currentTarget.dataset.section;
+      if (this.data.busy || !['friends', 'account'].includes(section)) {
+        return;
+      }
+      this.setData({
+        profileSection: this.data.profileSection === section ? '' : section,
+        exportText: '',
+        closePassword: '',
+        closeOpen: false,
+        rotationOpen: false,
+        rotatedRecoveryCode: '',
+        message: '',
+      });
     },
     selectDate(event) {
       const date = event.detail.value;
@@ -443,11 +487,8 @@ Component({
         return this.perform(() => this.refresh());
       }
     },
-    openCampus() {
-      navigateOnce(this, wx, '/pages/campus/index');
-    },
-    openTasks() {
-      navigateOnce(this, wx, '/pages/tasks/index', 'switchTab');
+    openProfile() {
+      navigateOnce(this, wx, '/pages/me/index', 'switchTab');
     },
     openDay(event) {
       const { id, card } = event.currentTarget.dataset;
@@ -463,7 +504,7 @@ Component({
         wx,
         '/pages/record/index?date=' +
           date +
-          (id ? '&entryId=' + encodeURIComponent(id) : '') +
+          (id ? '&entryId=' + encodeURIComponent(id) : '&write=1') +
           (card ? '&card=1' : ''),
         'navigateTo',
         undefined,
@@ -518,11 +559,18 @@ Component({
       });
       this.updateLeaveGuard();
     },
+    showDayEntries() {
+      this.setData({ focusedEntryId: '' });
+    },
+    writeDayEntry() {
+      this.setData({ writing: true });
+    },
     clearEntry() {
       this.entryBaseline = '';
       this.setData({
         entry: newEntryDraft(),
         editId: '',
+        writing: false,
         visit: null,
         selectedTags: {},
         message: '',
@@ -578,6 +626,9 @@ Component({
           if (confirm && revision === this.actorRevision) {
             return this.perform(async () => {
               await this.call('journal.deleteEntry', { entryId: id, expectedVersion: version });
+              if (this.data.focusedEntryId === id) {
+                this.showDayEntries();
+              }
               this.clearEntry();
               this.setData({ openCard: null });
               await this.refresh();
@@ -587,8 +638,10 @@ Component({
       });
     },
     makeCard(event) {
+      const sourceId = event.currentTarget.dataset.id;
       this.setData({
-        sourceId: event.currentTarget.dataset.id,
+        sourceId,
+        cardSourceHasPlace: this.data.entries.some(({ id, visit }) => id === sourceId && !!visit),
         cardId: '',
         card: newCardDraft(),
         selectedFriends: {},
@@ -617,6 +670,9 @@ Component({
           cardId: card.id,
           cardVersion: card.version,
           sourceId: card.sourceId,
+          cardSourceHasPlace: this.data.entries.some(
+            ({ id, visit }) => id === card.sourceId && !!visit,
+          ),
           cardPreview: null,
           selectedFriends: selectedIds(card.friends),
           card: {
@@ -673,6 +729,9 @@ Component({
         await this.call('weatherCard.save', this.cardInput());
         this.closeCard();
         await this.refresh();
+        if (!this.hidden) {
+          wx.showToast?.({ title: '已存到我的天气卡', icon: 'none' });
+        }
       });
     },
     publishCard(event) {
@@ -705,6 +764,15 @@ Component({
     },
     setCardQuery(event) {
       this.setData({ cardQuery: event.detail.value });
+    },
+    selectCardList(event) {
+      const view = event.currentTarget.dataset.view;
+      if (view === 'mine' || view === 'friends') {
+        this.setData({ cardListView: view });
+      }
+    },
+    toggleCardLookup() {
+      this.setData({ cardLookupOpen: !this.data.cardLookupOpen, cardQuery: '', openCard: null });
     },
     readCard() {
       this.setData({ openCard: null });
@@ -744,6 +812,12 @@ Component({
         this.setData({ [field]: Number(event.detail.value) });
       }
     },
+    toggleInvite() {
+      this.setData({ inviteOpen: !this.data.inviteOpen });
+    },
+    toggleActivityHistory() {
+      this.setData({ activityHistoryOpen: !this.data.activityHistoryOpen });
+    },
     startActivity(event) {
       return this.perform(async () => {
         const { templates, templateIndex, friends, friendIndex, taskDaysIndex } = this.data;
@@ -759,6 +833,10 @@ Component({
           ...(!soloId ? { friendId: friends[friendIndex]?.id } : {}),
         });
         await this.refresh();
+        if (!this.hidden) {
+          this.setData({ inviteOpen: false });
+          wx.pageScrollTo?.({ scrollTop: 0, duration: 160 });
+        }
       });
     },
     decideTask(event) {
@@ -779,6 +857,12 @@ Component({
       return this.perform(async () => {
         await this.call('activity.checkIn', { activityId: activity, nodeId: node });
         await this.refresh();
+        if (
+          !this.hidden &&
+          this.data.activities.some(({ id, status }) => id === activity && status === 'completed')
+        ) {
+          this.setData({ activityHistoryOpen: true });
+        }
       });
     },
     noteVisit(event) {

@@ -259,12 +259,18 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(today.data.actor, 'demo-a');
   await profile.sendFriendRequest(tap({ id: 'demo-b' }));
   await select(profile, 1);
+  assert.equal(profile.data.pendingFriends, 1);
   await profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
+  assert.equal(profile.data.pendingFriends, 0);
   await select(profile, 0);
   await show(tasks);
   await tasks.startActivity(tap({}));
   const task = tasks.data.activities.find(({ status }) => status === 'pending');
   assert.ok(task, tasks.data.message);
+  assert.deepEqual(
+    tasks.data.activeActivities.map(({ id }) => id),
+    [task.id],
+  );
   await select(profile, 1);
   await show(tasks);
   await tasks.decideTask(tap({ id: task.id, accept: true }));
@@ -316,6 +322,10 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   await record.saveCard();
   const cards = await mount('cards');
   assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
+  assert.deepEqual(cards.data.ownCards, cards.data.cards);
+  assert.deepEqual(cards.data.friendCards, []);
+  cards.selectCardList(tap({ view: 'friends' }));
+  assert.equal(cards.data.cardListView, 'friends');
   cards.editCard(tap({ id: cards.data.cards[0].id }));
   const editUrl = links.pop();
   const cardEditor = await mount('record', Object.fromEntries(editUrl.searchParams));
@@ -327,6 +337,13 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(today.data.entry.weather, 'RAINY');
   await today.saveEntry();
   assert.equal(today.data.entries.length, 2);
+  today.openDay(tap({ id: today.data.entries[0].id }));
+  const readUrl = links.pop();
+  const reader = await mount('record', Object.fromEntries(readUrl.searchParams));
+  assert.equal(reader.data.focusedEntryId, today.data.entries[0].id);
+  assert.equal(reader.data.editId, '');
+  reader.editEntry(tap({ id: reader.data.focusedEntryId }));
+  assert.equal(reader.data.editId, reader.data.focusedEntryId);
   record.setEntryText({ detail: { value: '合成未保存日记' } });
   await select(profile, 2);
   await show(record);
@@ -335,6 +352,8 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(record.data.entry.text, '');
   assert.deepEqual(today.data.entries, []);
   assert.deepEqual(cards.data.cards, []);
+  assert.deepEqual(cards.data.ownCards, []);
+  assert.equal(cards.data.cardListView, 'mine');
 
   const code = 'synthetic-recovery-code';
   const submit = { detail: { value: { password: 'synthetic local password' } } };

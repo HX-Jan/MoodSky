@@ -2,7 +2,7 @@
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
 <view class="page universe-page">
-  <view class="title">我的天气宇宙</view>
+  <view class="title">{{expansionAvailable ? '回顾' : '我的天气宇宙'}}</view>
 
   <view class="card" wx:if="{{!reviewEnabled}}">
     <empty-state title="回顾服务尚未连接" description="暂时无法读取天气记录，请稍后重试。" />

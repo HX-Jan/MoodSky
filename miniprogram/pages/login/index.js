@@ -480,7 +480,8 @@ const pageDefinition = {
     ) {
       return;
     }
-    navigateOnce(this, wx, '/pages/today/index', 'switchTab');
+    const destination = this.data.independentLogin ? '/pages/tasks/index' : '/pages/today/index';
+    navigateOnce(this, wx, destination, 'switchTab');
   },
   onHide() {
     this._passwordAttempt = null;

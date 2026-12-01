@@ -37,6 +37,7 @@ const pageDefinition = {
   data: {
     expansionAvailable: expansionPreviewReady(environment),
     expansionCloud: expansionCloudReady(environment),
+    campusView: 'campus',
     isExperience: isExperience(environment),
     isDemo: false,
     isCloud: false,
@@ -77,7 +78,8 @@ const pageDefinition = {
     ) {
       return;
     }
-    if (this.data.expansionCloud) {
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
+      wx.setNavigationBarTitle?.({ title: '校园' });
       return;
     }
     this._disposed = false;
@@ -142,6 +144,13 @@ const pageDefinition = {
     }
     this._service = createTaskDemoService({ seedHistory: !this.data.isExperience });
     this.render();
+  },
+
+  selectCampusView(event) {
+    const view = event.currentTarget.dataset.view;
+    if (view === 'campus' || view === 'tasks') {
+      this.setData({ campusView: view });
+    }
   },
 
   onShow() {

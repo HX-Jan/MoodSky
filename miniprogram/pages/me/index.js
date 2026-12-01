@@ -302,7 +302,7 @@ const pageDefinition = {
     this._hidden = false;
     this._healthSeq = 0;
     this._profileSeq = 0;
-    if (this.data.expansionCloud) {
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
       return;
     }
     this.setData(capabilityRows(''));
@@ -348,7 +348,7 @@ const pageDefinition = {
     this._hidden = false;
     enableAppShare(wx);
     syncTab(this, 3);
-    if (this.data.expansionCloud) {
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
       return;
     }
     this.syncWechatLogin();
