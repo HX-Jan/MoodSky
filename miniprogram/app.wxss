@@ -36,6 +36,44 @@ button[disabled] {
 .page {
   padding: 30rpx 46rpx calc(160rpx + env(safe-area-inset-bottom));
 }
+.page.expansion-page {
+  padding: 20rpx 32rpx calc(160rpx + env(safe-area-inset-bottom));
+}
+
+.expansion-switch {
+  display: flex;
+  gap: 6rpx;
+  margin-bottom: 20rpx;
+  padding: 6rpx;
+  border-radius: 22rpx;
+  background: var(--color-brand-soft);
+}
+
+.expansion-switch-button {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  padding: 10rpx 12rpx;
+  border-radius: 17rpx;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 28rpx;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expansion-switch-button::after {
+  border: 0;
+}
+
+.expansion-switch-button.active {
+  color: var(--color-primary);
+  background: var(--color-surface);
+  font-weight: 650;
+}
+
 .eyebrow {
   color: var(--color-muted);
   font-size: 23rpx;

@@ -2,34 +2,6 @@
   padding: 32rpx 24rpx 56rpx;
 }
 
-.campus-tabs {
-  display: flex;
-  gap: 14rpx;
-  margin: 0 0 24rpx;
-}
-
-.campus-tab {
-  flex: 1;
-  min-height: 44px;
-  margin: 0;
-  padding: 12rpx 16rpx;
-  border: 1rpx solid var(--color-border);
-  border-radius: 16rpx;
-  color: var(--color-text);
-  background: var(--color-surface);
-  font-size: 28rpx;
-}
-
-.campus-tab::after {
-  border: 0;
-}
-
-.campus-tab-active {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  background: var(--color-brand-soft);
-  font-weight: 650;
-}
 .demo-banner {
   padding: 12rpx 18rpx;
   margin-bottom: 20rpx;
