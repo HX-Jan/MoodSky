@@ -7,7 +7,37 @@
       <view class="brand-name">MoodSky</view>
       <view class="login-description">记录心情，回顾自己的每一天</view>
     </view>
-    <view class="login-actions">
+    <view wx:if="{{independentLogin}}" class="login-actions">
+      <block wx:if="{{recoveryCode}}">
+        <view class="login-heading">保存恢复码</view>
+        <view class="login-help">恢复码只在此处显示。请妥善保存，忘记密码时可用它重置。</view>
+        <text class="password-recovery-code" user-select="{{true}}">{{recoveryCode}}</text>
+        <button class="login-button" bindtap="onPasswordContinue">我已保存</button>
+      </block>
+      <block wx:else>
+        <view class="password-modes">
+          <button class="alternate-button" data-mode="login" bindtap="onPasswordMode">登录</button>
+          <button class="alternate-button" data-mode="register" bindtap="onPasswordMode">注册</button>
+          <button class="alternate-button" data-mode="recover" bindtap="onPasswordMode">找回密码</button>
+        </view>
+        <view class="login-heading">{{passwordMode === 'register' ? '注册独立账号' : passwordMode === 'recover' ? '用恢复码重置密码' : '登录 MoodSky'}}</view>
+        <block wx:for="{{[passwordMode + '-' + passwordFormKey]}}" wx:key="*this">
+          <form bindsubmit="onPasswordSubmit">
+            <input id="independent-username" name="username" class="password-field" aria-label="MoodSky 账号" placeholder="账号（4–24 位字母、数字或下划线）" maxlength="24" />
+            <input wx:if="{{passwordMode === 'recover'}}" name="recoveryCode" class="password-field" placeholder="填写恢复码" maxlength="48" />
+            <input wx:if="{{passwordMode === 'register'}}" name="invitationCode" class="password-field" placeholder="填写试用邀请码" maxlength="80" />
+            <input id="independent-password" name="password" class="password-field" aria-label="密码" password="{{true}}" placeholder="{{passwordMode === 'login' ? '密码' : '新密码（15–64 个字符）'}}" maxlength="128" />
+            <input wx:if="{{passwordMode !== 'login'}}" name="confirmPassword" class="password-field" password="{{true}}" placeholder="再次输入密码" maxlength="128" />
+            <checkbox-group class="agreement-group" bindchange="onAgreement">
+              <label class="agreement"><checkbox value="agree" checked="{{agreed}}" color="#386e61" />我已阅读并同意<text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></label>
+            </checkbox-group>
+            <button class="login-button" form-type="submit" loading="{{wechatLoginBusy}}" disabled="{{wechatLoginBusy}}">{{passwordMode === 'register' ? '注册' : passwordMode === 'recover' ? '重置密码' : '登录'}}</button>
+          </form>
+        </block>
+      </block>
+      <view wx:if="{{passwordNotice}}" class="login-notice" role="status">{{passwordNotice}}</view>
+    </view>
+    <view wx:else class="login-actions">
       <view class="login-heading">{{wechatAuthenticated ? '欢迎回来' : registrationAvailable ? '重新开始' : '登录 MoodSky'}}</view>
       <view class="login-help">{{wechatAuthenticated ? '当前账号已登录，可继续查看自己的记录。' : registrationAvailable ? '重新注册将创建空账号，旧数据不会恢复。' : phoneLoginEnabled ? '使用微信授权的手机号登录，未注册的号码将自动创建账号。' : '使用微信登录，首次使用将自动注册账号。'}}</view>
       <checkbox-group class="agreement-group" bindchange="onAgreement">
@@ -31,7 +61,7 @@
       <button class="browse-button button-motion {{buttonMotionStates['browse']}}" bindtap="onBrowse" disabled="{{wechatLoginBusy}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="browse" data-motion-disabled="{{wechatLoginBusy}}" bindtouchstart="onButtonPressStart" bindtouchend="onButtonPressRelease" bindtouchcancel="onButtonPressRelease" bindanimationend="onButtonPressAnimationEnd"
       >暂不登录，先看看</button>
-      <view class="login-footnote">{{phoneLoginEnabled ? '手机号用于登录和识别账号，记录仅自己可见' : '微信用于识别账号，记录仅自己可见'}}</view>
+      <view class="login-footnote">{{independentLogin ? '使用 MoodSky 账号保存你的私人记录' : phoneLoginEnabled ? '手机号用于登录和识别账号，记录仅自己可见' : '微信用于识别账号，记录仅自己可见'}}</view>
     </view>
   </view>
 </block>

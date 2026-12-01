@@ -8,6 +8,7 @@ const { createProductionBackend } = require('./backend');
 const { createProductionDatabase } = require('./database');
 const { createProductionAccounts } = require('./accounts');
 const { createPhoneLogin } = require('./phone-login');
+const { createExpansionEntry } = require('../expansion/entry');
 const { createCleanupReceiptSigner } = require('../identity');
 const { createHash } = require('node:crypto');
 const {
@@ -26,6 +27,9 @@ function createProductionEntry({
   now = () => new Date(),
   tasksWritesEnabled = false,
   exchangePhone,
+  expansionEnabled = false,
+  expansionSharingEnabled = false,
+  expansionRegistrationCode,
 }) {
   return async (event) => {
     let requestId = null;
@@ -43,8 +47,36 @@ function createProductionEntry({
       if (typeof request.requestId === 'string' && REQUEST_ID_PATTERN.test(request.requestId)) {
         requestId = request.requestId;
       }
-      validateRequest(request);
       const config = readConfig();
+      if (request.action === 'expansion.dispatch') {
+        if (!expansionEnabled || !config) {
+          return failure(requestId, 'NOT_IMPLEMENTED', 'MoodSky 独立账号试用尚未开放。');
+        }
+        const caller = readIdentity();
+        if (
+          caller?.identityFromCurrentInvocation !== true ||
+          caller.APPID !== APP_ID ||
+          caller.ENV !== ENV_ID ||
+          !['wx_client', 'wx_devtools'].includes(caller.SOURCE)
+        ) {
+          return failure(requestId, 'FORBIDDEN', '请从 MoodSky 小程序打开。');
+        }
+        if (
+          request.expansionAction === 'auth.register' &&
+          (typeof expansionRegistrationCode !== 'string' ||
+            !/^[a-zA-Z0-9_-]{16,80}$/.test(expansionRegistrationCode) ||
+            !same(request.payload?.invitationCode, expansionRegistrationCode))
+        ) {
+          return failure(requestId, 'FORBIDDEN', '请填写有效的试用邀请码。');
+        }
+        return createExpansionEntry({
+          db: openDatabase(),
+          clock: () => now().getTime(),
+          allowExternalCards: expansionSharingEnabled,
+          writesPaused: config.campusCheckinWritesPaused === true,
+        })(request);
+      }
+      validateRequest(request);
       if (request.action === 'system.health') {
         if (Object.keys(request.payload).length) {
           throw new AppError('INVALID_INPUT', '健康检查不接受额外参数。');
@@ -193,11 +225,15 @@ exports.main = async (event, platformContext) => {
     cloud = require('wx-server-sdk');
     cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   }
+  const config = readServerConfig(process.env);
   return createProductionEntry({
     readIdentity: () => readInvocationIdentity(platformContext),
-    readConfig: () => readServerConfig(process.env),
+    readConfig: () => config,
     exchangePhone: (code) => cloud.openapi.phonenumber.getPhoneNumber({ code }),
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
+    expansionEnabled: config?.expansionEnabled === true,
+    expansionSharingEnabled: config?.expansionSharingEnabled === true,
+    expansionRegistrationCode: config?.expansionRegistrationCode,
     openDatabase: () =>
       createProductionDatabase(require('@cloudbase/node-sdk').init({ env: ENV_ID }).database()),
   })(event);

@@ -79,6 +79,7 @@ async function fixture(t, name, older = false) {
       }
       if (id.endsWith('/system/capabilities')) {
         return {
+          ...require('../miniprogram/modules/system/capabilities'),
           clientCapabilities: () => ({
             accountData: { state: 'available' },
             tasks: { state: 'available' },

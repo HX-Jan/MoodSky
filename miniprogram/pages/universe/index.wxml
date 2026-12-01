@@ -11,6 +11,12 @@
   <block wx:if="{{reviewEnabled}}">
     <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '功能体验 · 记录与示例仅本次保留，未同步云端' : '本地演示 · 合成数据仅保留在本次会话，不写入云端'}}</view>
 
+    <view wx:if="{{expansionAvailable}}" class="view-tabs">
+      <button class="view-tab {{showWeatherCards ? '' : 'active'}}" bindtap="onSelectCalendar">月历</button>
+      <button class="view-tab {{showWeatherCards ? 'active' : ''}}" bindtap="onSelectWeatherCards">天气卡</button>
+    </view>
+    <mood-workspace id="mood-workspace" wx:if="{{expansionAvailable && showWeatherCards}}" scope="cards" />
+    <block wx:else>
     <view class="month-privacy"><image class="design-icon" src="/assets/jiaqi/calendar-active.png" /><view class="month-nav">
         <button class="month-button button-motion {{buttonMotionStates['b1']}} {{((calendarBusy)) ? 'button-motion-disabled' : ''}}" bindtap="onPreviousMonth" disabled="{{calendarBusy}}" aria-label="上一个月" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b1'}}"
@@ -32,7 +38,7 @@
           bindanimationend="onButtonPressAnimationEnd"
         >›</button>
       </view><view class="privacy-label"><image src="/assets/jiaqi/lock-active.png" />仅自己可见</view></view>
-    <view class="view-tabs"><view class="view-tab active">月历</view><button class="view-tab button-motion {{buttonMotionStates['b3']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
+    <view wx:if="{{!expansionAvailable}}" class="view-tabs"><view class="view-tab active">月历</view><button class="view-tab button-motion {{buttonMotionStates['b3']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
       data-motion-key="{{'b3'}}"
       data-motion-disabled="{{false}}"
       bindtouchstart="onButtonPressStart"
@@ -88,6 +94,7 @@
       <view class="calendar-hint">点击有天气的日期查看记录。</view>
     </view>
 
+    <block wx:if="{{!expansionAvailable}}">
     <view class="entry-row">
       <button class="entry-button button-motion {{buttonMotionStates['b5']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="{{'b5'}}"
@@ -220,6 +227,8 @@
       </block>
       <view class="calendar-hint">暂时无法显示装饰时，请稍后重试。</view>
     </view>
+    </block>
+    </block>
   </block>
 </view>
 

@@ -11,7 +11,12 @@ assert.equal(config.miniprogramRoot, 'miniprogram/');
 assert.equal(config.cloudfunctionRoot, 'cloudfunctions/');
 const app = readJson('miniprogram/app.json');
 assert.equal(app.tabBar.list.length, 4);
-for (const page of app.pages) {
+const pages = [
+  ...app.pages,
+  ...(app.subPackages || []).flatMap(({ root, pages }) => pages.map((page) => root + '/' + page)),
+];
+assert.equal(new Set(pages).size, pages.length);
+for (const page of pages) {
   for (const extension of ['js', 'json', 'wxml', 'wxss']) {
     assert.ok(
       fs.existsSync(path.join(root, 'miniprogram', page + '.' + extension)),

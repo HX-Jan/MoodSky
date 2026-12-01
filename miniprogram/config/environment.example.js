@@ -9,4 +9,6 @@ module.exports = {
 
   // Explicit memory-only Today demo; keep cloudEnabled false when enabling it.
   journalDemo: false,
+  // Show integrated journal, weather cards and collaboration using synthetic profiles.
+  expansionPreview: false,
 };

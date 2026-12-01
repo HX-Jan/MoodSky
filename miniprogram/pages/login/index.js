@@ -1,6 +1,8 @@
 const { withButtonPress } = require('../../modules/presentation/button-press');
 const environment = require('../../config/environment.local');
 const api = require('../../services/api');
+const { expansionCloudReady } = require('../../modules/system/capabilities');
+const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { createCloudSession } = require('../../modules/account/cloud-session');
 const { cloudSessionState } = require('../../services/session-state');
 const { rememberLogin, readPhoneSession } = require('../../modules/account/login-memory');
@@ -23,6 +25,8 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/login/index' }),
   data: {
     agreed: false,
+    passwordMode: 'login',
+    independentLogin: expansionCloudReady(environment),
     phoneLoginEnabled:
       environment.releaseProfile === 'production' && environment.phoneLoginEnabled === true,
     wechatAuthenticated: false,
@@ -51,6 +55,9 @@ const pageDefinition = {
     this._registrationAttempt = null;
     resetPageNavigation(this);
     this._returnTo = parseShareReturn(options.returnTo);
+    if (this.data.independentLogin) {
+      this.workspace = getWorkspace(environment, wx);
+    }
   },
   onShow() {
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
@@ -58,11 +65,78 @@ const pageDefinition = {
     }
     this._hidden = false;
     resetPageNavigation(this);
+    if (this.data.independentLogin) {
+      enableAppShare(wx);
+      return;
+    }
     this.setData({
       wechatAuthenticated:
         environment.releaseProfile === 'production' && Boolean(cloudSessionState.capture()),
     });
     enableAppShare(wx);
+  },
+  onPasswordMode(event) {
+    const mode = event.currentTarget.dataset.mode;
+    if (!this.data.wechatLoginBusy && ['login', 'register', 'recover'].includes(mode)) {
+      this.setData({ passwordMode: mode, passwordNotice: '' });
+    }
+  },
+  async onPasswordSubmit(event) {
+    if (!this.workspace || this._hidden || this._disposed || this.data.wechatLoginBusy) {
+      return;
+    }
+    const mode = this.data.passwordMode;
+    const { username, password, confirmPassword, recoveryCode, invitationCode } =
+      event.detail.value;
+    if (!this.data.agreed) {
+      this.setData({ passwordNotice: '请先阅读并同意隐私保护指引。' });
+      return;
+    }
+    if (mode !== 'login' && password !== confirmPassword) {
+      this.setData({ passwordNotice: '两次密码输入不一致。' });
+      return;
+    }
+    const attempt = (this._passwordAttempt = {});
+    this.setData({ wechatLoginBusy: true, passwordNotice: '' });
+    try {
+      const result = await this.workspace.credentials('auth.' + mode, {
+        username: username.trim(),
+        password,
+        ...(mode === 'recover' ? { recoveryCode: recoveryCode.trim() } : {}),
+        ...(mode === 'register' ? { invitationCode: invitationCode.trim() } : {}),
+      });
+      if (this._hidden || this._disposed || this._passwordAttempt !== attempt) {
+        return;
+      }
+      if (mode !== 'recover') {
+        this.workspace.accept(result);
+      }
+      if (result.recoveryCode) {
+        this.setData({ recoveryCode: result.recoveryCode });
+      } else {
+        this.onPasswordContinue();
+      }
+    } catch (error) {
+      if (this._passwordAttempt === attempt) {
+        this.setData({ passwordNotice: error.message || '暂时无法登录，请稍后重试。' });
+      }
+    } finally {
+      if (this._passwordAttempt === attempt) {
+        this.setData({ wechatLoginBusy: false });
+      }
+    }
+  },
+  onPasswordContinue() {
+    this.setData({ recoveryCode: '' });
+    if (!this.workspace.currentActor()) {
+      this.setData({ passwordMode: 'login', passwordNotice: '密码已重置，请重新登录。' });
+      return;
+    }
+    if (typeof getCurrentPages === 'function' && getCurrentPages().length > 1) {
+      navigateOnce(this, wx, undefined, 'navigateBack', '/pages/today/index');
+    } else {
+      navigateOnce(this, wx, '/pages/today/index', 'switchTab');
+    }
   },
   onAgreement(event) {
     this.setData({ agreed: event.detail.value.includes('agree') });
@@ -409,6 +483,14 @@ const pageDefinition = {
     navigateOnce(this, wx, '/pages/today/index', 'switchTab');
   },
   onHide() {
+    this._passwordAttempt = null;
+    if (this.data.independentLogin) {
+      this.setData({
+        recoveryCode: '',
+        agreed: false,
+        passwordFormKey: (this.data.passwordFormKey || 0) + 1,
+      });
+    }
     clearPrivacyNotice(this);
     this._hidden = true;
     this._registrationAttempt = null;
@@ -425,6 +507,7 @@ const pageDefinition = {
     }
   },
   onUnload() {
+    this._passwordAttempt = null;
     clearPrivacyNotice(this);
     this._disposed = true;
     this._hidden = true;

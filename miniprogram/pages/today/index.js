@@ -5,7 +5,11 @@ const {
   prepareSharedPage,
 } = require('../../modules/share/app-share');
 const environment = require('../../config/environment.local');
-const { clientCapabilities } = require('../../modules/system/capabilities');
+const {
+  clientCapabilities,
+  expansionPreviewReady,
+  expansionCloudReady,
+} = require('../../modules/system/capabilities');
 const { hasRememberedLogin } = require('../../modules/account/login-memory');
 const { cloudSessionState } = require('../../services/session-state');
 const {
@@ -48,6 +52,7 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/today/index' }),
   data: {
     isGuest: false,
+    expansionAvailable: expansionPreviewReady(environment) || expansionCloudReady(environment),
     tasksVisible: clientCapabilities(environment).tasks.state !== 'unavailable',
     isExperience: isExperience(environment),
     phase: 'loading',
@@ -76,6 +81,10 @@ const pageDefinition = {
         options,
       )
     ) {
+      return;
+    }
+    if (this.data.expansionAvailable) {
+      this.setData({ expansionContext: { date: options.date || '' } });
       return;
     }
     this._disposed = false;
@@ -240,6 +249,12 @@ const pageDefinition = {
     this._pullRefresh = operation;
     operation.promise = (async () => {
       try {
+        if (this.data.expansionAvailable) {
+          const workspace = this.selectComponent('#mood-workspace');
+          return workspace && !workspace.data.busy
+            ? Boolean(await workspace.retryReading())
+            : false;
+        }
         if (this.data.isGuest || !this._journal) {
           return false;
         }

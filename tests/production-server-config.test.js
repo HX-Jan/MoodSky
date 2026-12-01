@@ -65,3 +65,34 @@ test('phone switch preserves server deployment settings and explicit platform ov
   assert.equal(readServerConfig({ MOODSKY_PRODUCTION_ENABLED: 'false' }, enabled), null);
   assert.equal(readServerConfig({ MOODSKY_SESSION_KEY_HEX: 'invalid' }, enabled), null);
 });
+
+test('expansion pilot uses server settings and each explicit platform override wins', () => {
+  const settings = () => ({
+    ...fixture(),
+    MOODSKY_EXPANSION_PILOT: 'true',
+    MOODSKY_EXPANSION_STRUCTURED_SHARING: 'true',
+    MOODSKY_EXPANSION_REGISTRATION_CODE: 'synthetic_invitation_20261201',
+  });
+  const local = readServerConfig({}, settings);
+  assert.equal(local.expansionEnabled, true);
+  assert.equal(local.expansionSharingEnabled, true);
+  assert.equal(local.expansionRegistrationCode, 'synthetic_invitation_20261201');
+  for (const value of ['false', '', 'invalid']) {
+    const config = readServerConfig({ MOODSKY_EXPANSION_PILOT: value }, settings);
+    assert.equal(config.expansionEnabled, false);
+    assert.equal(config.expansionSharingEnabled, true);
+  }
+  const override = readServerConfig(
+    {
+      MOODSKY_EXPANSION_STRUCTURED_SHARING: 'false',
+      MOODSKY_EXPANSION_REGISTRATION_CODE: '',
+    },
+    settings,
+  );
+  assert.equal(override.expansionEnabled, true);
+  assert.equal(override.expansionSharingEnabled, false);
+  assert.equal(override.expansionRegistrationCode, '');
+  assert.equal(readServerConfig({}, fixture).expansionEnabled, false);
+  assert.equal(readServerConfig({}, fixture).expansionSharingEnabled, false);
+  assert.equal(readServerConfig({ MOODSKY_PRODUCTION_ENABLED: 'false' }, settings), null);
+});

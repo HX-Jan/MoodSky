@@ -138,6 +138,34 @@ test('Universe native pull keeps the selected month, joins gestures and reads an
   assert.equal(f.stops.length, 1);
 });
 
+test('weather-card pull refresh reads current permissions without invoking the old calendar', async (t) => {
+  const f = await fixture(t);
+  f.page.data.expansionAvailable = true;
+  f.page.data.showWeatherCards = true;
+  let resolve;
+  let calls = 0;
+  const waiting = new Promise((done) => (resolve = done));
+  f.page.selectComponent = (selector) => {
+    assert.equal(selector, '#mood-workspace');
+    return {
+      data: { busy: false },
+      retryReading: () => {
+        calls++;
+        return waiting;
+      },
+    };
+  };
+  const first = f.page.onPullDownRefresh();
+  assert.equal(f.page.onPullDownRefresh(), first);
+  assert.equal(calls, 1);
+  assert.equal(f.stops.length, 0);
+  resolve(true);
+  assert.equal(await first, true);
+  assert.equal(f.stops.length, 1);
+  assert.deepEqual(f.reads, []);
+  assert.equal(f.page.data.month, '2026-10');
+});
+
 test('Universe stops the native indicator only after the active calendar read finishes', async (t) => {
   const f = await fixture(t),
     wait = deferred();

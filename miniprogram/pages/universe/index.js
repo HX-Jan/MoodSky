@@ -8,6 +8,7 @@ const {
 // 演示模式（journalDemo 且云关闭）下提供：月历（W1 Z02）、月份档案/分布时间线入口（Z03/Z04）、
 // 装饰与素材失败降级（W1 Z05）。云模式走校验后的私人只读服务，未连接时不展示模拟记录。
 const environment = require('../../config/environment.local');
+const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { isExperience } = require('../../config/experience');
 const { businessDate, isBusinessDate } = require('../../shared/date');
 const { AppError } = require('../../shared/result');
@@ -196,12 +197,22 @@ const pageDefinition = {
     this._pageVisible = true;
     this._pullRefresh = null;
     this._demo = isDemo;
-    this._enabled = isDemo || environment.cloudEnabled === true;
+    this._preview = getWorkspace(environment, typeof wx === 'undefined' ? undefined : wx);
+    this._enabled = !!this._preview || isDemo || environment.cloudEnabled === true;
     this._service = isDemo ? reviewDemoService : reviewReader;
     this._requestSeq = 0;
     this._decorationSeq = 0;
     this._assetFailed = false;
-    this.setData({ isDemo, reviewEnabled: this._enabled, today: businessDate() });
+    this.setData({
+      isDemo,
+      expansionAvailable: !!this._preview,
+      reviewEnabled: this._enabled,
+      today: businessDate(),
+    });
+    if (this._preview) {
+      this._reloadAll(monthOf(businessDate()));
+      return;
+    }
     if (isDemo) {
       this._unsubscribe = reviewStore.subscribe(() => this._onSourceChanged());
     } else if (this._enabled) {
@@ -316,6 +327,12 @@ const pageDefinition = {
     this._pullRefresh = operation;
     operation.promise = (async () => {
       try {
+        if (this.data.expansionAvailable && this.data.showWeatherCards) {
+          const workspace = this.selectComponent('#mood-workspace');
+          return workspace && !workspace.data.busy
+            ? Boolean(await workspace.retryReading())
+            : false;
+        }
         const loaded = await this._loadMonth(operation.month);
         if (
           !loaded ||
@@ -325,7 +342,7 @@ const pageDefinition = {
         ) {
           return false;
         }
-        if (this._demo) {
+        if (this._demo && !this._preview) {
           await this._loadDecoration(operation.month);
         } else if (this.data.decorationPanel && this.data.decorationState !== 'unimplemented') {
           await this._loadCloudDecoration(operation.month);
@@ -382,7 +399,7 @@ const pageDefinition = {
     }
     this._currentMonth = month;
     this._loadMonth(month);
-    if (this._demo) {
+    if (this._demo && !this._preview) {
       this._loadDecoration(month);
     } else if (this.data.decorationPanel) {
       this._loadCloudDecoration(month);
@@ -403,11 +420,12 @@ const pageDefinition = {
       monthSummary: '',
     });
     try {
-      const result = await this._service.calendar(month);
+      const data = this._preview
+        ? await this._previewCalendar(month)
+        : (await this._service.calendar(month)).data;
       if (token !== this._requestSeq) {
         return false; // 丢弃迟到的旧月份响应，不覆盖当前视图（R15）。
       }
-      const data = result.data;
       this.setData({
         month: data.month,
         monthLabel: monthLabel(data.month),
@@ -432,6 +450,25 @@ const pageDefinition = {
       return false;
     }
   },
+  async _previewCalendar(month) {
+    const actor = this._preview.currentActor();
+    const days = actor
+      ? (await this._preview.call(actor, 'journal.days')).filter(
+          ({ date }) => monthOf(date) === month,
+        )
+      : [];
+    return {
+      month,
+      recordCount: days.reduce((count, day) => count + day.count, 0),
+      entries: days.map((day) => ({ ...day, id: day.date })),
+    };
+  },
+  onSelectCalendar() {
+    this.setData({ showWeatherCards: false });
+  },
+  onSelectWeatherCards() {
+    this.setData({ showWeatherCards: true });
+  },
   onPreviousMonth() {
     if (!this._currentMonth || this.data.calendarBusy) {
       return;
@@ -453,6 +490,10 @@ const pageDefinition = {
   onDayTap(event) {
     const { date, id } = event.currentTarget.dataset;
     if (!id || this.data.calendarBusy || this.data.calendarError || !this._enabled) {
+      return;
+    }
+    if (this._preview) {
+      navigateOnce(this, wx, '/pages/record/index?date=' + date);
       return;
     }
     navigateOnce(

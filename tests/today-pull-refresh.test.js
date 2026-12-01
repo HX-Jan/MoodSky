@@ -88,6 +88,37 @@ test('native Today refresh reads once, joins duplicate gestures and stops only a
   f.page.onUnload();
 });
 
+test('expansion Today refresh joins the component read instead of the legacy journal', async () => {
+  const f = await fixture();
+  f.page.data.expansionAvailable = true;
+  const wait = deferred();
+  let calls = 0;
+  const workspace = {
+    data: { busy: false },
+    retryReading() {
+      calls++;
+      return wait.promise;
+    },
+  };
+  f.page.selectComponent = (selector) => {
+    assert.equal(selector, '#mood-workspace');
+    return workspace;
+  };
+  const first = f.page.onPullDownRefresh();
+  assert.equal(f.page.onPullDownRefresh(), first);
+  assert.equal(calls, 1);
+  assert.equal(f.stops.length, 0);
+  wait.resolve(true);
+  assert.equal(await first, true);
+  assert.equal(f.stops.length, 1);
+  assert.equal(f.reads.length, 0);
+  assert.equal(f.sent.length, 0);
+  workspace.data.busy = true;
+  assert.equal(await f.page.onPullDownRefresh(), false);
+  assert.equal(calls, 1);
+  f.page.onUnload();
+});
+
 test('pulling Today preserves the actual draft without reading, writing or asking to discard it', async () => {
   const f = await fixture();
   f.page._journal.chooseWeather('SUNNY');

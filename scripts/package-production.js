@@ -15,7 +15,14 @@ function buildProduction({
   requireClean = false,
   phoneLoginEnabled = false,
   campusCheckinWritesPaused = true,
+  expansionPilot = false,
 } = {}) {
+  if (
+    typeof expansionPilot !== 'boolean' ||
+    (expansionPilot && functionName !== 'moodsky-release')
+  ) {
+    throw new TypeError('Invalid expansion pilot configuration.');
+  }
   if (typeof phoneLoginEnabled !== 'boolean') {
     throw new TypeError('phoneLoginEnabled must be a boolean.');
   }
@@ -117,8 +124,9 @@ function buildProduction({
           releaseProfile: 'production',
           buildCommit: sourceWorktreeDirty ? '' : sourceCommit,
           taskMode,
-          explicitWechatLogin: true,
+          explicitWechatLogin: !expansionPilot,
           phoneLoginEnabled,
+          ...(expansionPilot ? { expansionPilot: true } : {}),
           requestTimeoutMs: 25000,
         },
         null,
@@ -181,6 +189,7 @@ function buildProduction({
   }
   const manifest = {
     status: 'local-candidate-not-deployed',
+    expansionPilot,
     phoneLoginEnabled,
     taskMode,
     campusCheckinWritesPausedByDefault: campusCheckinWritesPaused,
@@ -217,7 +226,9 @@ function buildProduction({
       'MOODSKY_PRODUCTION_ENABLED=false\nMOODSKY_IDENTITY_KEY_HEX=\nMOODSKY_SESSION_KEY_HEX=\nMOODSKY_RECEIPT_KEY_HEX=\n' +
       'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED=' +
       campusCheckinWritesPaused +
-      '\nMOODSKY_PHONE_LOGIN_ENABLED=false\n',
+      '\nMOODSKY_PHONE_LOGIN_ENABLED=false\n' +
+      'MOODSKY_EXPANSION_PILOT=false\nMOODSKY_EXPANSION_STRUCTURED_SHARING=false\n' +
+      'MOODSKY_EXPANSION_REGISTRATION_CODE=\n',
   );
   return { outputRoot, clientFiles: clientFiles.length, version: APP_VERSION, manifest };
 }
@@ -226,7 +237,8 @@ if (require.main === module) {
   const checkins = process.argv[4] || '--campus-checkins=paused';
   if (
     !['--campus-checkins=paused', '--campus-checkins=enabled'].includes(checkins) ||
-    process.argv.length > 5
+    (process.argv[5] !== undefined && process.argv[5] !== '--expansion-pilot') ||
+    process.argv.length > 6
   ) {
     throw new TypeError('Choose --campus-checkins=paused or --campus-checkins=enabled.');
   }
@@ -234,6 +246,7 @@ if (require.main === module) {
     outputRoot: process.argv[2],
     taskMode: taskMode === 'isolated' ? undefined : taskMode,
     requireClean: true,
+    expansionPilot: process.argv[5] === '--expansion-pilot',
     campusCheckinWritesPaused: checkins !== '--campus-checkins=enabled',
   });
   console.log(

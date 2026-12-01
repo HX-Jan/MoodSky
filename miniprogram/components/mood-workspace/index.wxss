@@ -1,0 +1,204 @@
+@import '../../pages/today/index.wxss';
+
+button {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+button::after {
+  border: 0;
+}
+
+button[disabled] {
+  color: var(--color-muted);
+  background: var(--color-border);
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: 26rpx;
+}
+
+.choice,
+.small-tag,
+.primary {
+  margin: 0;
+  padding: 8rpx 18rpx;
+  border-radius: 22rpx;
+  color: var(--color-text);
+  background: var(--color-brand-soft);
+  font-size: 26rpx;
+  line-height: 1.35;
+}
+.current {
+  color: #fff;
+  background: var(--color-primary);
+}
+.primary {
+  padding-right: 28rpx;
+  padding-left: 28rpx;
+  color: #fff;
+  background: var(--color-primary);
+}
+.quiet {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.panel,
+.notice {
+  margin-bottom: 20rpx;
+  padding: 28rpx;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.notice {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.heading {
+  margin-bottom: 12rpx;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.item-title {
+  font-weight: 650;
+}
+.item-text,
+.card-note {
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+.hint-line {
+  margin-bottom: 12rpx;
+}
+.row,
+.list-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.heading-row {
+  margin-bottom: 12rpx;
+}
+.heading-row .heading {
+  margin-bottom: 0;
+}
+.controls,
+.card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+.field {
+  box-sizing: border-box;
+  margin: 12rpx 0;
+  padding: 14rpx 18rpx;
+  width: 100%;
+  min-height: 76rpx;
+  border-radius: 16rpx;
+  background: #f4f6f1;
+  font-size: 28rpx;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.text-entry {
+  height: 148rpx;
+}
+.item,
+.list-button,
+.toggle-line {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--color-border);
+}
+.item:last-child,
+.list-button:last-child {
+  border-bottom: 0;
+}
+.list-button {
+  width: 100%;
+  margin: 0;
+  padding-right: 0;
+  padding-left: 0;
+  color: var(--color-text);
+  background: transparent;
+  font-size: 28rpx;
+  line-height: 1.4;
+  text-align: left;
+}
+.selector,
+.node-label {
+  display: block;
+  padding: 6rpx 0;
+}
+.toggle-line switch {
+  flex-shrink: 0;
+}
+.card-surface {
+  margin-top: 16rpx;
+  padding: 22rpx;
+  border-radius: 20rpx;
+  background: #edf4ed;
+}
+.card-meta,
+.status {
+  color: #326454;
+  font-size: 26rpx;
+}
+.follow {
+  margin-top: 12rpx;
+}
+
+.today-panel {
+  padding: 31rpx;
+}
+
+.record-header,
+.profile-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.profile-switch {
+  min-height: 92rpx;
+  padding: 0 28rpx;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.profile-friends {
+  padding: 14rpx 28rpx;
+  margin-bottom: 20rpx;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.summary-weather {
+  width: 52rpx;
+  height: 52rpx;
+  flex-shrink: 0;
+}
+
+.journal-summary {
+  border-bottom: 0;
+}
+
+.tag-list {
+  margin-bottom: 20rpx;
+}
+
+.card-id {
+  display: block;
+  margin-top: 12rpx;
+}
+
+.workspace-busy {
+  pointer-events: none;
+}

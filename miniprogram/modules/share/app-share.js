@@ -1,3 +1,4 @@
+const { expansionCloudReady } = require('../system/capabilities');
 const { isBusinessDate } = require('../../shared/date');
 const { cloudSessionState } = require('../../services/session-state');
 const { hasRememberedLogin } = require('../account/login-memory');
@@ -194,20 +195,28 @@ function prepareSharedPage(page, platform, config, route, options = {}) {
   const name = routeName(route);
   page._shareOptions = options;
   const navigate = name === 'pages/tasks/index' ? platform?.navigateTo : platform?.redirectTo;
+  const previousAccountPage =
+    expansionCloudReady(config) &&
+    (name.startsWith('pages/review/') ||
+      ['pages/account/index', 'pages/profile/index'].includes(name));
   if (
     isTimelinePreview(platform) ||
+    previousAccountPage ||
     (name === 'pages/campus/index' && options.fromShare === 'page')
   ) {
     page.setData({
       shareSinglePage: true,
       sharePageTitle: PAGES[name][0],
-      sharePageDescription: PAGES[name][1],
+      sharePageDescription: previousAccountPage
+        ? '请从「天气宇宙」或「我的」查看独立账号的数据。'
+        : PAGES[name][1],
     });
     return true;
   }
   const needsLogin =
     PRIVATE.has(name) || (name === 'pages/tasks/index' && options.view === 'history');
   if (
+    !expansionCloudReady(config) &&
     config?.explicitWechatLogin === true &&
     options.fromShare === 'page' &&
     needsLogin &&

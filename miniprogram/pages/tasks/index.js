@@ -18,7 +18,11 @@ const {
   pausePageNavigation,
 } = require('../../modules/system/page-navigation');
 const { createPrivateTaskService } = require('../../modules/tasks/service');
-const { clientCapabilities } = require('../../modules/system/capabilities');
+const {
+  clientCapabilities,
+  expansionPreviewReady,
+  expansionCloudReady,
+} = require('../../modules/system/capabilities');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
 
@@ -31,6 +35,8 @@ const ERROR_COPY = {
 const pageDefinition = {
   ...createAppShare({ route: 'pages/tasks/index' }),
   data: {
+    expansionAvailable: expansionPreviewReady(environment),
+    expansionCloud: expansionCloudReady(environment),
     isExperience: isExperience(environment),
     isDemo: false,
     isCloud: false,
@@ -69,6 +75,9 @@ const pageDefinition = {
         entryQuery,
       )
     ) {
+      return;
+    }
+    if (this.data.expansionCloud) {
       return;
     }
     this._disposed = false;

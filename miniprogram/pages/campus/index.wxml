@@ -1,10 +1,16 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view wx:if="{{expansionCloud}}" class="page">
+  <view class="title">校园地点</view>
+  <mood-workspace scope="campus" />
+</view>
+<block wx:else>
 <scroll-view wx:if="{{manualCheckinMode}}" scroll-y="true" class="screen" scroll-into-view="{{checkinScrollTarget}}" refresher-enabled="{{true}}" refresher-triggered="{{checkinRefreshing}}" refresher-background="#faf8f3" bindrefresherrefresh="onCheckinRefresh" bindrefresherabort="onCheckinRefreshAbort">
   <view class="content manual-campus">
     <view class="design-title">校园地点</view>
     <view class="manual-campus-subtitle">福州大学旗山校区</view>
+    <mood-workspace wx:if="{{expansionAvailable && !choosingTaskPlace && !checkinTaskId}}" scope="campus" />
     <view wx:if="{{checkinTaskTitle}}" class="manual-campus-note">{{checkinTaskTitle}} · 本任务独立打卡</view>
     <view class="manual-campus-note">{{checkinWritesUnavailable ? '可浏览地点和已有记录，新增打卡以服务开放状态为准。' : (choosingTaskPlace ? '先选一个地点，到达后再点完成打卡。' : '选个地方走走，到达后点完成打卡。')}}</view>
     <view wx:if="{{checkinError}}" class="manual-campus-message" role="alert">
@@ -112,6 +118,7 @@
   <view class="content">
     <view class="design-title">校园地点</view>
     <view class="design-subtitle">发现校园里适合散步、阅读和短休的地点。</view>
+    <mood-workspace wx:if="{{expansionAvailable}}" scope="campus" />
     <view class="campus-view">
       <view class="campus-view-active">推荐地点</view>
       <button bindtap="onToggleFilters" class="button-motion {{buttonMotionStates['b9']}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
@@ -371,4 +378,5 @@
   </view>
 </scroll-view>
 
+</block>
 </block>

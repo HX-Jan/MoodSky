@@ -23,6 +23,9 @@ function readProductionConfig(env = {}) {
   }
   const pauseCheckins = env.MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED;
   result.phoneLoginEnabled = env.MOODSKY_PHONE_LOGIN_ENABLED === 'true';
+  result.expansionEnabled = env.MOODSKY_EXPANSION_PILOT === 'true';
+  result.expansionSharingEnabled = env.MOODSKY_EXPANSION_STRUCTURED_SHARING === 'true';
+  result.expansionRegistrationCode = env.MOODSKY_EXPANSION_REGISTRATION_CODE;
   result.campusCheckinWritesPaused =
     pauseCheckins === undefined ? PACKAGED_CHECKINS_PAUSED : pauseCheckins !== 'false';
   return result;
@@ -62,7 +65,13 @@ function readServerConfig(env = {}, readLocal) {
   // Explicit platform switches override deployment settings; an absent switch
   // must not erase the reviewed server-only value. Invalid values fail closed.
   const settings = { ...local };
-  for (const name of ['MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED', 'MOODSKY_PHONE_LOGIN_ENABLED']) {
+  for (const name of [
+    'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED',
+    'MOODSKY_PHONE_LOGIN_ENABLED',
+    'MOODSKY_EXPANSION_PILOT',
+    'MOODSKY_EXPANSION_STRUCTURED_SHARING',
+    'MOODSKY_EXPANSION_REGISTRATION_CODE',
+  ]) {
     if (env[name] !== undefined) {
       settings[name] = env[name];
     }

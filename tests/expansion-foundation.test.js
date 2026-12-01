@@ -1,0 +1,352 @@
+const { URL } = require('node:url');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createExpansionWorkspace } = require('../miniprogram/shared/expansion-workspace');
+const { getPreview } = require('../miniprogram/modules/expansion/preview');
+const { expansionPreviewReady } = require('../miniprogram/modules/system/capabilities');
+const { createExpansionCandidate } = require('../cloudfunctions/moodsky/expansion/candidate');
+
+const NOW = Date.parse('2026-12-01T11:00:00+08:00');
+const DATE = '2026-12-01';
+const TEMPLATE = {
+  id: 'route',
+  title: '合成路线',
+  nodes: [{ id: 'a', name: '合成点位' }],
+};
+
+function fixture({ allowExternalCard = () => true, canCheckIn = () => true } = {}) {
+  let now = NOW;
+  let seq = 0;
+  const app = createExpansionWorkspace({
+    clock: () => now,
+    templates: [TEMPLATE],
+    allowExternalCard,
+    canCheckIn,
+  });
+  for (const id of ['A', 'B', 'C', 'D']) {
+    app.addProfile(id, '合成账号 ' + id);
+  }
+  const call = (actor, action, payload, requestId = 'request-' + ++seq) =>
+    app.dispatch(actor, { action, payload, requestId });
+  const befriend = (a, b) => {
+    call(a, 'friend.request', { friendId: b });
+    call(b, 'friend.decide', { friendId: a, accept: true });
+  };
+  return {
+    call,
+    befriend,
+    advance(ms) {
+      now += ms;
+    },
+  };
+}
+
+test('expansion journal scopes multiple entries by actor, retains stable order and verifies retries', () => {
+  const { call } = fixture();
+  const first = call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY' }, 'add-first');
+  const second = call('A', 'journal.createEntry', { date: DATE, weather: 'RAINY' });
+  assert.deepEqual(
+    call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY' }, 'add-first'),
+    first,
+  );
+  assert.throws(
+    () => call('A', 'journal.createEntry', { date: DATE, weather: 'RAINY' }, 'add-first'),
+    { code: 'CONFLICT' },
+  );
+  assert.deepEqual(call('B', 'journal.listDay', { date: DATE }), []);
+  assert.deepEqual(call('A', 'journal.days'), [{ date: DATE, weather: 'RAINY', count: 2 }]);
+  assert.throws(
+    () => call('B', 'journal.deleteEntry', { entryId: second.id, expectedVersion: 1 }),
+    { code: 'NOT_FOUND' },
+  );
+  call('A', 'journal.deleteEntry', { entryId: second.id, expectedVersion: 1 });
+  assert.deepEqual(call('A', 'journal.days'), [{ date: DATE, weather: 'SUNNY', count: 1 }]);
+});
+
+test('four weather-card policies apply to detail and list without exposing private fields', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  befriend('A', 'C');
+  const source = call('A', 'journal.createEntry', {
+    date: DATE,
+    weather: 'CUSTOM',
+    weatherName: '合成私有名称',
+    text: '合成私有日记',
+  });
+  const cases = [
+    ['SELF', [], []],
+    ['PUBLIC', [], ['B', 'C', 'D']],
+    ['FRIENDS_INCLUDE', ['B'], ['B']],
+    ['FRIENDS_EXCLUDE', ['B'], ['C']],
+  ];
+  for (const [audience, friends, readers] of cases) {
+    const draft = call('A', 'weatherCard.save', {
+      sourceId: source.id,
+      audience,
+      friends,
+      includeWeather: true,
+    });
+    const payload = { cardId: draft.id };
+    assert.throws(() => call('B', 'weatherCard.get', payload), { code: 'NOT_FOUND' });
+    call('A', 'weatherCard.publish', { ...payload, expectedVersion: draft.version });
+    for (const self of ['B', 'C', 'D']) {
+      if (readers.includes(self)) {
+        const result = call(self, 'weatherCard.get', payload);
+        assert.deepEqual(result.fields, { weather: 'CUSTOM' });
+        assert.equal('sourceId' in result || 'friends' in result, false);
+      } else {
+        assert.throws(() => call(self, 'weatherCard.get', payload), { code: 'NOT_FOUND' });
+        assert.ok(!call(self, 'weatherCard.list').some(({ id }) => id === draft.id));
+      }
+    }
+  }
+  const included = call('B', 'weatherCard.list').find(({ id }) => {
+    const card = call('A', 'weatherCard.get', { cardId: id });
+    return card.audience === 'FRIENDS_INCLUDE';
+  });
+  call('B', 'friend.end', { friendId: 'A' });
+  assert.throws(() => call('B', 'weatherCard.get', { cardId: included.id }), { code: 'NOT_FOUND' });
+  call('A', 'journal.deleteEntry', { entryId: source.id, expectedVersion: 1 });
+  assert.deepEqual(call('A', 'weatherCard.list'), []);
+});
+
+test('an offline service denies external publication until explicitly allowed', () => {
+  const { call } = fixture({ allowExternalCard: () => false });
+  const entry = call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY' });
+  const card = call('A', 'weatherCard.save', {
+    sourceId: entry.id,
+    audience: 'PUBLIC',
+    includeDate: true,
+  });
+  assert.throws(() => call('A', 'weatherCard.publish', { cardId: card.id, expectedVersion: 1 }), {
+    code: 'FORBIDDEN',
+  });
+  assert.equal(call('A', 'weatherCard.get', { cardId: card.id }).published, false);
+});
+
+test('friend invitations and both participants must complete their own check-in before completion', () => {
+  const { call, befriend, advance } = fixture();
+  befriend('A', 'B');
+  const created = call('A', 'activity.start', {
+    templateId: 'route',
+    friendId: 'B',
+    deadline: NOW + 1000,
+  });
+  const checkIn = { activityId: created.id, nodeId: 'a' };
+  assert.throws(() => call('C', 'activity.checkIn', checkIn), { code: 'NOT_FOUND' });
+  assert.throws(() => call('A', 'activity.checkIn', checkIn), { code: 'CONFLICT' });
+  call('B', 'activity.decide', { activityId: created.id, accept: true });
+  assert.equal(call('A', 'activity.checkIn', checkIn).status, 'active');
+  assert.equal(call('B', 'activity.checkIn', checkIn).status, 'completed');
+  advance(1000);
+  assert.equal(call('B', 'activity.checkIn', checkIn).status, 'completed');
+  const entry = call('A', 'journal.createEntry', { date: DATE, weather: 'CLOUDY', visit: checkIn });
+  assert.equal(entry.visit, '合成点位');
+  assert.throws(
+    () => call('C', 'journal.createEntry', { date: DATE, weather: 'SUNNY', visit: checkIn }),
+    { code: 'NOT_FOUND' },
+  );
+  assert.deepEqual(call('C', 'journal.listDay', { date: DATE }), []);
+});
+
+test('password candidate verifies independent identity, single-use recovery and revoked sessions', async () => {
+  const service = createExpansionCandidate({ clock: () => NOW });
+  const password = 'synthetic-only passphrase A';
+  const replacement = 'synthetic-only passphrase B';
+  const register = await service.dispatch(null, {
+    action: 'auth.register',
+    payload: { username: 'CASE_USER', password },
+  });
+  await assert.rejects(
+    service.dispatch(null, {
+      action: 'auth.register',
+      payload: { username: 'case_user', password },
+    }),
+    { code: 'CONFLICT' },
+  );
+  const login = await service.dispatch(null, {
+    action: 'auth.login',
+    payload: { username: 'case_user', password },
+  });
+  const me = { action: 'account.me' };
+  assert.equal(
+    (await service.dispatch(register.token, me)).id,
+    (await service.dispatch(login.token, me)).id,
+  );
+  const reset = {
+    action: 'auth.recover',
+    payload: { username: 'case_user', recoveryCode: register.recoveryCode, password: replacement },
+  };
+  await service.dispatch(null, reset);
+  await assert.rejects(service.dispatch(null, reset), { code: 'UNAUTHENTICATED' });
+  await assert.rejects(service.dispatch(register.token, me), { code: 'UNAUTHENTICATED' });
+  await assert.rejects(service.dispatch(login.token, me), { code: 'UNAUTHENTICATED' });
+  const next = await service.dispatch(null, {
+    action: 'auth.login',
+    payload: { username: 'case_user', password: replacement },
+  });
+  assert.ok((await service.dispatch(next.token, me)).id);
+  const logout = { action: 'auth.logout' };
+  await service.dispatch(next.token, logout);
+  await assert.rejects(service.dispatch(next.token, me), { code: 'UNAUTHENTICATED' });
+});
+
+test('the preview stays closed for production and keeps synthetic actors isolated when enabled', () => {
+  assert.equal(expansionPreviewReady({ cloudEnabled: false }), false);
+  assert.equal(getPreview({ expansionPreview: true, cloudEnabled: true }), null);
+  assert.equal(
+    getPreview({ expansionPreview: true, cloudEnabled: false, releaseProfile: 'production' }),
+    null,
+  );
+  const preview = getPreview({ expansionPreview: true, cloudEnabled: false });
+  const date = preview.today();
+  assert.equal(preview.call(null, 'campus.browse').length, 4);
+  const [a, b] = preview.profiles;
+  preview.call(a.id, 'journal.createEntry', { date, weather: 'SUNNY' });
+  assert.equal(preview.call(a.id, 'journal.listDay', { date }).length, 1);
+  assert.deepEqual(preview.call(b.id, 'journal.listDay', { date }), []);
+});
+
+test('the existing tabs share one actor through friend invitations, check-ins, journals and weather cards', async (t) => {
+  const configPath = require.resolve('../miniprogram/config/environment.local');
+  const componentPath = require.resolve('../miniprogram/components/mood-workspace/index.js');
+  const previousConfig = require.cache[configPath];
+  const previousComponent = globalThis.Component;
+  const previousWx = globalThis.wx;
+  const links = [];
+  t.after(() => {
+    if (previousConfig) {
+      require.cache[configPath] = previousConfig;
+    } else {
+      delete require.cache[configPath];
+    }
+    globalThis.Component = previousComponent;
+    globalThis.wx = previousWx;
+    delete require.cache[componentPath];
+  });
+  require.cache[configPath] = {
+    loaded: true,
+    exports: { expansionPreview: true, cloudEnabled: false },
+  };
+  let definition;
+  globalThis.Component = (component) => {
+    definition = component;
+  };
+  globalThis.wx = { navigateTo: ({ url }) => links.push(new URL(url, 'https://moodsky.test')) };
+  require(componentPath);
+  async function mount(scope, context = null) {
+    const component = {
+      ...definition.methods,
+      data: { ...JSON.parse(JSON.stringify(definition.data)), scope, context },
+      setData(patch) {
+        for (const [key, value] of Object.entries(patch)) {
+          const parts = key.split('.');
+          const field = parts.pop();
+          const bucket = parts.reduce((node, part) => node[part], this.data);
+          bucket[field] = value;
+        }
+      },
+    };
+    await definition.lifetimes.attached.call(component);
+    return component;
+  }
+  const tap = (dataset) => ({ currentTarget: { dataset } });
+  const show = (component) => definition.pageLifetimes.show.call(component);
+  const select = (profile, index) => profile.selectActor({ detail: { value: String(index) } });
+  const profile = await mount('profile');
+  const tasks = await mount('tasks');
+  const today = await mount('today');
+  assert.equal(today.data.actor, 'demo-a');
+  await profile.sendFriendRequest(tap({ id: 'demo-b' }));
+  await select(profile, 1);
+  await profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
+  await select(profile, 0);
+  await show(tasks);
+  await tasks.startActivity(tap({}));
+  const task = tasks.data.activities.find(({ status }) => status === 'pending');
+  assert.ok(task, tasks.data.message);
+  await select(profile, 1);
+  await show(tasks);
+  await tasks.decideTask(tap({ id: task.id, accept: true }));
+  const accepted = tasks.data.activities.find(({ id }) => id === task.id);
+  const node = accepted.nodes[0].id;
+  const call = tasks.preview.call.bind(tasks.preview);
+  let placeOpen = true;
+  tasks.preview.call = async (actor, action, payload) => {
+    const result = await call(actor, action, payload);
+    if (action === 'campus.browse' || action === 'activity.list') {
+      return result.map((item) => ({
+        ...item,
+        nodes: item.nodes.map((location) => ({
+          ...location,
+          available: location.id === node ? placeOpen : location.available,
+        })),
+      }));
+    }
+    return result;
+  };
+  t.after(() => {
+    tasks.preview.call = call;
+  });
+  placeOpen = false;
+  await show(tasks);
+  assert.equal(tasks.data.templates[0].available, false);
+  assert.equal(tasks.data.activities.find(({ id }) => id === task.id).nodes[0].available, false);
+  placeOpen = true;
+  await tasks.retryReading();
+  assert.equal(tasks.data.templates[0].available, true);
+  await tasks.checkIn(tap({ activity: task.id, node }));
+  const checked = tasks.data.activities.find(({ id }) => id === task.id).nodes[0];
+  assert.equal(checked.done, true);
+  tasks.noteVisit(tap({ activity: task.id, node, date: checked.checkedInDate }));
+  const recordUrl = links.pop();
+  assert.equal(recordUrl.pathname, '/pages/record/index');
+  const record = await mount('record', Object.fromEntries(recordUrl.searchParams));
+  record.selectWeather(tap({ id: 'SUNNY' }));
+  await record.saveEntry();
+  assert.equal(record.data.entry.weather, '');
+  const linked = record.data.entries.find(({ visit }) => !!visit);
+  assert.ok(linked, record.data.message);
+  record.makeCard(tap({ id: linked.id }));
+  record.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
+  record.makeCard(tap({ id: linked.id }));
+  assert.equal(record.data.card.note, '');
+  await record.previewCard();
+  assert.equal(record.data.cardPreview.audienceLabel, '仅自己');
+  await record.saveCard();
+  const cards = await mount('cards');
+  assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
+  cards.editCard(tap({ id: cards.data.cards[0].id }));
+  const editUrl = links.pop();
+  const cardEditor = await mount('record', Object.fromEntries(editUrl.searchParams));
+  assert.equal(cardEditor.data.cardId, cards.data.cards[0].id);
+  await show(today);
+  assert.equal(today.data.entries.length, 1);
+  today.selectWeather(tap({ id: 'RAINY' }));
+  assert.equal(await today.retryReading(), true);
+  assert.equal(today.data.entry.weather, 'RAINY');
+  await today.saveEntry();
+  assert.equal(today.data.entries.length, 2);
+  record.setEntryText({ detail: { value: '合成未保存日记' } });
+  await select(profile, 2);
+  await show(record);
+  await show(today);
+  await show(cards);
+  assert.equal(record.data.entry.text, '');
+  assert.deepEqual(today.data.entries, []);
+  assert.deepEqual(cards.data.cards, []);
+
+  const code = 'synthetic-recovery-code';
+  const submit = { detail: { value: { password: 'synthetic local password' } } };
+  profile.call = async (action, payload) => {
+    assert.equal(action, 'account.rotateRecovery');
+    assert.equal(payload.password, submit.detail.value.password);
+    return { recoveryCode: code };
+  };
+  profile.toggleRecoveryRotation();
+  await profile.rotateRecovery(submit);
+  assert.equal(profile.data.rotatedRecoveryCode, code);
+  definition.pageLifetimes.hide.call(profile);
+  assert.equal(profile.data.rotatedRecoveryCode, '');
+  assert.equal(profile.data.rotationOpen, false);
+});

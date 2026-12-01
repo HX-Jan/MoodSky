@@ -17,6 +17,7 @@ const COLLECTIONS = new Set([
   'request_receipts',
   'deletion_markers',
   'operator_roles',
+  'expansion_pilot_state',
 ]);
 async function checked(operation) {
   const result = await operation;
