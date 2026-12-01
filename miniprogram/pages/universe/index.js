@@ -9,6 +9,7 @@ const {
 // 装饰与素材失败降级（W1 Z05）。云模式走校验后的私人只读服务，未连接时不展示模拟记录。
 const environment = require('../../config/environment.local');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
+const { expansionLoginUrl } = require('../../modules/expansion/login-return');
 const { isExperience } = require('../../config/experience');
 const { businessDate, isBusinessDate } = require('../../shared/date');
 const { AppError } = require('../../shared/result');
@@ -166,6 +167,7 @@ const pageDefinition = {
     monthSummary: '',
     calendarBusy: false,
     calendarError: '',
+    expansionNeedsLogin: false,
     today: '',
     decorationEnabled: true,
     decorationPanel: false,
@@ -209,9 +211,13 @@ const pageDefinition = {
       reviewEnabled: this._enabled,
       today: businessDate(),
     });
+    const month =
+      typeof options.month === 'string' && isBusinessDate(options.month + '-01')
+        ? options.month
+        : monthOf(businessDate());
     if (this._preview) {
       wx.setNavigationBarTitle?.({ title: '回顾' });
-      this._reloadAll(monthOf(businessDate()));
+      this._reloadAll(month);
       return;
     }
     if (isDemo) {
@@ -240,10 +246,6 @@ const pageDefinition = {
       });
     }
     if (this._enabled) {
-      const month =
-        typeof options.month === 'string' && isBusinessDate(options.month + '-01')
-          ? options.month
-          : monthOf(businessDate());
       this._reloadAll(month);
     }
   },
@@ -411,15 +413,20 @@ const pageDefinition = {
       return false;
     }
     const token = ++this._requestSeq;
+    const needsLogin = Boolean(this._preview?.cloud && !this._preview.currentActor());
     this.setData({
-      calendarBusy: true,
+      calendarBusy: !needsLogin,
       calendarError: '',
+      expansionNeedsLogin: needsLogin,
       month,
       monthLabel: monthLabel(month),
       weeks: [],
       monthRecordCount: 0,
       monthSummary: '',
     });
+    if (needsLogin) {
+      return true;
+    }
     try {
       const data = this._preview
         ? await this._previewCalendar(month)
@@ -441,9 +448,11 @@ const pageDefinition = {
       if (token !== this._requestSeq) {
         return false;
       }
+      const needsLogin = Boolean(this._preview?.cloud && !this._preview.currentActor());
       this.setData({
         calendarBusy: false,
-        calendarError: reviewErrorMessage(error),
+        calendarError: needsLogin ? '' : reviewErrorMessage(error),
+        expansionNeedsLogin: needsLogin,
         weeks: [],
         monthRecordCount: 0,
         monthSummary: '',
@@ -463,6 +472,9 @@ const pageDefinition = {
       recordCount: days.reduce((count, day) => count + day.count, 0),
       entries: days.map((day) => ({ ...day, id: day.date })),
     };
+  },
+  onLoginForCalendar() {
+    navigateOnce(this, wx, expansionLoginUrl('calendar'));
   },
   onSelectCalendar() {
     this.setData({ showWeatherCards: false });

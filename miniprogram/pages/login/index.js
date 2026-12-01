@@ -3,6 +3,7 @@ const environment = require('../../config/environment.local');
 const api = require('../../services/api');
 const { expansionCloudReady } = require('../../modules/system/capabilities');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
+const { expansionReturnTab } = require('../../modules/expansion/login-return');
 const { createCloudSession } = require('../../modules/account/cloud-session');
 const { cloudSessionState } = require('../../services/session-state');
 const { rememberLogin, readPhoneSession } = require('../../modules/account/login-memory');
@@ -57,6 +58,7 @@ const pageDefinition = {
     this._returnTo = parseShareReturn(options.returnTo);
     if (this.data.independentLogin) {
       this.workspace = getWorkspace(environment, wx);
+      this._expansionReturnTab = expansionReturnTab(options.resume);
     }
   },
   onShow() {
@@ -133,9 +135,9 @@ const pageDefinition = {
       return;
     }
     if (typeof getCurrentPages === 'function' && getCurrentPages().length > 1) {
-      navigateOnce(this, wx, undefined, 'navigateBack', '/pages/today/index');
+      navigateOnce(this, wx, undefined, 'navigateBack', this._expansionReturnTab);
     } else {
-      navigateOnce(this, wx, '/pages/today/index', 'switchTab');
+      navigateOnce(this, wx, this._expansionReturnTab, 'switchTab');
     }
   },
   onAgreement(event) {

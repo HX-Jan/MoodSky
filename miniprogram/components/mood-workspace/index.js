@@ -1,5 +1,6 @@
 const environment = require('../../config/environment.local');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
+const { expansionLoginUrl } = require('../../modules/expansion/login-return');
 const { isBusinessDate, canCreateEntry } = require('../../shared/date');
 const {
   isPageNavigationBlocked,
@@ -136,12 +137,8 @@ Component({
         profiles: this.preview.profiles,
         cloud: !!this.preview.cloud,
       });
-      await this.perform(async () => {
-        await this.syncActor();
-        if (this.data.scope === 'record' && !this.hidden) {
-          this.openInitialRecord(query, date);
-        }
-      });
+      this.initialRecord = this.data.scope === 'record' ? { query, date } : null;
+      await this.perform(() => this.syncActor());
       this.initializing = false;
     },
     detached() {
@@ -263,7 +260,7 @@ Component({
         actor && scope === 'profile' && this.preview.cloud ? this.call('account.me') : null,
       ]);
       if (this.hidden || sequence !== this.readSequence || actor !== this.preview.currentActor()) {
-        return;
+        return false;
       }
       const friends = contacts.filter(({ status }) => status === 'accepted');
       const entryIds = new Set(entries.map(({ id }) => id));
@@ -303,13 +300,18 @@ Component({
         canCreate: canCreateEntry(date),
         openCard: null,
       });
+      return true;
     },
-    syncActor() {
+    async syncActor() {
       const actor = this.preview.currentActor();
       if (actor !== this.data.actor) {
         this.resetActor(actor);
       }
-      return this.refresh();
+      if ((await this.refresh()) && actor && this.initialRecord) {
+        const { query, date } = this.initialRecord;
+        this.initialRecord = null;
+        this.openInitialRecord(query, date);
+      }
     },
     resetActor(actor) {
       this.actorRevision = (this.actorRevision || 0) + 1;
@@ -363,7 +365,7 @@ Component({
       }
     },
     openLogin() {
-      navigateOnce(this, wx, '/pages/login/index');
+      navigateOnce(this, wx, expansionLoginUrl(this.data.scope));
     },
     retryReading() {
       return this.perform(async () => {
