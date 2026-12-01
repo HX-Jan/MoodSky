@@ -14,7 +14,6 @@
     "pages/login/index",
     "pages/profile/index"
   ],
-  "subPackages": [{ "root": "subpackages/expansion", "pages": ["index"] }],
   "window": {
     "navigationBarTitleText": "MoodSky",
     "navigationBarBackgroundColor": "#FAF8F3",
@@ -48,7 +47,8 @@
   "usingComponents": {
     "empty-state": "/components/empty-state/index",
     "share-entry": "/components/share-entry/index",
-    "app-status": "/components/app-status/index"
+    "app-status": "/components/app-status/index",
+    "mood-workspace": "/components/mood-workspace/index"
   },
   "sitemapLocation": "sitemap.json"
 }

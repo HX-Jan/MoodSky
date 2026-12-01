@@ -63,7 +63,14 @@ function createExpansionWorkspace({
       author: readProfile(owner)?.name || '',
       mine: owner === self,
       ...(owner === self
-        ? { sourceId, audience, friends: friends.slice(), published, version }
+        ? {
+            sourceId,
+            sourceDate: entries.get(sourceId)?.date,
+            audience,
+            friends: friends.slice(),
+            published,
+            version,
+          }
         : {}),
     };
   }
@@ -129,6 +136,7 @@ function createExpansionWorkspace({
         days.set(entry.date, {
           date: entry.date,
           weather: entry.weather,
+          ...(entry.weatherName === undefined ? {} : { weatherName: entry.weatherName }),
           count: (days.get(entry.date)?.count || 0) + 1,
         });
       }

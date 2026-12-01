@@ -1,75 +1,59 @@
-.expansion {
-  padding: 32rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+@import '../../pages/today/index.wxss';
+
+button {
+  box-sizing: border-box;
+  min-height: 44px;
 }
-.hero {
-  padding: 38rpx 34rpx 32rpx;
-  border-radius: 32rpx;
-  background: #e3efe7;
+
+button::after {
+  border: 0;
 }
-.hero-title {
-  margin-bottom: 4rpx;
-  color: #23483e;
-  font-size: 48rpx;
-  font-weight: 700;
-  line-height: 1.2;
+
+button[disabled] {
+  color: var(--color-muted);
+  background: var(--color-border);
 }
-.hero-copy,
+
 .muted {
   color: var(--color-muted);
   font-size: 26rpx;
 }
-.hero .controls {
-  margin-top: 24rpx;
-}
-.section-nav {
-  margin: 24rpx 0;
-}
-.section-tabs {
-  display: flex;
-  width: max-content;
-  gap: 10rpx;
-}
-.section-tab,
+
 .choice,
 .small-tag,
-.primary,
-.weather-choice {
+.primary {
   margin: 0;
   padding: 8rpx 18rpx;
   border-radius: 22rpx;
   color: var(--color-text);
-  background: #eff4ef;
+  background: var(--color-brand-soft);
   font-size: 26rpx;
   line-height: 1.35;
 }
-.section-tab {
-  flex-shrink: 0;
-}
 .current {
   color: #fff;
-  background: #386e61;
+  background: var(--color-primary);
 }
 .primary {
   padding-right: 28rpx;
   padding-left: 28rpx;
   color: #fff;
-  background: #386e61;
+  background: var(--color-primary);
 }
 .quiet {
-  color: #8a4b44;
-  background: #f7edeb;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 .panel,
-.empty,
 .notice {
   margin-bottom: 20rpx;
   padding: 28rpx;
-  border-radius: 28rpx;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 .notice {
-  color: #8a4b44;
-  background: #f7edeb;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 .heading {
   margin-bottom: 12rpx;
@@ -118,36 +102,12 @@
   background: #f4f6f1;
   font-size: 28rpx;
 }
-.field.date {
-  margin: 0;
-  white-space: nowrap;
-  min-height: auto;
-}
-.field.grow {
+.grow {
   flex: 1;
   min-width: 0;
 }
 .text-entry {
   height: 148rpx;
-}
-.weather-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10rpx;
-  margin: 18rpx 0 8rpx;
-}
-.weather-choice {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 108rpx;
-  min-width: 0;
-}
-.weather-image {
-  width: 42rpx;
-  height: 42rpx;
-  margin-bottom: 4rpx;
 }
 .item,
 .list-button,
@@ -162,6 +122,8 @@
 .list-button {
   width: 100%;
   margin: 0;
+  padding-right: 0;
+  padding-left: 0;
   color: var(--color-text);
   background: transparent;
   font-size: 28rpx;
@@ -188,5 +150,51 @@
   font-size: 26rpx;
 }
 .follow {
+  margin-top: 12rpx;
+}
+
+.today-panel {
+  padding: 31rpx;
+}
+
+.record-header,
+.profile-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.profile-switch {
+  min-height: 92rpx;
+  padding: 0 28rpx;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.profile-friends {
+  padding: 14rpx 28rpx;
+  margin-bottom: 20rpx;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.summary-weather {
+  width: 52rpx;
+  height: 52rpx;
+  flex-shrink: 0;
+}
+
+.journal-summary {
+  border-bottom: 0;
+}
+
+.tag-list {
+  margin-bottom: 20rpx;
+}
+
+.card-id {
+  display: block;
   margin-top: 12rpx;
 }

@@ -79,6 +79,10 @@ const pageDefinition = {
     ) {
       return;
     }
+    if (this.data.expansionAvailable) {
+      this.setData({ expansionContext: { date: options.date || '' } });
+      return;
+    }
     this._disposed = false;
     this._hidden = false;
     this._pullRefresh = null;

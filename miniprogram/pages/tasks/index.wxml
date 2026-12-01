@@ -26,6 +26,7 @@
       >{{toggleLabel}}</button>
     </view>
   </view>
+  <mood-workspace wx:if="{{expansionAvailable && !tasksReadOnly && view === 'suggestions'}}" scope="tasks" />
 
   <view wx:if="{{notice}}" class="notice notice-{{noticeType}}" role="status">{{notice}}</view>
   <button wx:if="{{isCloud}}" disabled="{{loading || busy}}" bindtap="onRetry" class="button-motion {{buttonMotionStates['b2']}} {{((loading || busy)) ? 'button-motion-disabled' : ''}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"

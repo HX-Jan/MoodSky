@@ -388,10 +388,3 @@ button.primary-button.is-disabled {
   background-color: #d9e1da;
   color: #56656d;
 }
-.page-preview-link {
-  margin: 24rpx 46rpx 0;
-  padding: 18rpx 24rpx;
-  border-radius: var(--radius-card);
-  color: var(--color-primary);
-  background: var(--color-brand-soft);
-}

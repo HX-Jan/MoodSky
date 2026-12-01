@@ -1,3 +1,4 @@
+const { URL } = require('node:url');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createExpansionWorkspace } = require('../miniprogram/shared/expansion-workspace');
@@ -206,76 +207,105 @@ test('the preview stays closed for production and keeps synthetic actors isolate
   assert.deepEqual(preview.call(b.id, 'journal.listDay', { date }), []);
 });
 
-test('the native expansion page can accept an invitation, check in and create a weather-card draft', (t) => {
+test('the existing tabs share one actor through friend invitations, check-ins, journals and weather cards', (t) => {
   const configPath = require.resolve('../miniprogram/config/environment.local');
-  const pagePath = require.resolve('../miniprogram/subpackages/expansion/index.js');
+  const componentPath = require.resolve('../miniprogram/components/mood-workspace/index.js');
   const previousConfig = require.cache[configPath];
-  const previousPage = globalThis.Page;
+  const previousComponent = globalThis.Component;
+  const previousWx = globalThis.wx;
+  const links = [];
   t.after(() => {
     if (previousConfig) {
       require.cache[configPath] = previousConfig;
     } else {
       delete require.cache[configPath];
     }
-    globalThis.Page = previousPage;
-    delete require.cache[pagePath];
+    globalThis.Component = previousComponent;
+    globalThis.wx = previousWx;
+    delete require.cache[componentPath];
   });
   require.cache[configPath] = {
     loaded: true,
     exports: { expansionPreview: true, cloudEnabled: false },
   };
   let definition;
-  globalThis.Page = (page) => {
-    definition = page;
+  globalThis.Component = (component) => {
+    definition = component;
   };
-  require(pagePath);
-  const page = {
-    ...definition,
-    data: JSON.parse(JSON.stringify(definition.data)),
-    setData(patch) {
-      for (const [key, value] of Object.entries(patch)) {
-        const parts = key.split('.');
-        const field = parts.pop();
-        const bucket = parts.reduce((node, part) => node[part], this.data);
-        bucket[field] = value;
-      }
-    },
-  };
+  globalThis.wx = { navigateTo: ({ url }) => links.push(new URL(url, 'https://moodsky.test')) };
+  require(componentPath);
+  function mount(scope, context = null) {
+    const component = {
+      ...definition.methods,
+      data: { ...JSON.parse(JSON.stringify(definition.data)), scope, context },
+      setData(patch) {
+        for (const [key, value] of Object.entries(patch)) {
+          const parts = key.split('.');
+          const field = parts.pop();
+          const bucket = parts.reduce((node, part) => node[part], this.data);
+          bucket[field] = value;
+        }
+      },
+    };
+    definition.lifetimes.attached.call(component);
+    return component;
+  }
   const tap = (dataset) => ({ currentTarget: { dataset } });
-  page.onLoad({ section: 'friends' });
-  assert.equal(page.data.section, 'friends');
-  page.selectActor(tap({ id: 'demo-a' }));
-  page.sendFriendRequest(tap({ id: 'demo-b' }));
-  page.selectActor(tap({ id: 'demo-b' }));
-  page.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
-  page.selectActor(tap({ id: 'demo-a' }));
-  page.startActivity(tap({}));
-  const task = page.data.activities.find(({ status }) => status === 'pending');
-  assert.ok(task, page.data.message);
-  page.selectActor(tap({ id: 'demo-b' }));
-  page.decideTask(tap({ id: task.id, accept: true }));
-  const accepted = page.data.activities.find(({ id }) => id === task.id);
+  const show = (component) => definition.pageLifetimes.show.call(component);
+  const select = (profile, index) => profile.selectActor({ detail: { value: String(index) } });
+  const profile = mount('profile');
+  const tasks = mount('tasks');
+  const today = mount('today');
+  assert.equal(today.data.actor, 'demo-a');
+  profile.sendFriendRequest(tap({ id: 'demo-b' }));
+  select(profile, 1);
+  profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
+  select(profile, 0);
+  show(tasks);
+  tasks.startActivity(tap({}));
+  const task = tasks.data.activities.find(({ status }) => status === 'pending');
+  assert.ok(task, tasks.data.message);
+  select(profile, 1);
+  show(tasks);
+  tasks.decideTask(tap({ id: task.id, accept: true }));
+  const accepted = tasks.data.activities.find(({ id }) => id === task.id);
   const node = accepted.nodes[0].id;
-  page.checkIn(tap({ activity: task.id, node }));
-  const checked = page.data.activities.find(({ id }) => id === task.id).nodes[0];
+  tasks.checkIn(tap({ activity: task.id, node }));
+  const checked = tasks.data.activities.find(({ id }) => id === task.id).nodes[0];
   assert.equal(checked.done, true);
-  page.noteVisit(tap({ activity: task.id, node, date: checked.checkedInDate }));
-  page.selectWeather(tap({ id: 'SUNNY' }));
-  page.saveEntry();
-  assert.equal(page.data.entry.weather, '');
-  const linked = page.data.entries.find(({ visit }) => !!visit);
-  assert.ok(linked, page.data.message);
-  page.makeCard(tap({ id: linked.id }));
-  page.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
-  page.makeCard(tap({ id: linked.id }));
-  assert.equal(page.data.card.note, '');
-  page.previewCard();
-  assert.equal(page.data.cardPreview.audienceLabel, '仅自己');
-  page.saveCard();
-  assert.ok(page.data.cards.some((item) => item.mine && item.audience === 'SELF'));
-  page.setEntryText({ detail: { value: '合成未保存日记' } });
-  page.selectActor(tap({ id: 'demo-c' }));
-  assert.equal(page.data.entry.text, '');
-  assert.deepEqual(page.data.entries, []);
-  assert.deepEqual(page.data.cards, []);
+  tasks.noteVisit(tap({ activity: task.id, node, date: checked.checkedInDate }));
+  const recordUrl = links.pop();
+  assert.equal(recordUrl.pathname, '/pages/record/index');
+  const record = mount('record', Object.fromEntries(recordUrl.searchParams));
+  record.selectWeather(tap({ id: 'SUNNY' }));
+  record.saveEntry();
+  assert.equal(record.data.entry.weather, '');
+  const linked = record.data.entries.find(({ visit }) => !!visit);
+  assert.ok(linked, record.data.message);
+  record.makeCard(tap({ id: linked.id }));
+  record.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
+  record.makeCard(tap({ id: linked.id }));
+  assert.equal(record.data.card.note, '');
+  record.previewCard();
+  assert.equal(record.data.cardPreview.audienceLabel, '仅自己');
+  record.saveCard();
+  const cards = mount('cards');
+  assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
+  cards.editCard(tap({ id: cards.data.cards[0].id }));
+  const editUrl = links.pop();
+  const cardEditor = mount('record', Object.fromEntries(editUrl.searchParams));
+  assert.equal(cardEditor.data.cardId, cards.data.cards[0].id);
+  show(today);
+  assert.equal(today.data.entries.length, 1);
+  today.selectWeather(tap({ id: 'RAINY' }));
+  today.saveEntry();
+  assert.equal(today.data.entries.length, 2);
+  record.setEntryText({ detail: { value: '合成未保存日记' } });
+  select(profile, 2);
+  show(record);
+  show(today);
+  show(cards);
+  assert.equal(record.data.entry.text, '');
+  assert.deepEqual(today.data.entries, []);
+  assert.deepEqual(cards.data.cards, []);
 });

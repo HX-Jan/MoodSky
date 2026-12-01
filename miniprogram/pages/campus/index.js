@@ -18,6 +18,7 @@ const {
 const { PLACES, isTaskId } = require('../../shared/campus-checkins');
 const { DEFAULT_TASKS } = require('../../shared/task-catalogue');
 const environment = require('../../config/environment.local');
+const { expansionPreviewReady } = require('../../modules/system/capabilities');
 const { isExperience } = require('../../config/experience');
 const preview = require('../../modules/campus/simulated-weather');
 const campusService = require('../../modules/campus/service');
@@ -143,6 +144,7 @@ function appendUniquePlaces(existing, incoming) {
 const pageDefinition = {
   ...createAppShare({ route: 'pages/campus/index' }),
   data: {
+    expansionAvailable: expansionPreviewReady(environment),
     checkinStorageBlocked: false,
     checkinHistoryOpen: false,
     checkinHistory: [],

@@ -153,7 +153,8 @@
 <scroll-view scroll-y class="screen" wx:if="{{!isPilot && !isExperience && !isProduction}}"><view class="content">
 <view class="design-title">照顾自己的小宇宙</view>
 <view class="design-subtitle">不比较，也不需要连续打卡。</view>
-<view class="profile-card"><view class="profile-avatar"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" /></view><view><view class="profile-name">校园记录者</view><view class="profile-meta">本地演示账号 · 未连接真实身份</view></view></view>
+<mood-workspace wx:if="{{expansionAvailable}}" scope="profile" />
+<view wx:else class="profile-card"><view class="profile-avatar"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" /></view><view><view class="profile-name">校园记录者</view><view class="profile-meta">本地演示账号 · 未连接真实身份</view></view></view>
 <view class="menu"><button id="menu-preferences" class="menu-row button-motion {{buttonMotionStates['b16']}}" bindtap="onSection" data-section="preferences" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
   data-motion-key="{{'b16'}}"
   data-motion-disabled="{{false}}"

@@ -46,9 +46,27 @@ function createPreview() {
     workspace.addProfile(id, name);
   }
   let requestSequence = 0;
+  let actor = PROFILES[0].id;
+  let recordDraft;
   return {
     profiles: PROFILES,
     today: workspace.today,
+    currentActor: () => actor,
+    selectActor(id) {
+      if (PROFILES.some((profile) => profile.id === id)) {
+        actor = id;
+        recordDraft = undefined;
+      }
+      return actor;
+    },
+    stageRecordDraft(date, entry) {
+      recordDraft = { actor, date, entry };
+    },
+    takeRecordDraft(date) {
+      const draft = recordDraft;
+      recordDraft = undefined;
+      return draft?.actor === actor && draft.date === date ? draft.entry : undefined;
+    },
     call(actor, action, payload) {
       return workspace.dispatch(actor, {
         action,
