@@ -2,6 +2,8 @@
 
 [功能扩展框架与本地预览](design/expansion-foundation.md) · [功能扩展开发计划书](product-expansion-plan.md)
 
+12月1日：[扩展受邀试用与真实云走查](reviews/2026-12-01-expansion-pilot/README.md)：独立账号、多条日记、好友与共同打卡、四档卡片权限；1764项本地回归、27项真实云检查与最终原生界面，平台发布和手机验收分列。
+
 11月29日：[0.5.6任务分别打卡](releases/0.5.6-task-campus.md)修复散心与阅读同地点互相阻断，包含兼容、导出/清理及原生界面证据；云索引和真机待验分别列出。
 
 11月29日：[Alpha问题续修核对](reviews/2026-11-29-alpha-remediation.md)及[v0.5.5说明](releases/v0.5.5.md)。修复后台地点停用未传播到打卡，保留历史/原回执与重新启用路径，汇总旧Alpha问题当前处理和真实外部待验。

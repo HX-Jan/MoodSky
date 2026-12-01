@@ -1,5 +1,7 @@
 # MoodSky 扩展框架
 
+2026-12-01接续：[受邀试用云端同步和原生走查](../reviews/2026-12-01-expansion-pilot/README.md)已验证独立账号、真实云持久化、四档卡片权限与共同打卡。下文离线预览与云端候选分别保留，实际部署构建和测试层级以该记录为准。
+
 开发者工具导入扩展框架工作树，使用本地配置 `cloudEnabled: false`、`journalDemo: true` 和 `expansionPreview: true`。小程序从「今天」进入，所有操作使用本次进程内的合成数据。
 
 | 入口     | 本地可验证内容                                                                               |

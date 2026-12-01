@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "fc799ef642e8569c411e88b1289192cc20c1f6c8",
+  "sourceBaseline": "72726f9dae4ff609aee9cb51cd3e61155be2a286",
+  "localFullChecks": {
+    "passed": 1764,
+    "failed": 0
+  },
+  "offlineProductionGroupsPassed": 8,
+  "liveCloud": {
+    "status": "passed",
+    "steps": [
+      "client-direct-read-and-write-denied",
+      "four-invited-independent-accounts-registered",
+      "case-normalized-login-keeps-same-account",
+      "guest-cannot-read-private-profile",
+      "friend-code-lookup-minimal-profile",
+      "friend-request-and-accept-persist",
+      "same-request-replay-keeps-entry-id",
+      "same-day-two-entries-survive-new-session",
+      "friend-cannot-read-original-journals",
+      "self-card-hidden-from-friend",
+      "public-structured-card-readable-by-logged-in-nonfriend",
+      "public-card-still-requires-login",
+      "included-friend-reads-minimal-card",
+      "unselected-nonfriend-cannot-read-include-card",
+      "exclude-card-visible-to-other-current-friend",
+      "excluded-friend-denied",
+      "exclude-card-hidden-from-all-nonfriends",
+      "relationship-removal-revokes-old-card-link",
+      "revocation-blocks-old-public-link",
+      "unmoderated-text-cannot-be-published",
+      "real-campus-catalogue-has-available-action",
+      "pending-invitation-cannot-check-in",
+      "third-account-cannot-join-or-check-in",
+      "one-participant-does-not-complete-shared-task",
+      "both-participants-complete-exactly-one-node",
+      "check-in-links-to-new-private-journal",
+      "export-includes-all-entries-and-excludes-password"
+    ],
+    "cloudBuild": "d6d6ff1ac15cb561b4d2ec2d01470b43f0c6f456",
+    "data": "synthetic test accounts only",
+    "realDeviceTested": false,
+    "checks": 27
+  },
+  "finalLiveHealth": {
+    "apiVersion": "1",
+    "requestId": "final_health_20261201",
+    "ok": true,
+    "data": {
+      "app": "MoodSky",
+      "version": "0.5.6",
+      "stage": "production-candidate",
+      "releaseVersion": "0.5.6",
+      "buildCommit": "fc799ef642e8569c411e88b1289192cc20c1f6c8",
+      "configured": true,
+      "phoneLoginEnabled": true,
+      "campusCheckinWritesPaused": false
+    }
+  },
+  "finalFunctions": {
+    "sourceCommit": "fc799ef642e8569c411e88b1289192cc20c1f6c8",
+    "functions": [
+      {
+        "function": "moodsky-release",
+        "codeMatchesCandidate": true,
+        "stableKeysPreserved": true,
+        "triggersPreserved": true,
+        "dependenciesUnchanged": true
+      },
+      {
+        "function": "moodsky-release-maintenance",
+        "codeMatchesCandidate": true,
+        "stableKeysPreserved": true,
+        "triggersPreserved": true,
+        "dependenciesUnchanged": true
+      }
+    ],
+    "manifestSha256": "4d6f054cc64fdcca63988391b428a0b2ea4478965b21a1d475a74221ba6788e3"
+  },
+  "nativePageChecks": [
+    "actual login button click with filled independent-username and independent-password fields",
+    "actual weather selection and save button click; entry count 3 -> 4; selection cleared",
+    "Today pull refresh reads cloud and preserves unsaved selected weather",
+    "weather-card pull refresh reads 5 current authorized cards",
+    "calendar shows current-day representative weather and four records",
+    "shared task shows two participants 1/1 and completed"
+  ],
+  "clientUploaded": false,
+  "reviewSubmitted": false,
+  "publicRelease": false,
+  "realDeviceTested": false,
+  "oldWechatAccountMigrationImplemented": false,
+  "externalFreeTextPublicationEnabled": false,
+  "screenshots": {
+    "02-final-today.jpg": "56595acaab86fd64ce4ec4f07633d06152f9e2e95c0b1600a7c2988a56eef00d",
+    "03-weather-card-editor.jpg": "d87f3b467f1becad305d865d422963bd84fd0e060fe4fd507b0203245268cc8a",
+    "04-calendar.jpg": "76d6c9dda665751d4c80e1aaef25a51645d9a9e5ae1281bdf7cceb0da3d1e300",
+    "05-shared-task.jpg": "72e779597a438d6c403cc1da3d123cf9b9aea78d5c696624a74534f859550c54",
+    "06-friends.jpg": "f6fd557e0c62483ad36d928580f15e422123d3ad9aa260bd842d72ce90c5bb7b",
+    "07-campus.jpg": "ac5600f9a17a70998cdb16a02c77fb9c9dceb76c23df4058982e66c3ccea9d76"
+  }
+}
