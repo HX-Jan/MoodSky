@@ -2,7 +2,7 @@
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
 <view wx:if="{{expansionCloud}}" class="page">
-  <view class="title">校园地点</view>
+  <view class="title">校园路线</view>
   <mood-workspace scope="campus" />
 </view>
 <block wx:else>

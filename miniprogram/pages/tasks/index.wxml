@@ -1,9 +1,14 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
-<view wx:if="{{expansionCloud}}" class="page task-page">
-  <view class="title">小任务</view>
-  <mood-workspace scope="tasks" />
+<view wx:if="{{expansionCloud || expansionAvailable}}" class="page task-page">
+  <view class="title">校园</view>
+  <view class="campus-tabs" aria-label="校园">
+    <button class="campus-tab {{campusView === 'campus' ? 'campus-tab-active' : ''}}" data-view="campus" bindtap="selectCampusView" aria-pressed="{{campusView === 'campus'}}">校园路线</button>
+    <button class="campus-tab {{campusView === 'tasks' ? 'campus-tab-active' : ''}}" data-view="tasks" bindtap="selectCampusView" aria-pressed="{{campusView === 'tasks'}}">好友约伴</button>
+  </view>
+  <mood-workspace id="campus-workspace" wx:if="{{campusView === 'campus'}}" scope="campus" />
+  <mood-workspace id="partner-workspace" wx:else scope="tasks" />
 </view>
 <view wx:else class="page task-page">
   <view class="card" wx:if="{{tasksClosed}}"><empty-state title="小任务暂未开放" description="开放后可在这里选择任务。" /></view>
@@ -30,8 +35,6 @@
       >{{toggleLabel}}</button>
     </view>
   </view>
-  <mood-workspace wx:if="{{expansionAvailable && !tasksReadOnly && view === 'suggestions'}}" scope="tasks" />
-
   <view wx:if="{{notice}}" class="notice notice-{{noticeType}}" role="status">{{notice}}</view>
   <button wx:if="{{isCloud}}" disabled="{{loading || busy}}" bindtap="onRetry" class="button-motion {{buttonMotionStates['b2']}} {{((loading || busy)) ? 'button-motion-disabled' : ''}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
     data-motion-key="{{'b2'}}"

@@ -180,6 +180,40 @@ button[disabled] {
   border-radius: var(--radius-card);
 }
 
+.profile-name {
+  padding: 6rpx 4rpx 25rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.danger-label {
+  color: var(--color-danger);
+}
+
+.secondary-link {
+  min-height: 44px;
+  margin: 4rpx 0 0;
+  padding: 0 12rpx;
+  color: var(--color-primary);
+  background: transparent;
+  font-size: 29rpx;
+}
+
+.campus-sign-in {
+  margin: 0 0 6rpx;
+  padding: 0;
+  text-align: left;
+}
+
+.history-link {
+  color: var(--color-primary);
+}
+
+.invite-button,
+.sign-in-panel .primary-button {
+  margin-top: 0;
+}
+
 .summary-weather {
   width: 52rpx;
   height: 52rpx;

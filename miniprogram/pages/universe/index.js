@@ -210,6 +210,7 @@ const pageDefinition = {
       today: businessDate(),
     });
     if (this._preview) {
+      wx.setNavigationBarTitle?.({ title: '回顾' });
       this._reloadAll(monthOf(businessDate()));
       return;
     }
