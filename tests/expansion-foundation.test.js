@@ -258,21 +258,35 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   const today = await mount('today');
   assert.equal(today.data.actor, 'demo-a');
   await profile.sendFriendRequest(tap({ id: 'demo-b' }));
+  assert.deepEqual(
+    profile.data.sentFriendRequests.map(({ id }) => id),
+    ['demo-b'],
+  );
   await select(profile, 1);
-  assert.equal(profile.data.pendingFriends, 1);
+  assert.deepEqual(
+    profile.data.incomingFriendRequests.map(({ id }) => id),
+    ['demo-a'],
+  );
+  assert.equal(profile.data.sentFriendRequests.length, 0);
   await profile.decideFriendRequest(tap({ id: 'demo-a', accept: true }));
-  assert.equal(profile.data.pendingFriends, 0);
+  assert.equal(profile.data.incomingFriendRequests.length, 0);
+  assert.deepEqual(
+    profile.data.friends.map(({ id }) => id),
+    ['demo-a'],
+  );
   await select(profile, 0);
   await show(tasks);
   await tasks.startActivity(tap({}));
   const task = tasks.data.activities.find(({ status }) => status === 'pending');
   assert.ok(task, tasks.data.message);
+  assert.equal(task.statusLabel, '等对方回复');
   assert.deepEqual(
     tasks.data.activeActivities.map(({ id }) => id),
     [task.id],
   );
   await select(profile, 1);
   await show(tasks);
+  assert.equal(tasks.data.activeActivities[0].statusLabel, '待你回复');
   await tasks.decideTask(tap({ id: task.id, accept: true }));
   const accepted = tasks.data.activities.find(({ id }) => id === task.id);
   const node = accepted.nodes[0].id;

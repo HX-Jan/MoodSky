@@ -15,7 +15,6 @@ const { AUDIENCES } = require('../../shared/expansion-contract');
 const { weatherLabel } = require('../../shared/weather');
 
 const STATUS = {
-  pending: '等待接受',
   active: '进行中',
   completed: '已完成',
   declined: '已拒绝',
@@ -59,14 +58,20 @@ function presentEntry(entry) {
 
 function presentActivity(activity, self) {
   const mine = activity.progress.find((item) => item.self);
+  const needsReply = activity.status === 'pending' && activity.from !== self;
   return {
     ...activity,
-    statusLabel: STATUS[activity.status],
+    statusLabel:
+      activity.status === 'pending'
+        ? needsReply
+          ? '待你回复'
+          : '等对方回复'
+        : STATUS[activity.status],
     deadlineLabel: new Date(activity.deadline + BUSINESS_TIME_OFFSET_MS)
       .toISOString()
       .slice(0, 16)
       .replace('T', ' '),
-    needsReply: activity.status === 'pending' && activity.from !== self,
+    needsReply,
     canEnd:
       activity.status === 'active' || (activity.status === 'pending' && activity.from === self),
     nodes: activity.nodes.map((node) => ({ ...node, done: mine.completedNodes.includes(node.id) })),
@@ -108,7 +113,9 @@ Component({
     templates: [],
     profiles: [],
     friends: [],
-    contacts: [],
+    incomingFriendRequests: [],
+    sentFriendRequests: [],
+    blockedFriends: [],
     entries: [],
     cards: [],
     activities: [],
@@ -120,7 +127,6 @@ Component({
     writing: false,
     visit: null,
     profileSection: '',
-    pendingFriends: 0,
     ownCards: [],
     friendCards: [],
     cardListView: 'mine',
@@ -295,6 +301,9 @@ Component({
           scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
         )
         .map((item) => presentActivity(item, actor));
+      if (scope === 'tasks') {
+        visibleActivities.sort((left, right) => Number(right.needsReply) - Number(left.needsReply));
+      }
       const activeActivities = visibleActivities.filter(
         ({ status }) => status === 'active' || status === 'pending',
       );
@@ -303,10 +312,14 @@ Component({
           const available = item.nodes.every((node) => node.available !== false);
           return { ...item, available, label: available ? item.title : item.title + '（暂停）' };
         }),
-        contacts,
         friends,
-        pendingFriends: contacts.filter(({ status, incoming }) => status === 'pending' && incoming)
-          .length,
+        incomingFriendRequests: contacts.filter(
+          ({ status, incoming }) => status === 'pending' && incoming,
+        ),
+        sentFriendRequests: contacts.filter(
+          ({ status, incoming }) => status === 'pending' && !incoming,
+        ),
+        blockedFriends: contacts.filter(({ status }) => status === 'blocked'),
         profile,
         entries: entries.map(presentEntry),
         cards: visibleCards,
@@ -354,9 +367,10 @@ Component({
         ownCards: [],
         friendCards: [],
         cardListView: 'mine',
-        contacts: [],
+        incomingFriendRequests: [],
+        sentFriendRequests: [],
+        blockedFriends: [],
         friends: [],
-        pendingFriends: 0,
         activities: [],
         activeActivities: [],
         activityHistoryOpen: false,
