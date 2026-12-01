@@ -1,0 +1,4 @@
+﻿captured_at=2026-12-01T12:06:40.4152975+08:00 command=node tools/alpha-h/ab-workbench.cjs --out E:\MoodSky\alpha-yuen-lin-c3-work\docs\alpha\yuen-lin\c3-20261125\artifacts\yl02\ab
+{"cases":16,"passed":16,"failed":0,"output":"E:\\MoodSky\\alpha-yuen-lin-c3-work\\docs\\alpha\\yuen-lin\\c3-20261125\\artifacts\\yl02\\ab"}
+
+exit_code=0

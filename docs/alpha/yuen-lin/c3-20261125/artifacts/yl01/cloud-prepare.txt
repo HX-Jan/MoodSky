@@ -1,0 +1,8 @@
+﻿captured_at=2026-12-01T12:05:40.9049107+08:00 command=npm.cmd run cloud:prepare
+
+> moodsky@0.5.3 cloud:prepare
+> node scripts/prepare-cloud.js
+
+Prepared cloud shared contracts from miniprogram/shared.
+
+exit_code=0

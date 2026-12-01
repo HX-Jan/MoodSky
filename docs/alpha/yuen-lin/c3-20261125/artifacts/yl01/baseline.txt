@@ -1,0 +1,19 @@
+﻿captured_at=2026-12-01T12:05:15.2077246+08:00
+pwd=E:\MoodSky\alpha-yuen-lin-c3-work
+HEAD=00c59a1af7ccd27e9c2ae4bc77f6b65fc66b117c
+HEAD:miniprogram=22be47ad17520215fc3d81d23536deaa3d98a8af
+origin_main=20f615665f56b69d3ff15607e2c2881c64107f00
+branch=docs/yuen-lin-alpha-c3
+version=0.5.3
+status=
+--- log -10 ---
+00c59a1 fix(account): 改用微信登录与首次自动注册 (#263)
+9033bf6 fix(account): 补齐手机号登录部署开关与旧会话适配 (#262)
+8991607 feat(account): 完善手机号快捷登录、首次注册与空账号重注册 (#261)
+3dd813d docs(alpha): 同步下午提交后的说明表格 (#259)
+ad82029 docs(alpha): 按实际提交时间复查48项并重绘燃尽图 (#258)
+dde127c fix(alpha-h): 修复证据工具并交付第三期候选与验收缺口 (#256)
+7feca53 docs(alpha): 整合成员补件并准备第二期英文日志 (#245)
+44d7e4a test(alpha-h): 提供本地A/B验收入口并接收C2导出验证 (#242)
+78812fe docs(integration): 接收YL与QH增量并保留新版账号行为 (#240)
+36ff7f5 docs(alpha-h): 收尾C1交付并提供英文日志与原图 (#235)

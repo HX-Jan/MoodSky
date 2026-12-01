@@ -1,0 +1,14 @@
+﻿pagePath,tabBar,tabText,description,reachableInClosedCandidate
+"pages/today/index","yes","今天","今天：七天气、记录入口、已保存卡片",yes
+"pages/record/index","no","","记录编辑：天气、标签、正文、保存/删除",yes
+"pages/campus/index","no","","校园：五地点推荐、选点、手动打卡",yes
+"pages/universe/index","yes","天气宇宙","天气宇宙：月历、月份切换、演示重读",yes
+"pages/me/index","yes","我的","我的：登录态、入口、版本与导出入口",yes
+"pages/review/archive/index","no","","档案索引：月份列表",yes
+"pages/review/month/index","no","","月份档案：指定月记录",yes
+"pages/review/detail/index","no","","记录详情：本人正文与返回",yes
+"pages/review/insights/index","no","","回顾：分布/时间线",yes
+"pages/tasks/index","yes","小任务","小任务：三模式、选择/完成/替换/跳过/历史",yes
+"pages/account/index","no","","账号与数据：偏好、导出、注销入口",yes
+"pages/login/index","no","","登录：微信登录与游客入口",yes
+"pages/profile/index","no","","资料：可选头像昵称",yes

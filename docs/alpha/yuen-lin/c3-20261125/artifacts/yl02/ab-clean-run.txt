@@ -1,0 +1,1 @@
+﻿captured_at=2026-12-01T12:07:07.5102525+08:00 command=node tools/alpha-h/ab-workbench.cjs --out <clean> cases=16 passed=16 failed=0 exit_code=0 note=ran from clean worktree with docs moved outside; sourceWorktreeDirty=false

@@ -1,0 +1,1 @@
+﻿captured_at=2026-12-01T12:07:07.5172531+08:00 command=npm.cmd run release:package -- E:\MoodSky\alpha-c3-candidate-00c59a1 closed outputRoot=E:\MoodSky\alpha-c3-candidate-00c59a1 clientFiles=185 version=0.5.3 taskMode=closed exit_code=0

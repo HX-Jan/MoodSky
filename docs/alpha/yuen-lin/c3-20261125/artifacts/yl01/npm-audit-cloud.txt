@@ -1,0 +1,4 @@
+﻿captured_at=2026-12-01T12:06:31.0090602+08:00 command=npm.cmd audit --audit-level=high --prefix cloudfunctions/moodsky
+found 0 vulnerabilities
+
+exit_code=0

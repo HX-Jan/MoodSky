@@ -1,0 +1,4 @@
+﻿captured_at=2026-12-01T12:06:40.5982999+08:00 command=node tools/alpha-xy/c2-access.cjs --out E:\MoodSky\alpha-yuen-lin-c3-work\docs\alpha\yuen-lin\c3-20261125\artifacts\yl02\xy
+cases=64 passed=64 failed=0
+
+exit_code=0

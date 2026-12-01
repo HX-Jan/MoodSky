@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 package-lock.json
 cloudfunctions/moodsky/package-lock.json
 cloudfunctions/moodsky/shared/
@@ -81,3 +81,6 @@ docs/alpha/qinghan-zhang/closeout-20261127/evidence/
 # Keep basic-adoption raw receipts and historical snapshots unchanged.
 docs/alpha/xiang-hong/basic-adoption-20261128/evidence/
 docs/alpha/xiang-hong/basic-adoption-20261128/legacy/
+
+# C3-YL copied tool outputs and candidate evidence are kept byte-for-byte.
+docs/alpha/yuen-lin/c3-20261125/artifacts/

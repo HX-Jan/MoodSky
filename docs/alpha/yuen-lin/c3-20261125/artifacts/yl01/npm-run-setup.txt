@@ -1,0 +1,9 @@
+﻿captured_at=2026-12-01T12:05:34.3153347+08:00 command=npm.cmd run setup
+
+> moodsky@0.5.3 setup
+> node scripts/setup.js
+
+Created local config. Cloud remains disabled until you configure your test environment.
+Prepared cloud shared contracts from miniprogram/shared.
+
+exit_code=0

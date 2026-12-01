@@ -1,0 +1,29 @@
+﻿captured_at=2026-12-01T12:05:18.9294765+08:00 command=npm.cmd ci
+
+added 81 packages, and audited 82 packages in 15s
+
+17 packages are looking for funding
+  run `npm fund` for details
+
+3 moderate severity vulnerabilities
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues, run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+cmd.exe : npm notice
+所在位置 行:7 字符: 8
++   $r = & cmd.exe /c "$cmd" 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice New major version of npm available! 11.13.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+exit_code=0

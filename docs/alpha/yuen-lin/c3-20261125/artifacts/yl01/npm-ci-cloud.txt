@@ -1,0 +1,10 @@
+﻿captured_at=2026-12-01T12:05:34.6381155+08:00 command=npm.cmd ci --prefix cloudfunctions/moodsky
+
+added 97 packages, and audited 98 packages in 6s
+
+16 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+exit_code=0

@@ -1,0 +1,1 @@
+﻿captured_at=2026-12-01T12:07:07.5152521+08:00 command=node tools/alpha-xy/c2-access.cjs --out <clean> cases=64 passed=64 failed=0 exit_code=0
