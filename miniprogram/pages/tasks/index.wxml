@@ -1,11 +1,10 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
-<view wx:if="{{expansionCloud || expansionAvailable}}" class="page task-page">
-  <view class="title">校园</view>
-  <view class="campus-tabs" aria-label="校园">
-    <button class="campus-tab {{campusView === 'campus' ? 'campus-tab-active' : ''}}" data-view="campus" bindtap="selectCampusView" aria-pressed="{{campusView === 'campus'}}">校园路线</button>
-    <button class="campus-tab {{campusView === 'tasks' ? 'campus-tab-active' : ''}}" data-view="tasks" bindtap="selectCampusView" aria-pressed="{{campusView === 'tasks'}}">好友约伴</button>
+<view wx:if="{{expansionCloud || expansionAvailable}}" class="page task-page expansion-page">
+  <view class="expansion-switch" aria-label="校园">
+    <button class="expansion-switch-button {{campusView === 'campus' ? 'active' : ''}}" data-view="campus" bindtap="selectCampusView" aria-pressed="{{campusView === 'campus'}}">校园路线</button>
+    <button class="expansion-switch-button {{campusView === 'tasks' ? 'active' : ''}}" data-view="tasks" bindtap="selectCampusView" aria-pressed="{{campusView === 'tasks'}}">好友约伴</button>
   </view>
   <mood-workspace id="campus-workspace" wx:if="{{campusView === 'campus'}}" scope="campus" />
   <mood-workspace id="partner-workspace" wx:else scope="tasks" />

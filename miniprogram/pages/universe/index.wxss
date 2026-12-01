@@ -260,3 +260,41 @@
   padding: 4rpx 12rpx;
   min-width: 44px;
 }
+
+.expansion-page .month-privacy {
+  margin: 0;
+  padding: 10rpx 24rpx 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-surface);
+  justify-content: space-between;
+  gap: 0 12rpx;
+}
+
+.expansion-page .month-privacy > .design-icon {
+  display: none;
+}
+
+.expansion-page .month-nav {
+  flex: 1 0 auto;
+  margin: 0;
+}
+
+.expansion-page .month-title {
+  padding: 0 6rpx;
+  color: var(--color-text);
+  font-size: 31rpx;
+  font-weight: 650;
+}
+
+.expansion-page .month-button {
+  padding: 0;
+}
+
+.expansion-page .month-privacy .privacy-label {
+  margin-left: auto;
+  font-size: 23rpx;
+}
+
+.expansion-page .calendar-card {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}

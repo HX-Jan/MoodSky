@@ -1,8 +1,7 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
-<view wx:if="{{expansionCloud || expansionAvailable}}" class="page">
-  <view class="title">我的</view>
+<view wx:if="{{expansionCloud || expansionAvailable}}" class="page expansion-page">
   <mood-workspace id="profile-workspace" scope="profile" />
 </view>
 <block wx:else>
