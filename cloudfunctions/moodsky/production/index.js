@@ -225,14 +225,15 @@ exports.main = async (event, platformContext) => {
     cloud = require('wx-server-sdk');
     cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   }
+  const config = readServerConfig(process.env);
   return createProductionEntry({
     readIdentity: () => readInvocationIdentity(platformContext),
-    readConfig: () => readServerConfig(process.env),
+    readConfig: () => config,
     exchangePhone: (code) => cloud.openapi.phonenumber.getPhoneNumber({ code }),
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
-    expansionEnabled: process.env.MOODSKY_EXPANSION_PILOT === 'true',
-    expansionSharingEnabled: process.env.MOODSKY_EXPANSION_STRUCTURED_SHARING === 'true',
-    expansionRegistrationCode: process.env.MOODSKY_EXPANSION_REGISTRATION_CODE,
+    expansionEnabled: config?.expansionEnabled === true,
+    expansionSharingEnabled: config?.expansionSharingEnabled === true,
+    expansionRegistrationCode: config?.expansionRegistrationCode,
     openDatabase: () =>
       createProductionDatabase(require('@cloudbase/node-sdk').init({ env: ENV_ID }).database()),
   })(event);
