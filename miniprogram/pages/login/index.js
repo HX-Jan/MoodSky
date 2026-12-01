@@ -86,7 +86,8 @@ const pageDefinition = {
       return;
     }
     const mode = this.data.passwordMode;
-    const { username, password, confirmPassword, recoveryCode } = event.detail.value;
+    const { username, password, confirmPassword, recoveryCode, invitationCode } =
+      event.detail.value;
     if (!this.data.agreed) {
       this.setData({ passwordNotice: '请先阅读并同意隐私保护指引。' });
       return;
@@ -102,6 +103,7 @@ const pageDefinition = {
         username: username.trim(),
         password,
         ...(mode === 'recover' ? { recoveryCode: recoveryCode.trim() } : {}),
+        ...(mode === 'register' ? { invitationCode: invitationCode.trim() } : {}),
       });
       if (this._hidden || this._disposed || this._passwordAttempt !== attempt) {
         return;

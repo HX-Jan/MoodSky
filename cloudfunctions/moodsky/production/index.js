@@ -29,6 +29,7 @@ function createProductionEntry({
   exchangePhone,
   expansionEnabled = false,
   expansionSharingEnabled = false,
+  expansionRegistrationCode,
 }) {
   return async (event) => {
     let requestId = null;
@@ -59,6 +60,14 @@ function createProductionEntry({
           !['wx_client', 'wx_devtools'].includes(caller.SOURCE)
         ) {
           return failure(requestId, 'FORBIDDEN', '请从 MoodSky 小程序打开。');
+        }
+        if (
+          request.expansionAction === 'auth.register' &&
+          (typeof expansionRegistrationCode !== 'string' ||
+            !/^[a-zA-Z0-9_-]{16,80}$/.test(expansionRegistrationCode) ||
+            !same(request.payload?.invitationCode, expansionRegistrationCode))
+        ) {
+          return failure(requestId, 'FORBIDDEN', '请填写有效的试用邀请码。');
         }
         return createExpansionEntry({
           db: openDatabase(),
@@ -223,6 +232,7 @@ exports.main = async (event, platformContext) => {
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
     expansionEnabled: process.env.MOODSKY_EXPANSION_PILOT === 'true',
     expansionSharingEnabled: process.env.MOODSKY_EXPANSION_STRUCTURED_SHARING === 'true',
+    expansionRegistrationCode: process.env.MOODSKY_EXPANSION_REGISTRATION_CODE,
     openDatabase: () =>
       createProductionDatabase(require('@cloudbase/node-sdk').init({ env: ENV_ID }).database()),
   })(event);
