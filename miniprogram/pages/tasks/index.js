@@ -25,6 +25,10 @@ const {
 } = require('../../modules/system/capabilities');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
+const {
+  pullWorkspaceRefresh,
+  finishWorkspaceRefresh,
+} = require('../../modules/expansion/workspace-refresh');
 
 const ERROR_COPY = {
   UNAUTHENTICATED: '游客可以浏览建议；选择、完成、替换、跳过和历史需要登录。',
@@ -148,9 +152,15 @@ const pageDefinition = {
 
   selectCampusView(event) {
     const view = event.currentTarget.dataset.view;
-    if (view === 'campus' || view === 'tasks') {
+    if ((view === 'campus' || view === 'tasks') && view !== this.data.campusView) {
+      finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
       this.setData({ campusView: view });
     }
+  },
+
+  onPullDownRefresh() {
+    const selector = this.data.campusView === 'tasks' ? '#partner-workspace' : '#campus-workspace';
+    return pullWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx, selector);
   },
 
   onShow() {
@@ -192,6 +202,7 @@ const pageDefinition = {
     return this._cloud?.getWorkStatus?.();
   },
   onHide() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     this._hidden = true;
     pausePageNavigation(this);
     this._connectSequence++;
@@ -202,6 +213,7 @@ const pageDefinition = {
   },
 
   onUnload() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     this._disposed = true;
     this._leaveGuardNeedsSync = true;
     syncLeaveGuard(this, wx, '');

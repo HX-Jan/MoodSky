@@ -2,6 +2,10 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { setImmediate: nextTurn } = require('node:timers/promises');
 const { businessDate } = require('../miniprogram/shared/date');
+const {
+  finishWorkspaceRefresh,
+  pullWorkspaceRefresh,
+} = require('../miniprogram/modules/expansion/workspace-refresh');
 
 const configPath = require.resolve('../miniprogram/config/environment.local');
 const workspacePath = require.resolve('../miniprogram/modules/expansion/workspace-client');
@@ -284,14 +288,15 @@ test('retrying an unconfirmed save keeps a newer draft and reuses the original r
   assert.equal(record.data.retryPending, false);
 });
 
-test('a recovered last check-in reveals the completed activity', async (t) => {
-  const { login, record, authenticate } = fixture(t);
+test('a recovered last check-in reveals the completed activity and reopens the route', async (t) => {
+  const { login, record, authenticate, events } = fixture(t);
   login.onLoad({ resume: 'campus' });
   await authenticate('first');
   const call = globalThis.wx.cloud.callFunction;
   const writtenRequests = [];
   const activityId = 'synthetic-activity';
   const nodeId = 'synthetic-location';
+  const templateId = 'synthetic-route';
   globalThis.wx.cloud.callFunction = async (options) => {
     const request = options.data;
     const { apiVersion, requestId, expansionAction } = request;
@@ -303,11 +308,16 @@ test('a recovered last check-in reveals the completed activity', async (t) => {
       return { result: { apiVersion, requestId, ok: true, data: { id: activityId } } };
     }
     const response = await call(options);
-    if (expansionAction === 'activity.list') {
+    if (expansionAction === 'campus.browse') {
+      response.result.data = [
+        { id: templateId, title: '课间散步', nodes: [{ id: nodeId, name: '演示地点' }] },
+      ];
+    } else if (expansionAction === 'activity.list') {
       const done = writtenRequests.length > 0;
       response.result.data = [
         {
           id: activityId,
+          templateId,
           title: '课间散步',
           status: done ? 'completed' : 'active',
           memberIds: [ACCOUNTS.first.accountId],
@@ -321,6 +331,9 @@ test('a recovered last check-in reveals the completed activity', async (t) => {
   };
   record.data.scope = 'campus';
   await record.lifetimes.attached.call(record);
+  assert.equal(record.data.templates[0].started, true);
+  await record.startActivity({ currentTarget: { dataset: { id: templateId } } });
+  assert.ok(!events.actions.includes('activity.start'));
   await record.checkIn({ currentTarget: { dataset: { activity: activityId, node: nodeId } } });
   assert.equal(record.data.retryPending, true);
   assert.equal(record.data.activityHistoryOpen, false);
@@ -331,6 +344,7 @@ test('a recovered last check-in reveals the completed activity', async (t) => {
   assert.equal(record.data.activityHistoryOpen, true);
   assert.equal(record.data.activities[0].status, 'completed');
   assert.equal(record.data.activeActivities.length, 0);
+  assert.equal(record.data.templates[0].started, false);
   assert.equal(record.data.retryPending, false);
 });
 
@@ -349,4 +363,89 @@ test('failed reads show a refresh message and do not offer mutation retry', asyn
   await record.lifetimes.attached.call(record);
   assert.equal(record.data.message, '暂时读不到数据，请重试。');
   assert.equal(record.data.retryPending, false);
+});
+
+test('pull-down reads coalesce and an old completion cannot stop the next indicator', async () => {
+  const reads = [];
+  let stopped = 0;
+  const platform = { stopPullDownRefresh: () => stopped++ };
+  const page = {
+    data: { expansionAvailable: true },
+    selectComponent: (selector) => ({
+      data: { busy: false },
+      retryReading: () =>
+        new Promise((resolve) => {
+          reads.push({ selector, resolve });
+        }),
+    }),
+  };
+
+  const old = pullWorkspaceRefresh(page, platform, '#campus-workspace');
+  assert.equal(pullWorkspaceRefresh(page, platform, '#campus-workspace'), old);
+  await nextTurn();
+  assert.equal(reads.length, 1);
+  finishWorkspaceRefresh(page, platform);
+  assert.equal(stopped, 1);
+
+  const current = pullWorkspaceRefresh(page, platform, '#partner-workspace');
+  await nextTurn();
+  assert.equal(reads[1].selector, '#partner-workspace');
+  reads[0].resolve(true);
+  assert.equal(await old, true);
+  assert.equal(stopped, 1);
+  reads[1].resolve(true);
+  assert.equal(await current, true);
+  assert.equal(stopped, 2);
+
+  page.data.expansionAvailable = false;
+  assert.equal(await pullWorkspaceRefresh(page, platform, '#campus-workspace'), false);
+  assert.equal(reads.length, 2);
+  assert.equal(stopped, 3);
+});
+
+test('refreshing an open invitation preserves the selected IDs and closes a removed selection', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'tasks' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const friends = [
+    { id: 'friend-a', name: '好友甲', status: 'accepted' },
+    { id: 'friend-b', name: '好友乙', status: 'accepted' },
+  ];
+  const templates = [
+    { id: 'route-a', title: '课间散步', nodes: [] },
+    { id: 'route-b', title: '安静阅读', nodes: [] },
+  ];
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const response = await call(options);
+    if (options.data.expansionAction === 'friend.list') {
+      response.result.data = friends.slice();
+    } else if (options.data.expansionAction === 'campus.browse') {
+      response.result.data = templates.slice();
+    }
+    return response;
+  };
+  record.data.scope = 'tasks';
+  await record.lifetimes.attached.call(record);
+  record.toggleInvite();
+  record.chooseTaskOption({
+    currentTarget: { dataset: { field: 'friendIndex' } },
+    detail: { value: '1' },
+  });
+  record.chooseTaskOption({
+    currentTarget: { dataset: { field: 'templateIndex' } },
+    detail: { value: '1' },
+  });
+
+  friends.reverse();
+  templates.reverse();
+  await record.retryReading();
+  assert.equal(record.data.inviteOpen, true);
+  assert.equal(record.data.friends[record.data.friendIndex].id, 'friend-b');
+  assert.equal(record.data.templates[record.data.templateIndex].id, 'route-b');
+
+  friends.shift();
+  await record.retryReading();
+  assert.equal(record.data.inviteOpen, false);
+  assert.equal(record.data.message, '好友或路线有变化，请重新选择。');
 });

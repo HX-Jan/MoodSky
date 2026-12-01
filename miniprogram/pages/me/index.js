@@ -10,6 +10,10 @@ const { isExperience, EXPERIENCE_VERSION } = require('../../config/experience');
 const { createLocalAccount, FORMATS } = require('../../modules/account/week-one');
 const { checkHealth } = require('../../modules/system/health');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
+const {
+  pullWorkspaceRefresh,
+  finishWorkspaceRefresh,
+} = require('../../modules/expansion/workspace-refresh');
 const { cloudSessionState } = require('../../services/session-state');
 const api = require('../../services/api');
 const { hasRememberedLogin, forgetLogin } = require('../../modules/account/login-memory');
@@ -268,6 +272,7 @@ const pageDefinition = {
     }
   },
   onHide() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     clearPrivacyNotice(this);
     this._hidden = true;
     this._logoutConfirmation = null;
@@ -340,6 +345,13 @@ const pageDefinition = {
     });
     this.refresh();
   },
+  onPullDownRefresh() {
+    return pullWorkspaceRefresh(
+      this,
+      typeof wx === 'undefined' ? undefined : wx,
+      '#profile-workspace',
+    );
+  },
   onShow() {
     resetPageNavigation(this);
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
@@ -360,6 +372,7 @@ const pageDefinition = {
     }
   },
   onUnload() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     clearPrivacyNotice(this);
     pausePageNavigation(this);
     this._disposed = true;

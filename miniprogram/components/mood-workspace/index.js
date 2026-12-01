@@ -292,6 +292,13 @@ Component({
         return false;
       }
       const friends = contacts.filter(({ status }) => status === 'accepted');
+      const selectedFriend = this.data.friends[this.data.friendIndex]?.id;
+      const selectedTemplate = this.data.templates[this.data.templateIndex]?.id;
+      const friendIndex = friends.findIndex(({ id }) => id === selectedFriend);
+      const templateIndex = templates.findIndex(({ id }) => id === selectedTemplate);
+      const selectionRemoved =
+        (selectedFriend && friendIndex < 0) || (selectedTemplate && templateIndex < 0);
+      const closeInvite = scope === 'tasks' && this.data.inviteOpen && selectionRemoved;
       const entryIds = new Set(entries.map(({ id }) => id));
       const visibleCards = cards
         .filter((item) => scope !== 'record' || (item.mine && entryIds.has(item.sourceId)))
@@ -307,10 +314,16 @@ Component({
       const activeActivities = visibleActivities.filter(
         ({ status }) => status === 'active' || status === 'pending',
       );
+      const startedRoutes = new Set(activeActivities.map(({ templateId }) => templateId));
       this.setData({
         templates: templates.map((item) => {
           const available = item.nodes.every((node) => node.available !== false);
-          return { ...item, available, label: available ? item.title : item.title + '（暂停）' };
+          return {
+            ...item,
+            available,
+            started: scope === 'campus' && startedRoutes.has(item.id),
+            label: available ? item.title : item.title + '（暂停）',
+          };
         }),
         friends,
         incomingFriendRequests: contacts.filter(
@@ -327,7 +340,9 @@ Component({
         friendCards: visibleCards.filter(({ mine }) => !mine),
         activities: visibleActivities,
         activeActivities,
-        friendIndex: Math.min(this.data.friendIndex, Math.max(0, friends.length - 1)),
+        friendIndex: Math.max(0, friendIndex),
+        templateIndex: Math.max(0, templateIndex),
+        ...(closeInvite ? { inviteOpen: false, message: '好友或路线有变化，请重新选择。' } : {}),
         otherProfiles: this.data.profiles.filter(
           ({ id }) => id !== actor && !contacts.some((other) => other.id === id),
         ),
@@ -881,11 +896,18 @@ Component({
     toggleActivityHistory() {
       this.setData({ activityHistoryOpen: !this.data.activityHistoryOpen });
     },
+    showCampusProgress() {
+      wx.pageScrollTo?.({ scrollTop: 0, duration: 160 });
+    },
     startActivity(event) {
       return this.perform(async () => {
         const { templates, templateIndex, friends, friendIndex, taskDaysIndex } = this.data;
         const today = this.preview.today();
         const soloId = event.currentTarget.dataset.id;
+        if (soloId && templates.some(({ id, started }) => id === soloId && started)) {
+          this.showCampusProgress();
+          return;
+        }
         if (!soloId && (!friends[friendIndex] || !templates[templateIndex])) {
           throw new Error('请先添加一位好友。');
         }
@@ -898,7 +920,7 @@ Component({
         await this.refresh();
         if (!this.hidden) {
           this.setData({ inviteOpen: false });
-          wx.pageScrollTo?.({ scrollTop: 0, duration: 160 });
+          this.showCampusProgress();
         }
       });
     },

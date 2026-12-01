@@ -333,7 +333,8 @@
           </view>
           <view class="route-action">
             <text class="muted">约{{item.duration}}分钟</text>
-            <button wx:if="{{actor}}" class="choice" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity" aria-label="{{'开始' + item.title}}">开始</button>
+            <button wx:if="{{actor && item.started}}" class="choice" bindtap="showCampusProgress" aria-label="{{'查看' + item.title + '的打卡进度'}}">看进度</button>
+            <button wx:elif="{{actor}}" class="choice" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity" aria-label="{{'开始' + item.title}}">开始</button>
           </view>
         </view>
       </view>
