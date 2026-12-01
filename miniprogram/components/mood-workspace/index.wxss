@@ -209,6 +209,17 @@ button[disabled] {
   color: var(--color-primary);
 }
 
+.card-views {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-bottom: 20rpx;
+}
+
+.card-views .secondary-link {
+  margin: 0 0 0 auto;
+  font-size: 26rpx;
+}
+
 .invite-button,
 .sign-in-panel .primary-button {
   margin-top: 0;

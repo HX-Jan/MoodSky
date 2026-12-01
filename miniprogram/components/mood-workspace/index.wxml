@@ -218,17 +218,11 @@
     </view>
   </block>
   <block wx:elif="{{scope === 'cards' && actor}}">
-    <view class="panel">
-      <view class="heading">我的天气卡</view>
-      <template is="cardList" data="{{cards: ownCards, emptyCopy: '打开一篇日记，制作天气卡。'}}" />
+    <view class="row card-views" aria-label="天气卡">
+      <button class="choice {{cardListView === 'mine' ? 'current' : ''}}" data-view="mine" bindtap="selectCardList" aria-pressed="{{cardListView === 'mine'}}">我的卡片</button>
+      <button class="choice {{cardListView === 'friends' ? 'current' : ''}}" data-view="friends" bindtap="selectCardList" aria-pressed="{{cardListView === 'friends'}}">好友卡片</button>
+      <button class="secondary-link" bindtap="toggleCardLookup" aria-expanded="{{cardLookupOpen}}">{{cardLookupOpen ? '收起查找' : '按编号找卡片'}}</button>
     </view>
-    <view class="panel">
-      <view class="heading">好友的天气卡</view>
-      <template is="cardList" data="{{cards: friendCards, emptyCopy: '还没有好友分享天气卡。'}}" />
-    </view>
-    <button class="list-button profile-friends" bindtap="toggleCardLookup" aria-expanded="{{cardLookupOpen}}">
-      <text>按编号找卡片</text><text class="muted">{{cardLookupOpen ? '⌃' : '›'}}</text>
-    </button>
     <view wx:if="{{cardLookupOpen}}" class="panel">
       <view class="row">
         <input class="field grow" aria-label="卡片编号" value="{{cardQuery}}" placeholder="卡片编号" bindinput="setCardQuery" />
@@ -238,6 +232,10 @@
         <view class="item-title">{{openCard.author}}</view>
         <template is="cardContent" data="{{card: openCard}}" />
       </view>
+    </view>
+    <view class="panel">
+      <template wx:if="{{cardListView === 'mine'}}" is="cardList" data="{{cards: ownCards, emptyCopy: '打开一篇日记，制作天气卡。'}}" />
+      <template wx:else is="cardList" data="{{cards: friendCards, emptyCopy: '还没有好友分享天气卡。'}}" />
     </view>
   </block>
   <block wx:if="{{actor && activities.length && (scope === 'campus' || scope === 'tasks')}}">

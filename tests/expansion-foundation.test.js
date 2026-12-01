@@ -324,6 +324,8 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
   assert.deepEqual(cards.data.ownCards, cards.data.cards);
   assert.deepEqual(cards.data.friendCards, []);
+  cards.selectCardList(tap({ view: 'friends' }));
+  assert.equal(cards.data.cardListView, 'friends');
   cards.editCard(tap({ id: cards.data.cards[0].id }));
   const editUrl = links.pop();
   const cardEditor = await mount('record', Object.fromEntries(editUrl.searchParams));
@@ -351,6 +353,7 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.deepEqual(today.data.entries, []);
   assert.deepEqual(cards.data.cards, []);
   assert.deepEqual(cards.data.ownCards, []);
+  assert.equal(cards.data.cardListView, 'mine');
 
   const code = 'synthetic-recovery-code';
   const submit = { detail: { value: { password: 'synthetic local password' } } };

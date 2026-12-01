@@ -105,6 +105,7 @@ Component({
     pendingFriends: 0,
     ownCards: [],
     friendCards: [],
+    cardListView: 'mine',
     cardLookupOpen: false,
     activeActivities: [],
     activityHistoryOpen: false,
@@ -327,6 +328,7 @@ Component({
         cards: [],
         ownCards: [],
         friendCards: [],
+        cardListView: 'mine',
         contacts: [],
         friends: [],
         pendingFriends: 0,
@@ -762,6 +764,12 @@ Component({
     },
     setCardQuery(event) {
       this.setData({ cardQuery: event.detail.value });
+    },
+    selectCardList(event) {
+      const view = event.currentTarget.dataset.view;
+      if (view === 'mine' || view === 'friends') {
+        this.setData({ cardListView: view });
+      }
     },
     toggleCardLookup() {
       this.setData({ cardLookupOpen: !this.data.cardLookupOpen, cardQuery: '', openCard: null });
