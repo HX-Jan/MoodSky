@@ -90,7 +90,12 @@ function fixture(t) {
       lifetimes: definition.lifetimes,
       pageLifetimes: definition.pageLifetimes,
       setData(patch) {
-        Object.assign(this.data, patch);
+        for (const [path, value] of Object.entries(patch)) {
+          const keys = path.split('.');
+          const key = keys.pop();
+          const target = keys.reduce((parent, name) => parent[name], this.data);
+          target[key] = value;
+        }
       },
     };
   }
@@ -239,4 +244,109 @@ test('journal summaries distinguish saved times and backfills without inventing 
     record.data.entries.map(({ createdTime }) => createdTime),
     ['17:42', '补记 ' + nextDay + ' 17:42', undefined],
   );
+});
+
+test('retrying an unconfirmed save keeps a newer draft and reuses the original request', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'today' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const saves = [];
+  let committed;
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const request = options.data;
+    const { apiVersion, requestId, expansionAction, payload } = request;
+    if (expansionAction === 'journal.createEntry') {
+      saves.push({ requestId, payload });
+      if (!committed) {
+        committed = { id: 'written-once', ...payload, createdAt: Date.now() };
+        throw new Error('simulated lost write response');
+      }
+      return { result: { apiVersion, requestId, ok: true, data: { id: committed.id } } };
+    }
+    const response = await call(options);
+    if (expansionAction === 'journal.listDay' && committed) {
+      response.result.data.push(committed);
+    }
+    return response;
+  };
+  Object.assign(record.data, { scope: 'today', context: { date: DATE } });
+  await record.lifetimes.attached.call(record);
+  record.selectWeather({ currentTarget: { dataset: { id: 'SUNNY' } } });
+  await record.saveEntry();
+  assert.equal(record.data.retryPending, true);
+
+  record.selectWeather({ currentTarget: { dataset: { id: 'RAINY' } } });
+  await record.retryOriginal();
+  assert.deepEqual(saves[0], saves[1]);
+  assert.equal(record.data.entries.find((entry) => entry.id === committed.id).weather, 'SUNNY');
+  assert.equal(record.data.entry.weather, 'RAINY');
+  assert.equal(record.data.retryPending, false);
+});
+
+test('a recovered last check-in reveals the completed activity', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'campus' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const writtenRequests = [];
+  const activityId = 'synthetic-activity';
+  const nodeId = 'synthetic-location';
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const request = options.data;
+    const { apiVersion, requestId, expansionAction } = request;
+    if (expansionAction === 'activity.checkIn') {
+      writtenRequests.push(requestId);
+      if (writtenRequests.length === 1) {
+        throw new Error('simulated lost check-in response');
+      }
+      return { result: { apiVersion, requestId, ok: true, data: { id: activityId } } };
+    }
+    const response = await call(options);
+    if (expansionAction === 'activity.list') {
+      const done = writtenRequests.length > 0;
+      response.result.data = [
+        {
+          id: activityId,
+          title: '课间散步',
+          status: done ? 'completed' : 'active',
+          memberIds: [ACCOUNTS.first.accountId],
+          deadline: Date.now() + 60000,
+          nodes: [{ id: nodeId, name: '演示地点' }],
+          progress: [{ self: true, name: '演示用户', completedNodes: done ? [nodeId] : [] }],
+        },
+      ];
+    }
+    return response;
+  };
+  record.data.scope = 'campus';
+  await record.lifetimes.attached.call(record);
+  await record.checkIn({ currentTarget: { dataset: { activity: activityId, node: nodeId } } });
+  assert.equal(record.data.retryPending, true);
+  assert.equal(record.data.activityHistoryOpen, false);
+
+  await record.retryOriginal();
+  assert.equal(writtenRequests.length, 2);
+  assert.equal(writtenRequests[0], writtenRequests[1]);
+  assert.equal(record.data.activityHistoryOpen, true);
+  assert.equal(record.data.activities[0].status, 'completed');
+  assert.equal(record.data.activeActivities.length, 0);
+  assert.equal(record.data.retryPending, false);
+});
+
+test('failed reads show a refresh message and do not offer mutation retry', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'today' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  globalThis.wx.cloud.callFunction = async (options) => {
+    if (options.data.expansionAction === 'journal.listDay') {
+      throw new Error('simulated failed read');
+    }
+    return call(options);
+  };
+  Object.assign(record.data, { scope: 'today', context: { date: DATE } });
+  await record.lifetimes.attached.call(record);
+  assert.equal(record.data.message, '暂时读不到数据，请重试。');
+  assert.equal(record.data.retryPending, false);
 });

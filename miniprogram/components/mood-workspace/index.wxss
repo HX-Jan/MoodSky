@@ -217,6 +217,15 @@ button[disabled] {
   word-break: break-all;
 }
 
+.pending-retry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  padding: 16rpx 24rpx;
+}
+
 .workspace-busy {
   pointer-events: none;
 }

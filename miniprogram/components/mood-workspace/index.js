@@ -91,6 +91,10 @@ function selectedIds(values) {
   return Object.fromEntries(values.map((id) => [id, true]));
 }
 
+function sameInput(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 Component({
   properties: {
     scope: { type: String, value: 'today' },
@@ -394,15 +398,41 @@ Component({
     },
     retryOriginal() {
       return this.perform(async () => {
-        const action = await this.preview.retry();
-        if (action.startsWith('journal.')) {
-          this.clearEntry();
-        }
-        if (action === 'weatherCard.save') {
-          this.closeCard();
+        const retry = await this.preview.retry();
+        if (retry && !this.hidden) {
+          this.applyRetriedEdit(retry);
         }
         await this.syncActor();
+        if (retry && !this.hidden) {
+          if (retry.action === 'activity.checkIn') {
+            this.revealCompletedActivity(retry.payload.activityId);
+          }
+          wx.showToast?.({ title: '操作已确认', icon: 'success' });
+        }
       });
+    },
+    applyRetriedEdit({ action, payload }) {
+      const { scope, sourceId, editId, focusedEntryId } = this.data;
+      if (
+        (scope === 'today' || scope === 'record') &&
+        action === this.entrySaveAction() &&
+        sameInput(payload, this.entryInput())
+      ) {
+        this.clearEntry();
+      } else if (action === 'journal.deleteEntry') {
+        if (editId && editId === payload.entryId) {
+          this.clearEntry();
+        }
+        if (focusedEntryId && focusedEntryId === payload.entryId) {
+          this.showDayEntries();
+        }
+      } else if (
+        action === 'weatherCard.save' &&
+        sourceId &&
+        sameInput(payload, this.cardInput())
+      ) {
+        this.closeCard();
+      }
     },
     setFriendCode(event) {
       this.setData({ friendCodeInput: event.detail.value, friendMatch: null });
@@ -609,26 +639,24 @@ Component({
         : Boolean(weather || weatherName || text || tags.length);
       syncLeaveGuard(this, wx, dirty || sourceId ? '有未保存的内容，确定离开吗？' : '');
     },
+    entrySaveAction() {
+      return this.data.editId ? 'journal.updateEntry' : 'journal.createEntry';
+    },
+    entryInput() {
+      const { date, entry, editId, editVersion, visit } = this.data;
+      const { weather, weatherName, text, tags } = entry;
+      return {
+        date,
+        weather,
+        text,
+        tags,
+        ...(weather === 'CUSTOM' ? { weatherName } : {}),
+        ...(editId ? { entryId: editId, expectedVersion: editVersion } : visit ? { visit } : {}),
+      };
+    },
     saveEntry() {
       return this.perform(async () => {
-        const { date, entry, editId, editVersion, visit } = this.data;
-        const { weather, weatherName, text, tags } = entry;
-        const input = {
-          date,
-          weather,
-          text,
-          tags,
-          ...(weather === 'CUSTOM' ? { weatherName } : {}),
-        };
-        if (editId) {
-          await this.call('journal.updateEntry', {
-            ...input,
-            entryId: editId,
-            expectedVersion: editVersion,
-          });
-        } else {
-          await this.call('journal.createEntry', { ...input, ...(visit ? { visit } : {}) });
-        }
+        await this.call(this.entrySaveAction(), this.entryInput());
         this.clearEntry();
         await this.refresh();
         wx.showToast?.({ title: '已保存', icon: 'success' });
@@ -878,13 +906,16 @@ Component({
       return this.perform(async () => {
         await this.call('activity.checkIn', { activityId: activity, nodeId: node });
         await this.refresh();
-        if (
-          !this.hidden &&
-          this.data.activities.some(({ id, status }) => id === activity && status === 'completed')
-        ) {
-          this.setData({ activityHistoryOpen: true });
-        }
+        this.revealCompletedActivity(activity);
       });
+    },
+    revealCompletedActivity(activityId) {
+      if (
+        !this.hidden &&
+        this.data.activities.some(({ id, status }) => id === activityId && status === 'completed')
+      ) {
+        this.setData({ activityHistoryOpen: true });
+      }
     },
     noteVisit(event) {
       const { activity, node, date } = event.currentTarget.dataset;

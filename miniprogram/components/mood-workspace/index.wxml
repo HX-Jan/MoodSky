@@ -44,7 +44,10 @@
 <view wx:if="{{available}}" class="{{busy ? 'workspace-busy' : ''}}">
   <view wx:if="{{message}}" class="notice" role="alert">{{message}}</view>
   <view wx:if="{{busy}}" class="muted" role="status">请稍候…</view>
-  <button wx:if="{{retryPending && !busy}}" class="choice" bindtap="retryOriginal">重试</button>
+  <view wx:if="{{retryPending && !busy}}" class="panel pending-retry">
+    <text wx:if="{{!message}}" class="muted" role="status">上次操作还没确认。</text>
+    <button class="choice" bindtap="retryOriginal">重试上次操作</button>
+  </view>
   <button wx:if="{{message && cloud && !busy && !retryPending}}" class="choice" bindtap="retryReading">刷新</button>
   <view wx:if="{{cloud && !actor && scope !== 'campus'}}" class="panel sign-in-panel">
     <view class="heading">{{scope === 'today' ? '记心情' : scope === 'tasks' ? '好友约伴' : scope === 'cards' ? '天气卡' : scope === 'record' ? '心情日记' : '登录后使用'}}</view>
