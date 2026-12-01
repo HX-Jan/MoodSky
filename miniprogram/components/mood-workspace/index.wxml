@@ -86,9 +86,10 @@
         <text wx:if="{{entries.length}}" class="muted">{{entries.length}} 条</text>
       </view>
       <view wx:if="{{!entries.length && !busy && !message}}" class="muted">这天还没有记录。</view>
-      <button wx:for="{{entries}}" wx:key="id" class="list-button journal-summary" data-id="{{item.id}}" bindtap="openDay" aria-label="{{'查看' + item.label + '记录'}}">
+      <button wx:for="{{entries}}" wx:key="id" class="list-button journal-summary" data-id="{{item.id}}" bindtap="openDay" aria-label="{{'查看' + item.label + '记录' + (item.createdTime ? '，' + item.createdTime : '')}}">
         <image class="summary-weather" src="/assets/jiaqi/{{item.weather}}.png" mode="aspectFit" />
-        <text class="grow">{{item.label}}</text>
+        <text class="grow journal-label">{{item.label}}</text>
+        <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text>
         <text class="entry-arrow">›</text>
       </button>
     </view>
@@ -141,7 +142,10 @@
       </view>
       <view wx:if="{{!entries.length}}" class="muted">这天还没有记录。</view>
       <view wx:for="{{entries}}" wx:key="id" wx:if="{{!focusedEntryId || focusedEntryId === item.id}}" class="item">
-        <view class="item-title">{{item.label}}</view>
+        <view class="row">
+          <view class="item-title grow journal-label">{{item.label}}</view>
+          <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text>
+        </view>
         <view wx:if="{{item.text}}" class="item-text">{{item.text}}</view>
         <view wx:if="{{item.visit}}" class="muted">{{item.visit}}</view>
         <view class="controls">

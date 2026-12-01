@@ -23,6 +23,7 @@ const STATUS = {
   expired: '已过期',
 };
 const DAY = 24 * 60 * 60 * 1000;
+const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 // The Mini Program runtime applies dotted setData paths in place.
 function newEntryDraft() {
@@ -41,7 +42,19 @@ function newCardDraft() {
 }
 
 function presentEntry(entry) {
-  return { ...entry, label: weatherLabel(entry.weather, entry.weatherName) };
+  const label = weatherLabel(entry.weather, entry.weatherName);
+  const created = new Date(
+    Number.isFinite(entry.createdAt) ? entry.createdAt + BUSINESS_TIME_OFFSET_MS : NaN,
+  );
+  if (!Number.isFinite(created.getTime())) {
+    return { ...entry, label };
+  }
+  const timestamp = created.toISOString();
+  const time = timestamp.slice(11, 16);
+  const savedDate = timestamp.slice(0, 10);
+  const createdTime =
+    savedDate === entry.date ? time : '补记 ' + savedDate.slice(5).replace('-', '/') + ' ' + time;
+  return { ...entry, label, createdTime };
 }
 
 function presentActivity(activity, self) {
@@ -49,7 +62,7 @@ function presentActivity(activity, self) {
   return {
     ...activity,
     statusLabel: STATUS[activity.status],
-    deadlineLabel: new Date(activity.deadline + 8 * 3600000)
+    deadlineLabel: new Date(activity.deadline + BUSINESS_TIME_OFFSET_MS)
       .toISOString()
       .slice(0, 16)
       .replace('T', ' '),
@@ -126,7 +139,6 @@ Component({
       if (!this.preview) {
         return;
       }
-      this.initializing = true;
       const query = this.data.context || {};
       const today = this.preview.today();
       const date = isBusinessDate(query.date) && query.date <= today ? query.date : today;
@@ -139,7 +151,6 @@ Component({
       });
       this.initialRecord = this.data.scope === 'record' ? { query, date } : null;
       await this.perform(() => this.syncActor());
-      this.initializing = false;
     },
     detached() {
       this.hidden = true;
@@ -154,25 +165,11 @@ Component({
     show() {
       this.hidden = false;
       resetPageNavigation(this);
-      if (!this.preview || this.initializing) {
-        return;
-      }
-      const { today, date, scope } = this.data;
-      const nextToday = this.preview.today();
-      this.setData({
-        today: nextToday,
-        date: scope === 'today' && date === today ? nextToday : date,
-      });
-      return this.perform(async () => {
-        await this.syncActor();
-        if (scope === 'record') {
-          this._leaveGuardNeedsSync = true;
-          this.updateLeaveGuard();
-        }
-      });
+      return this.refreshAfterShow();
     },
     hide() {
       this.hidden = true;
+      this.refreshOnReturn = true;
       this.readSequence = (this.readSequence || 0) + 1;
       pausePageNavigation(this);
       this.actorRevision = (this.actorRevision || 0) + 1;
@@ -189,6 +186,25 @@ Component({
     },
   },
   methods: {
+    refreshAfterShow() {
+      if (!this.preview || this.data.busy) {
+        return;
+      }
+      this.refreshOnReturn = false;
+      const { today, date, scope } = this.data;
+      const nextToday = this.preview.today();
+      this.setData({
+        today: nextToday,
+        date: scope === 'today' && date === today ? nextToday : date,
+      });
+      return this.perform(async () => {
+        await this.syncActor();
+        if (scope === 'record') {
+          this._leaveGuardNeedsSync = true;
+          this.updateLeaveGuard();
+        }
+      });
+    },
     openInitialRecord(query, date) {
       const draft = this.preview.takeRecordDraft(date);
       const entry = this.data.entries.find(({ id }) => id === query.entryId);
@@ -239,6 +255,9 @@ Component({
         wx.showToast?.({ title: message, icon: 'none' });
       } finally {
         this.setData({ busy: false, retryPending: this.preview.hasPending?.() === true });
+        if (this.refreshOnReturn && !this.hidden) {
+          await this.refreshAfterShow();
+        }
       }
     },
     call(action, payload) {

@@ -176,3 +176,67 @@ test('a direct trial login uses only the known originating tab as its fallback',
     assert.deepEqual(events.navigation.pop(), ['switchTab', tab]);
   }
 });
+
+test('a return during the first private read refreshes once after the superseded request finishes', async (t) => {
+  const { login, record, authenticate, events } = fixture(t);
+  login.onLoad({ resume: 'record' });
+  await authenticate('first');
+
+  const call = globalThis.wx.cloud.callFunction;
+  let release;
+  const hold = new Promise((resolve) => {
+    release = resolve;
+  });
+  let dayReads = 0;
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const response = await call(options);
+    if (options.data.expansionAction === 'journal.listDay' && ++dayReads === 1) {
+      await hold;
+    }
+    return response;
+  };
+
+  Object.assign(record.data, { scope: 'record', context: { date: DATE, entryId: ENTRY_ID } });
+  const attached = record.lifetimes.attached.call(record);
+  assert.equal(record.data.busy, true);
+  record.pageLifetimes.hide.call(record);
+  await record.pageLifetimes.show.call(record);
+  assert.equal(record.data.busy, true);
+  assert.deepEqual(record.data.entries, []);
+
+  release();
+  await attached;
+  assert.equal(record.data.busy, false);
+  assert.equal(record.data.focusedEntryId, ENTRY_ID);
+  assert.equal(events.actions.filter((action) => action === 'journal.listDay').length, 2);
+});
+
+test('journal summaries distinguish saved times and backfills without inventing a legacy time', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad({ resume: 'today' });
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const originalTime = Date.parse(DATE + 'T17:42:00+08:00');
+  const nextDay = new Date(Date.parse(DATE + 'T00:00:00Z') + 86400000)
+    .toISOString()
+    .slice(5, 10)
+    .replace('-', '/');
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const response = await call(options);
+    if (options.data.expansionAction === 'journal.listDay') {
+      const base = response.result.data[0];
+      response.result.data = [
+        { ...base, id: 'timed', createdAt: originalTime },
+        { ...base, id: 'backfilled', createdAt: originalTime + 86400000 },
+        { ...base, id: 'legacy' },
+      ];
+    }
+    return response;
+  };
+  Object.assign(record.data, { scope: 'today', context: { date: DATE } });
+  await record.lifetimes.attached.call(record);
+  assert.deepEqual(
+    record.data.entries.map(({ createdTime }) => createdTime),
+    ['17:42', '补记 ' + nextDay + ' 17:42', undefined],
+  );
+});

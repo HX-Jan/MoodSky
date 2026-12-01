@@ -352,6 +352,15 @@ button[disabled] {
   padding-bottom: 8rpx;
 }
 
+.journal-label {
+  overflow-wrap: anywhere;
+}
+
+.journal-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
 .entry-arrow {
   color: var(--color-muted);
   font-size: 32rpx;
