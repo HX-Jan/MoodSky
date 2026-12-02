@@ -364,3 +364,33 @@
   width: 32rpx;
   height: 32rpx;
 }
+
+.garden-entry {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  width: 100%;
+  margin: 8rpx 0 22rpx;
+  padding: 12rpx;
+  color: #35524a;
+  background: #e7edde;
+  border-radius: 22rpx;
+  text-align: left;
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+.garden-entry image {
+  width: 108rpx;
+  height: 86rpx;
+  border-radius: 14rpx;
+  flex-shrink: 0;
+}
+.garden-entry-name {
+  font-weight: 700;
+  font-size: 30rpx;
+}
+.garden-arrow {
+  margin-left: auto;
+  margin-right: 14rpx;
+  font-size: 36rpx;
+}

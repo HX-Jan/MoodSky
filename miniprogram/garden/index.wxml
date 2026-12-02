@@ -1,0 +1,80 @@
+<view class="garden {{save.quiet || !visible ? 'quiet' : ''}}">
+  <view wx:if="{{preview}}" class="welcome">在 MoodSky 的天气宇宙里打开你的云岛温室。</view>
+  <view wx:elif="{{resetOpen}}" class="panel"><view class="title">清空这个花园？</view><view class="copy">本机当前花园的露珠、关卡、摆件和设置都会清空。</view>
+    <button id="keep-garden" class="primary" bindtap="cancelReset">保留花园</button><button id="confirm-reset" class="danger" bindtap="confirmReset">确认清空</button></view>
+  <view wx:elif="{{busyError}}" class="panel">
+    <view class="title">本机存档</view><view class="muted">{{busyError}}</view>
+    <button bindtap="read">重新读取</button><button bindtap="resetGarden">重置花园</button>
+  </view>
+  <block wx:elif="{{save.welcome}}">
+    <image class="cover" src="/assets/garden-preview.png" mode="aspectFill" />
+    <view class="welcome"><view class="title">云岛上的小温室</view>
+    <view class="copy">窗边的小云正在等风。拼好第一张天气画，就能给温室挂上一只风铃。</view>
+    <view class="muted">关卡和摆件保存在这台设备，可在花园设置里清空。每次回来，小云都会在。</view>
+    <button id="enter" class="primary" bindtap="enter">进入我的花园</button><button bindtap="leave">稍后再来</button></view>
+  </block>
+  <block wx:else>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" data-screen="island" bindtap="showScreen">‹ 回花园</button><view wx:else class="heading">云岛温室</view><text class="dew">◈　{{save.dew}} 露珠</text></view>
+    <block wx:if="{{screen === 'island'}}">
+      <view class="scene">
+        <image wx:if="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
+        <text class="forecast">{{sky.icon}}　{{sky.name}}</text>
+        <button aria-label="摸摸云朵精灵" class="pet {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
+          <image wx:if="{{!broken}}" src="/garden/assets/pet-{{save.scene}}.png" binderror="assetFailed"/><text wx:else>☁ 小云</text>
+        </button>
+        <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' ? '〰 ♪' : '✧ ✦'}}</text>
+        <block wx:for="{{spots}}" wx:key="i"><text wx:if="{{item.item}}" class="prop prop-{{index}}" aria-label="{{item.item.name}}">{{item.item.icon}}</text></block>
+      </view>
+      <view class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" class="{{save.scene === item.id ? 'active' : ''}}" data-id="{{item.id}}" aria-pressed="{{save.scene === item.id}}" bindtap="setSky">{{item.icon}} {{item.name}}</button></view>
+      <view class="care"><button id="water" data-action="water" bindtap="interact">浇点露水</button><button data-action="wind" bindtap="interact">吹阵微风</button><button data-action="star" bindtap="interact">接住星光</button></view>
+      <view wx:if="{{notice}}" class="notice" role="status">{{notice}}</view>
+      <view class="section">小游戏</view>
+      <button wx:if="{{save.round}}" id="resume" class="resume" data-id="{{save.round.id}}" bindtap="play">继续上次的「{{level.name}}」 ›</button>
+      <view class="games"><button id="puzzles" class="gamecard peach" data-screen="levels" data-kind="puzzle" bindtap="showScreen"><view class="art stamp">◩</view><view class="game-name">云朵拼图</view><text>拼好一幅天空　›</text></button>
+      <button id="winds" class="gamecard green" data-screen="levels" data-kind="wind" bindtap="showScreen"><view class="art breeze">╭─╮</view><view class="game-name">风向连连看</view><text>把风送到云岛　›</text></button></view>
+      <view class="tools"><button id="codex" data-screen="book" bindtap="showScreen">天气图鉴 · {{save.cleared.length}}</button><button id="shop" data-screen="shop" bindtap="showScreen">装饰收纳</button><button id="settings" data-screen="settings" bindtap="showScreen">设置</button></view>
+    </block>
+    <block wx:elif="{{screen === 'levels'}}">
+      <view class="title">{{kind === 'puzzle' ? '云朵拼图' : '风向连连看'}}</view><view class="muted">首次完成每关可得 3 颗露珠。</view>
+      <block wx:for="{{book}}" wx:key="id"><button wx:if="{{item.kind === kind}}" class="line" id="level-{{item.id}}" data-id="{{item.id}}" bindtap="play"><view>{{item.name}}</view><text>{{item.found ? '再玩一次' : '开始'}}　›</text></button></block>
+    </block>
+    <block wx:elif="{{screen === 'game' && level}}">
+      <view class="title">{{level.name}}</view>
+      <block wx:if="{{level.kind === 'puzzle'}}">
+        <view class="muted">将四块拼片放回画框。也可以先点选拼片，再点位置。</view>
+        <view class="puzzleboard"><button wx:for="{{corners}}" wx:key="*this" id="slot-{{index}}" class="puzzle-slot {{hint === index ? 'hint' : ''}}" aria-label="{{item}}位置" data-i="{{index}}" bindtap="tapTile">
+          <image wx:if="{{!textTiles}}" binderror="tileAssetFailed" class="{{save.round.tiles[index] ? '' : 'ghost'}}" src="/garden/assets/{{level.id}}-{{index}}.png"/><text wx:if="{{textTiles || !save.round.tiles[index]}}">{{item}}{{textTiles && save.round.tiles[index] ? " ✓" : ""}}</text></button></view>
+        <view class="tray"><button wx:for="{{pieces}}" wx:key="i" id="piece-{{item.i}}" disabled="{{item.used}}" class="tile {{selected === item.i ? 'chosen' : ''}}" data-i="{{item.i}}" aria-label="{{item.label}}拼片" bindtap="selectPiece" bindtouchstart="dragStart" catchtouchmove="dragMove" bindtouchend="dragEnd" bindtouchcancel="dragCancel"><text wx:if="{{textTiles && !item.used}}">{{item.label}}</text><image wx:elif="{{!item.used}}" binderror="tileAssetFailed" src="/garden/assets/{{level.id}}-{{item.i}}.png"/><text wx:else>✓</text></button></view>
+        <image wx:if="{{drag}}" class="dragging" style="left:{{drag.x}}px;top:{{drag.y}}px" src="/garden/assets/{{level.id}}-{{drag.i}}.png"/>
+      </block>
+      <block wx:else>
+        <view class="muted">轻点风道，顺时针旋转。从左侧入风口接到右侧云岛。</view>
+        <view class="windboard"><button wx:for="{{wind}}" wx:key="index" id="wind-{{index}}" class="wind-cell {{item.rock ? 'rock' : ''}} {{item.lit ? 'lit' : ''}} {{hint === index ? 'hint' : ''}}" data-i="{{index}}" disabled="{{item.rock}}" bindtap="tapTile" aria-label="{{item.label}} {{item.end}}"><text>{{item.glyph}}</text><text class="end">{{item.end}}</text></button></view>
+      </block>
+      <view class="notice" role="status">{{notice}}</view>
+      <button id="hint" bindtap="hint">给我一点提示</button><button data-screen="island" bindtap="showScreen">保存进度并回花园</button>
+    </block>
+    <block wx:elif="{{screen === 'result'}}">
+      <view class="result"><image src="/garden/assets/pet-{{save.scene}}.png" mode="aspectFit"/><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
+      <button class="primary" data-screen="island" bindtap="showScreen">回到花园</button><button data-id="{{result.id}}" bindtap="play">再玩一次</button>
+    </block>
+    <block wx:elif="{{screen === 'shop'}}">
+      <view class="title">装饰收纳</view><view class="muted">选一件摆件，再选摆放位置。点已摆放的位置可收起。</view>
+      <view class="spots"><button wx:for="{{spots}}" wx:key="i" id="spot-{{index}}" data-i="{{index}}" bindtap="putItem" disabled="{{!pick && !item.item}}"><text>{{item.item ? item.item.icon : '＋'}}</text><view>{{item.label}}</view></button></view>
+      <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+      <button wx:for="{{shop}}" wx:key="id" class="line {{pick === item.id ? 'active' : ''}}" id="buy-{{item.id}}" data-id="{{item.id}}" disabled="{{!item.owned && save.dew < item.cost}}" bindtap="shopAction"><view>{{item.icon}}　{{item.name}}</view><text>{{item.owned ? '摆放' : item.cost + ' 露珠兑换'}}</text></button>
+    </block>
+    <block wx:elif="{{screen === 'book'}}">
+      <view class="title">天气图鉴</view><view class="muted">已发现 {{save.cleared.length}} / {{book.length}}</view>
+      <view wx:for="{{book}}" wx:key="id" class="entry"><text class="mark">{{item.found ? '✦' : '◇'}}</text><view><view class="name">{{item.name}}</view><view class="muted">{{item.found ? item.story : '完成对应关卡后收录'}}</view></view></view>
+    </block>
+    <block wx:elif="{{screen === 'settings'}}">
+      <view class="title">花园设置</view>
+      <button class="line" bindtap="toggle" data-field="sound">风铃音效 <text>{{save.sound ? '已开启' : '已关闭'}}</text></button>
+      <button id="reduce-motion" class="line" bindtap="toggle" data-field="quiet">减少动效 <text>{{save.quiet ? '已开启' : '已关闭'}}</text></button>
+      <view class="copy">首通关卡收集露珠，在收纳里兑换摆件。精灵随你选择的花园天气变换形态。</view>
+      <view class="muted">进度仅保存在这台设备，清除缓存或更换设备可能丢失。游客使用本机游客花园，登录后使用该账号自己的本机花园。</view>
+      <button id="reset-garden" class="danger" bindtap="resetGarden">清空当前花园</button>
+    </block>
+  </block>
+</view>

@@ -4,6 +4,9 @@
 <view class="page universe-page {{expansionAvailable ? 'expansion-page' : ''}}">
   <view wx:if="{{!expansionAvailable}}" class="title">我的天气宇宙</view>
 
+  <button id="cloud-garden" class="garden-entry" bindtap="onOpenGarden" aria-label="进入云朵精灵小花园">
+    <image src="/assets/garden-preview.png" mode="aspectFill" /><view><view class="garden-entry-name">云朵精灵小花园</view><text wx:if="{{gardenCount > 0}}">已收集 {{gardenCount}} 项天气图鉴</text><text wx:else>玩天气小游戏，布置云岛温室</text></view><text class="garden-arrow">›</text>
+  </button>
   <view class="card" wx:if="{{!reviewEnabled}}">
     <empty-state title="回顾服务尚未连接" description="暂时无法读取天气记录，请稍后重试。" />
   </view>

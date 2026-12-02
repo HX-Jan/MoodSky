@@ -1,5 +1,7 @@
 # 文档导航
 
+[云朵精灵小花园 · 玩法、运行步骤与原生截图](features/cloud-garden/README.md)
+
 [功能扩展框架与本地预览](design/expansion-foundation.md) · [功能扩展开发计划书](product-expansion-plan.md)
 
 12月1日：[扩展受邀试用与真实云走查](reviews/2026-12-01-expansion-pilot/README.md)：独立账号、多条日记、好友与共同打卡、四档卡片权限；1764项本地回归、27项真实云检查与最终原生界面，平台发布和手机验收分列。

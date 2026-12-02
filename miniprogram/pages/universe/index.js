@@ -8,6 +8,8 @@ const {
 // 演示模式（journalDemo 且云关闭）下提供：月历（W1 Z02）、月份档案/分布时间线入口（Z03/Z04）、
 // 装饰与素材失败降级（W1 Z05）。云模式走校验后的私人只读服务，未连接时不展示模拟记录。
 const environment = require('../../config/environment.local');
+const { activeGardenKey } = require('../../modules/garden/storage-key');
+const { cloudSessionState } = require('../../services/session-state');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { expansionLoginUrl } = require('../../modules/expansion/login-return');
 const { isExperience } = require('../../config/experience');
@@ -225,6 +227,7 @@ const pageDefinition = {
       this._unsubscribe = reviewStore.subscribe(() => this._onSourceChanged());
     } else if (this._enabled) {
       this._unsubscribe = subscribeReviewSession(() => {
+        this.refreshGardenCount();
         this._finishPullRefresh();
         this._requestSeq += 1;
         this._decorationSeq += 1;
@@ -251,12 +254,26 @@ const pageDefinition = {
       this._reloadAll(month);
     }
   },
+  refreshGardenCount() {
+    let gardenCount = null;
+    try {
+      const key = activeGardenKey(environment, this._preview, cloudSessionState);
+      const saved = wx.getStorageSync?.(key);
+      if (saved?.version === 1 && Array.isArray(saved.cleared)) {
+        gardenCount = saved.cleared.length;
+      }
+    } catch {
+      // The preview can still open the garden's storage recovery UI.
+    }
+    this.setData({ gardenCount });
+  },
   onShow() {
     resetPageNavigation(this);
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
       return;
     }
     enableAppShare(wx);
+    this.refreshGardenCount();
     syncTab(this, 2);
     this._pageVisible = true;
     this._suspended = false;
@@ -541,6 +558,9 @@ const pageDefinition = {
       wx,
       '/pages/review/detail/index?month=' + this._currentMonth + '&date=' + date + '&id=' + id,
     );
+  },
+  onOpenGarden() {
+    navigateOnce(this, wx, '/garden/index');
   },
   onOpenArchive() {
     navigateOnce(

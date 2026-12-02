@@ -1,3 +1,4 @@
+const { gardenKey } = require('../modules/garden/storage-key');
 const { API_VERSION } = require('../shared/constants');
 const { AppError } = require('../shared/result');
 const { READ_ACTIONS } = require('../shared/expansion-contract');
@@ -196,6 +197,9 @@ function createExpansionApi(platform, config) {
       setPending(undefined);
     }
     if (action === 'account.close' && result.data?.closed && binding === capture()) {
+      if (binding) {
+        store(gardenKey(config, 'workspace', binding.id));
+      }
       clearSession();
     }
     return result.data;

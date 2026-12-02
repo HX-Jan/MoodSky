@@ -1,0 +1,364 @@
+page {
+  background: #f7f3e9;
+  color: #283f40;
+}
+.garden {
+  padding: 26rpx 30rpx calc(48rpx + env(safe-area-inset-bottom));
+}
+.garden button {
+  margin: 0;
+  padding: 12rpx 18rpx;
+  border-radius: 14rpx;
+  line-height: 1.4;
+  background: #eaeadd;
+  font-size: 26rpx;
+  color: #294d49;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.garden button[disabled] {
+  color: #65716b;
+  background: #e9e6dc;
+}
+.garden .primary,
+.garden .active {
+  background: #305d57;
+  color: #fff9e7;
+}
+.mast,
+.line,
+.tools,
+.care,
+.spots,
+.tray,
+.games,
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.mast {
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+.heading,
+.section,
+.title,
+.game-name,
+.name {
+  font-weight: 700;
+}
+.title,
+.heading {
+  font-size: 44rpx;
+  letter-spacing: 2rpx;
+}
+.dew,
+.forecast {
+  background: #f9e8ba;
+  color: #614a28;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+  padding: 7rpx 19rpx;
+}
+.scene {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 350rpx;
+  border-radius: 30rpx;
+  background: #afc6bc;
+}
+.land,
+.cover {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.forecast {
+  position: absolute;
+  top: 16rpx;
+  left: 16rpx;
+  background: #fff9df;
+}
+.garden .pet {
+  position: absolute;
+  left: 32%;
+  top: 28%;
+  width: 22%;
+  height: 35%;
+  background: transparent;
+  padding: 0;
+  animation: floatCloud 3.6s ease-in-out infinite;
+}
+.pet image,
+.puzzle-slot image,
+.tile image {
+  width: 100%;
+  height: 100%;
+}
+.garden .greet {
+  animation: nudge 0.5s ease-in-out 2;
+}
+.spark,
+.prop {
+  position: absolute;
+  color: #fbeaab;
+  text-shadow: 0 1px 2px #385952;
+  font-size: 44rpx;
+  pointer-events: none;
+}
+.spark {
+  left: 47%;
+  top: 25%;
+  animation: nudge 0.6s ease-out 2;
+}
+.prop {
+  top: 53%;
+}
+.prop-0 {
+  left: 29%;
+}
+.prop-1 {
+  left: 52%;
+}
+.prop-2 {
+  left: 66%;
+}
+.quiet .pet,
+.quiet .spark {
+  animation: none;
+}
+@keyframes floatCloud {
+  50% {
+    transform: translateY(-7rpx);
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-9rpx) rotate(-4deg);
+  }
+}
+.garden .weather {
+  margin: 10rpx 0 6rpx;
+  flex-wrap: wrap;
+  gap: 2rpx;
+}
+.weather button {
+  flex: 1;
+  padding: 4rpx;
+  background: transparent;
+  font-size: 23rpx;
+}
+.care button,
+.spots button,
+.tools button,
+.games button,
+.tray button {
+  flex: 1;
+}
+.care button {
+  background: #fffdf5;
+  border: 1px solid #d7dcce;
+}
+.section {
+  font-size: 34rpx;
+  margin: 30rpx 0 12rpx;
+}
+.garden .gamecard {
+  display: block;
+  text-align: left;
+  border-radius: 22rpx;
+  padding: 20rpx 24rpx;
+}
+.garden .peach {
+  background: #efe0c8;
+  color: #664c37;
+}
+.garden .green {
+  background: #dbe6da;
+}
+.art {
+  font-size: 40rpx;
+  line-height: 1.1;
+}
+.game-name {
+  font-size: 29rpx;
+  margin-top: 10rpx;
+}
+.gamecard text {
+  font-size: 22rpx;
+}
+.tools {
+  margin: 20rpx 0;
+  flex-wrap: wrap;
+}
+.tools button {
+  font-size: 23rpx;
+  padding: 8rpx;
+}
+.tools button:last-child {
+  flex: 0.65;
+}
+.muted,
+.copy,
+.notice {
+  color: #536862;
+  font-size: 26rpx;
+  line-height: 1.65;
+  margin: 12rpx 0 20rpx;
+}
+.copy {
+  font-size: 30rpx;
+  color: #364e4b;
+}
+.notice {
+  font-size: 24rpx;
+  min-height: 12rpx;
+}
+.notice:empty {
+  margin: 0;
+}
+.cover {
+  height: 380rpx;
+  border-radius: 25rpx;
+}
+.welcome,
+.panel,
+.result {
+  padding: 30rpx 12rpx;
+}
+.welcome button,
+.panel button,
+.result + button,
+.garden .resume,
+.garden .danger {
+  margin: 16rpx 0;
+}
+.garden .line {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin: 8rpx 0;
+  background: #fffdf6;
+}
+.line text {
+  font-size: 24rpx;
+}
+.garden .resume {
+  width: 100%;
+  background: #e4eedc;
+}
+.puzzleboard,
+.windboard {
+  display: grid;
+  gap: 4rpx;
+  padding: 12rpx;
+  background: #e1d8bd;
+  border-radius: 20rpx;
+  margin: 26rpx auto;
+  max-width: 580rpx;
+}
+.puzzleboard {
+  grid-template-columns: repeat(2, 1fr);
+}
+.windboard {
+  grid-template-columns: repeat(4, 1fr);
+}
+.garden .puzzle-slot,
+.garden .wind-cell {
+  position: relative;
+  padding: 0;
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+.puzzle-slot {
+  height: 270rpx;
+}
+.puzzle-slot text {
+  position: absolute;
+  background: #fff9e3;
+  color: #3f5450;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+}
+.ghost {
+  opacity: 0.22;
+}
+.garden .hint,
+.garden .chosen {
+  outline: 3px solid #b87030;
+  outline-offset: -3px;
+}
+.tray {
+  margin: 0 auto 28rpx;
+  max-width: 610rpx;
+}
+.garden .tile {
+  height: 118rpx;
+  padding: 5rpx;
+  background: white;
+}
+.dragging {
+  position: fixed;
+  width: 60px;
+  height: 60px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+}
+.garden .wind-cell {
+  height: 120rpx;
+  background: #faf7e4;
+  color: #54766e;
+  font: 75rpx/1 monospace;
+}
+.garden .rock {
+  background: #e7e4d7;
+  color: #a2a495;
+}
+.garden .lit {
+  background: #c6ddc5;
+  color: #254e46;
+}
+.end {
+  position: absolute;
+  bottom: 1rpx;
+  left: 4rpx;
+  font: 20rpx/1.1 sans-serif;
+}
+.result {
+  text-align: center;
+  background: #e6ecdb;
+  border-radius: 25rpx;
+}
+.result image {
+  width: 160rpx;
+  height: 140rpx;
+}
+.spots {
+  margin: 20rpx 0;
+}
+.spots button {
+  display: block;
+}
+.spots text {
+  font-size: 36rpx;
+}
+.entry {
+  display: flex;
+  gap: 22rpx;
+  border-bottom: 1px solid #d6d9c9;
+  padding: 18rpx 6rpx;
+}
+.entry .muted {
+  margin: 0;
+}
+.mark {
+  color: #986c36;
+  font-size: 34rpx;
+}
+.garden .danger {
+  color: #864b39;
+}
