@@ -25,7 +25,6 @@ function readProductionConfig(env = {}) {
   result.phoneLoginEnabled = env.MOODSKY_PHONE_LOGIN_ENABLED === 'true';
   result.expansionEnabled = env.MOODSKY_EXPANSION_PILOT === 'true';
   result.expansionSharingEnabled = env.MOODSKY_EXPANSION_STRUCTURED_SHARING === 'true';
-  result.expansionRegistrationCode = env.MOODSKY_EXPANSION_REGISTRATION_CODE;
   result.campusCheckinWritesPaused =
     pauseCheckins === undefined ? PACKAGED_CHECKINS_PAUSED : pauseCheckins !== 'false';
   return result;
@@ -70,7 +69,6 @@ function readServerConfig(env = {}, readLocal) {
     'MOODSKY_PHONE_LOGIN_ENABLED',
     'MOODSKY_EXPANSION_PILOT',
     'MOODSKY_EXPANSION_STRUCTURED_SHARING',
-    'MOODSKY_EXPANSION_REGISTRATION_CODE',
   ]) {
     if (env[name] !== undefined) {
       settings[name] = env[name];

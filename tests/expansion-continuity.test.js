@@ -554,6 +554,8 @@ test('a registration completed while hidden retains its recovery code until conf
   let finish;
   wx.cloud.callFunction = ({ data }) =>
     new Promise((resolve) => {
+      assert.equal(data.expansionAction, 'auth.register');
+      assert.deepEqual(data.payload, { username: 'first', password: 'synthetic password' });
       finish = () =>
         resolve({
           result: {
@@ -570,7 +572,6 @@ test('a registration completed while hidden retains its recovery code until conf
         username: 'first',
         password: 'synthetic password',
         confirmPassword: 'synthetic password',
-        invitationCode: '',
       },
     },
   });

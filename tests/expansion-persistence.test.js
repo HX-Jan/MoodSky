@@ -10,7 +10,6 @@ const { createExpansionApi } = require('../miniprogram/services/expansion-api');
 const clock = () => new Date('2026-12-01T04:00:00.000Z');
 const date = '2026-12-01';
 const password = 'local synthetic password only';
-const invitationCode = 'synthetic_pilot_registration_code';
 const fixture = () => databaseFixture();
 
 test('independent accounts and business data survive every fresh production handler', async () => {
@@ -44,7 +43,6 @@ test('independent accounts and business data survive every fresh production hand
               now: clock,
               expansionEnabled: true,
               expansionSharingEnabled: true,
-              expansionRegistrationCode: invitationCode,
               ...overrides,
             });
             const result = await handle(data);
@@ -67,14 +65,10 @@ test('independent accounts and business data survive every fresh production hand
   await assert.rejects(guest.call('account.me'), { code: 'UNAUTHENTICATED' });
 
   async function credentials(device, action, username, fields = {}) {
-    return device.call(
-      action,
-      { username, password, ...(action === 'auth.register' ? { invitationCode } : {}), ...fields },
-      { credentials: true },
-    );
+    return device.call(action, { username, password, ...fields }, { credentials: true });
   }
-  await assert.rejects(credentials(a, 'auth.register', 'synthetic_a', { invitationCode: '' }), {
-    code: 'FORBIDDEN',
+  await assert.rejects(credentials(unauthorised, 'auth.register', 'synthetic_a'), {
+    code: 'NOT_IMPLEMENTED',
   });
   const registration = await credentials(a, 'auth.register', 'synthetic_a');
   a.accept(registration);
