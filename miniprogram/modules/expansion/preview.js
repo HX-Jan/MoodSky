@@ -1,49 +1,24 @@
 const { expansionPreviewReady } = require('../system/capabilities');
+const { TEMPLATES } = require('../../shared/expansion-campus');
 
 const PROFILES = Object.freeze([
   Object.freeze({ id: 'demo-a', name: '演示账号 A' }),
   Object.freeze({ id: 'demo-b', name: '演示账号 B' }),
   Object.freeze({ id: 'demo-c', name: '演示账号 C' }),
 ]);
-const TEMPLATES = [
-  {
-    id: 'walk',
-    title: '课间散步',
-    duration: 15,
-    nodes: [{ id: 'walk-start', name: '演示步道入口' }],
-  },
-  {
-    id: 'read',
-    title: '安静阅读',
-    duration: 15,
-    nodes: [{ id: 'read-start', name: '演示阅读区' }],
-  },
-  {
-    id: 'rain',
-    title: '雨天休息',
-    duration: 10,
-    nodes: [{ id: 'rain-start', name: '演示室内休息区' }],
-  },
-  {
-    id: 'route',
-    title: '校园漫步路线',
-    duration: 25,
-    nodes: [
-      { id: 'route-start', name: '演示路线起点' },
-      { id: 'route-end', name: '演示路线终点' },
-    ],
-  },
-];
 
 function createPreview() {
   const { createExpansionWorkspace } = require('../../shared/expansion-workspace');
+  let codeSequence = 0;
+  const nextCode = () => (++codeSequence).toString(16).padStart(16, '0');
   const workspace = createExpansionWorkspace({
     templates: TEMPLATES,
+    generateFriendCode: nextCode,
     allowExternalCard: () => true,
     canCheckIn: () => true,
   });
   for (const { id, name } of PROFILES) {
-    workspace.addProfile(id, name);
+    workspace.addProfile(id, name, nextCode());
   }
   let requestSequence = 0;
   let actor = PROFILES[0].id;

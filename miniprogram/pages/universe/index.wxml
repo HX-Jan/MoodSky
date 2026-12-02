@@ -16,8 +16,10 @@
       <button class="expansion-switch-button {{showWeatherCards ? 'active' : ''}}" bindtap="onSelectWeatherCards" aria-pressed="{{showWeatherCards}}">天气卡</button>
     </view>
     <mood-workspace id="mood-workspace" wx:if="{{expansionAvailable && showWeatherCards}}" scope="cards" />
-    <view wx:elif="{{expansionNeedsLogin}}" class="card">
-      <empty-state title="登录后查看月历" />
+    <view wx:elif="{{expansionNeedsLogin}}" class="card calendar-signin">
+      <image src="/assets/jiaqi/PARTLY_CLOUDY.png" mode="aspectFit" />
+      <view class="calendar-signin-title">翻翻心情月历</view>
+      <view class="calendar-signin-copy">登录后，就能看到每一天的心情天气。</view>
       <button class="entry-button" bindtap="onLoginForCalendar">登录 / 注册</button>
     </view>
     <block wx:else>
@@ -80,7 +82,7 @@
           </block>
         </view>
       </view>
-      <view wx:if="{{monthRecordCount || calendarBusy || !expansionAvailable}}" class="calendar-summary">
+      <view wx:if="{{calendarBusy || !expansionAvailable}}" class="calendar-summary">
         <text>{{monthSummary}}</text>
         <text wx:if="{{calendarBusy}}" class="calendar-busy">正在读取…</text>
       </view>
@@ -97,6 +99,14 @@
         bindanimationend="onButtonPressAnimationEnd"
       >重新读取</button>
       <view wx:if="{{monthRecordCount || !expansionAvailable}}" class="calendar-hint">点击有天气的日期查看记录。</view>
+    </view>
+    <view wx:if="{{expansionAvailable && emotionSummary && !calendarBusy && !calendarError}}" class="card emotion-summary">
+      <view class="emotion-title">本月情绪小结</view>
+      <view wx:if="{{monthRecordCount}}">
+        <view class="calendar-signin-copy">记录了 {{emotionSummary.days}} 天 · 共 {{monthRecordCount}} 条</view>
+        <view class="emotion-chips"><view wx:for="{{emotionSummary.weather}}" wx:key="code" class="emotion-chip"><image src="/assets/jiaqi/{{item.code}}.png" mode="aspectFit" /><text>{{item.label}} {{item.count}}</text></view></view>
+      </view>
+      <button wx:else class="entry-button" bindtap="onRecordToday">去记今天的心情</button>
     </view>
 
     <block wx:if="{{!expansionAvailable}}">

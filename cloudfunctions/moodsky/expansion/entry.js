@@ -1,7 +1,7 @@
 const { createHash, randomBytes } = require('node:crypto');
-const { createExpansionCandidate } = require('./candidate');
+const { createExpansionCandidate, CredentialFailure } = require('./candidate');
 const { createRepositories } = require('../repositories');
-const { PLACES } = require('../shared/campus-checkins');
+const { TEMPLATES } = require('../shared/expansion-campus');
 const { API_VERSION } = require('../shared/constants');
 const { AppError, failure, success } = require('../shared/result');
 const { REQUEST_ID_PATTERN } = require('../shared/validation');
@@ -11,25 +11,15 @@ const {
   READ_ACTIONS,
   invalidUnless,
   requireCondition,
+  validateExpansionRequest,
 } = require('../shared/expansion-contract');
 
 const COLLECTION = 'expansion_pilot_state';
 const DOCUMENT = 'workspace_v1';
 const MAX_BYTES = 768 * 1024;
-const TEMPLATES = [
-  ['walk', '课间散步', 15, [2]],
-  ['read', '安静阅读', 15, [1]],
-  ['rest', '户外短休', 10, [3]],
-  ['route', '校园漫步路线', 25, [3, 2]],
-].map(([id, title, duration, indexes]) => ({
-  id,
-  title,
-  duration,
-  nodes: indexes.map((index) => {
-    const { placeId, name, directions } = PLACES[index];
-    return { id: placeId, name, directions };
-  }),
-}));
+const AUTH_HEADROOM = 32768;
+const SESSION_WRITE_RESERVE = 256;
+const CLEANUP_ACTIONS = ['journal.deleteEntry', 'weatherCard.delete'];
 const PLACE_IDS = [...new Set(TEMPLATES.flatMap(({ nodes }) => nodes.map(({ id }) => id)))];
 
 function createExpansionEntry({
@@ -37,6 +27,7 @@ function createExpansionEntry({
   clock = Date.now,
   allowExternalCards = false,
   writesPaused = false,
+  callerDigest,
 }) {
   const catalogue = createRepositories({ database: () => db }).places;
   function document(source) {
@@ -46,18 +37,20 @@ function createExpansionEntry({
   async function load(source) {
     const { data } = await document(source).get();
     if (!data) {
-      return {};
+      return { state: {}, bytes: 0 };
     }
     if (data.schema !== 1 || typeof data.body !== 'string') {
       throw new Error('Invalid expansion state.');
     }
-    return JSON.parse(data.body);
+    return { state: JSON.parse(data.body), bytes: Buffer.byteLength(data.body) };
   }
 
-  function service(state, enabledPlaces) {
+  function service(state, enabledPlaces, replaceLoginSession = false) {
     return createExpansionCandidate({
       state,
       clock,
+      callerDigest,
+      replaceLoginSession,
       templates: TEMPLATES,
       maxAccounts: 12,
       generateId: () => 'mood-' + randomBytes(16).toString('hex'),
@@ -121,6 +114,7 @@ function createExpansionEntry({
         '请求格式无效。',
       );
       const request = { action, requestId, payload };
+      validateExpansionRequest(request);
       let placeIds = [];
       if (action === 'campus.browse' || action === 'activity.list') {
         placeIds = PLACE_IDS;
@@ -139,28 +133,48 @@ function createExpansionEntry({
         return success(requestId, await candidate.dispatch(undefined, request));
       }
       if (READ_ACTIONS.includes(action)) {
-        const candidate = service(await load(db), await enabledPlaces(db, places));
+        const { state } = await load(db);
+        const candidate = service(state, await enabledPlaces(db, places));
         return success(requestId, await candidate.dispatch(expansionToken, request));
       }
+      let prepared;
+      if (AUTH_ACTIONS.includes(action) || PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
+        const { state } = await load(db);
+        const candidate = service(state, new Set());
+        if (candidate.needsPreparation(action)) {
+          prepared = await candidate.prepare(expansionToken, request);
+        }
+      }
       const result = await db.runTransaction(async (tx) => {
-        // Recheck the resolved catalogue rows inside the transaction before committing.
-        const candidate = service(await load(tx), await enabledPlaces(tx, places));
+        // Recheck the catalogue rows and the credential snapshot before committing.
+        const { state, bytes } = await load(tx);
+        const candidate = service(
+          state,
+          await enabledPlaces(tx, places),
+          action === 'auth.login' && bytes > MAX_BYTES - SESSION_WRITE_RESERVE,
+        );
         let response;
         try {
-          response = success(requestId, await candidate.dispatch(expansionToken, request));
+          response = success(
+            requestId,
+            await candidate.dispatch(expansionToken, request, prepared),
+          );
         } catch (error) {
-          if (!(error instanceof AppError)) {
-            throw error;
-          }
-          // Failed credential checks must still consume the rate limit.
-          if (!AUTH_ACTIONS.includes(action) && !PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
+          if (!(error instanceof CredentialFailure)) {
             throw error;
           }
           response = failure(requestId, error.code, error.message);
         }
         const body = JSON.stringify(candidate.snapshot());
+        const size = Buffer.byteLength(body);
+        const limit =
+          AUTH_ACTIONS.includes(action) ||
+          PASSWORD_CONFIRMATION_ACTIONS.includes(action) ||
+          CLEANUP_ACTIONS.includes(action)
+            ? MAX_BYTES
+            : MAX_BYTES - AUTH_HEADROOM;
         requireCondition(
-          Buffer.byteLength(body) <= MAX_BYTES,
+          size <= limit || size <= bytes,
           'FORBIDDEN',
           '试用空间已满，请先清理旧记录。',
         );

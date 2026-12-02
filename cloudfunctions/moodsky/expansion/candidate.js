@@ -1,9 +1,11 @@
 const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
 const { createExpansionWorkspace } = require('../shared/expansion-workspace');
+const { AppError } = require('../shared/result');
 const {
-  AUTH_ACTIONS,
+  NICKNAMES,
   PUBLIC_ACTIONS,
+  PASSWORD_CONFIRMATION_ACTIONS,
   conflictUnless,
   invalidUnless,
   requireCondition,
@@ -13,9 +15,14 @@ const {
 const deriveKey = promisify(scrypt);
 const SESSION_AGE = 8 * 60 * 60 * 1000;
 const LIMIT_WINDOW = 15 * 60 * 1000;
+const CLOSE_AGE = 24 * 60 * 60 * 1000;
 const randomSecret = () => randomBytes(24).toString('hex');
 const digest = (value) => createHash('sha256').update(value).digest();
 const secretPattern = /^[a-f0-9]{48}$/;
+const missingSalt = randomBytes(16);
+const missingKey = randomBytes(64);
+
+class CredentialFailure extends AppError {}
 
 function checkedUsername(value) {
   invalidUnless(
@@ -37,6 +44,11 @@ function passwordKey(password, salt) {
   return deriveKey(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
 }
 
+async function newPassword(password) {
+  const salt = randomBytes(16);
+  return { salt, key: await passwordKey(checkedPassword(password), salt) };
+}
+
 function createExpansionCandidate({
   clock = Date.now,
   templates,
@@ -48,6 +60,8 @@ function createExpansionCandidate({
   receiptMaxAge,
   receiptInput,
   writeProjection,
+  callerDigest,
+  replaceLoginSession = false,
 } = {}) {
   const workspace = createExpansionWorkspace({
     clock,
@@ -55,6 +69,7 @@ function createExpansionCandidate({
     canCheckIn,
     allowExternalCard,
     generateId,
+    generateFriendCode: () => randomBytes(8).toString('hex'),
     receiptMaxAge,
     receiptInput,
     writeProjection,
@@ -71,104 +86,9 @@ function createExpansionCandidate({
       },
     ]),
   );
-  const registering = new Set();
-  const sessions = new Map(
-    (state.sessions || []).filter(([, session]) => session.expiresAt > clock()),
-  );
+  const sessions = new Map((state.sessions || []).filter(([, row]) => row.expiresAt > clock()));
+  const closedTokens = new Map((state.closedTokens || []).filter(([, until]) => until > clock()));
   const attempts = new Map((state.attempts || []).filter(([, bucket]) => bucket.until > clock()));
-  const missingSalt = randomBytes(16);
-  const missingKey = randomBytes(64);
-
-  function countAttempt(key, limit) {
-    const now = clock();
-    for (const [id, bucket] of attempts) {
-      if (bucket.until <= now) {
-        attempts.delete(id);
-      }
-    }
-    const bucket = attempts.get(key) || { count: 0, until: now + LIMIT_WINDOW };
-    requireCondition(bucket.count < limit, 'FORBIDDEN', '请稍后再试。');
-    bucket.count += 1;
-    attempts.set(key, bucket);
-  }
-
-  function openSession(account) {
-    for (const [key, session] of sessions) {
-      if (session.expiresAt <= clock()) {
-        sessions.delete(key);
-      }
-    }
-    const token = randomSecret();
-    sessions.set(digest(token).toString('hex'), {
-      id: account.id,
-      expiresAt: clock() + SESSION_AGE,
-    });
-    return { token, accountId: account.id, expiresIn: SESSION_AGE };
-  }
-
-  function resetRecovery(account) {
-    const recoveryCode = randomSecret();
-    account.recovery = digest(recoveryCode);
-    return recoveryCode;
-  }
-
-  async function register(username, { password }) {
-    checkedPassword(password);
-    conflictUnless(!accounts.has(username) && !registering.has(username), '此账号已被使用。');
-    requireCondition(
-      accounts.size + registering.size < maxAccounts,
-      'FORBIDDEN',
-      '本次试用账号名额已满。',
-    );
-    registering.add(username);
-    try {
-      const salt = randomBytes(16);
-      const key = await passwordKey(password, salt);
-      const account = { id: randomSecret(), salt, key };
-      const recoveryCode = resetRecovery(account);
-      accounts.set(username, account);
-      const friendCode = randomBytes(8).toString('hex');
-      workspace.addProfile(account.id, '同学 ' + friendCode.slice(-4).toUpperCase(), friendCode);
-      return { ...openSession(account), recoveryCode };
-    } finally {
-      registering.delete(username);
-    }
-  }
-
-  async function login(username, { password }) {
-    const account = accounts.get(username);
-    const key = await passwordKey(checkedPassword(password), account?.salt || missingSalt);
-    requireCondition(
-      timingSafeEqual(key, account?.key || missingKey) && !!account,
-      'UNAUTHENTICATED',
-      '账号或密码有误。',
-    );
-    return openSession(account);
-  }
-
-  async function recover(username, { recoveryCode, password }) {
-    checkedPassword(password);
-    const account = accounts.get(username);
-    const recovery = account?.recovery;
-    const correct =
-      typeof recoveryCode === 'string' &&
-      secretPattern.test(recoveryCode) &&
-      recovery &&
-      timingSafeEqual(digest(recoveryCode), recovery);
-    requireCondition(correct, 'UNAUTHENTICATED', '账号或恢复码有误。');
-    const salt = randomBytes(16);
-    const key = await passwordKey(password, salt);
-    conflictUnless(account.recovery === recovery, '此恢复码已使用。');
-    account.salt = salt;
-    account.key = key;
-    const updatedCode = resetRecovery(account);
-    for (const [token, session] of sessions) {
-      if (session.id === account.id) {
-        sessions.delete(token);
-      }
-    }
-    return { recoveryCode: updatedCode };
-  }
 
   function sessionKey(token) {
     requireCondition(
@@ -181,38 +101,202 @@ function createExpansionCandidate({
     return key;
   }
 
-  async function close(token, { confirm, password }) {
-    invalidUnless(confirm === 'CLOSE', '请确认注销操作。');
-    const id = sessions.get(sessionKey(token)).id;
-    const [username, account] = [...accounts].find(([, value]) => value.id === id);
-    const key = await passwordKey(checkedPassword(password), account.salt);
-    requireCondition(timingSafeEqual(key, account.key), 'UNAUTHENTICATED', '账号或密码有误。');
-    accounts.delete(username);
-    for (const [keyId, session] of sessions) {
-      if (session.id === id) {
-        sessions.delete(keyId);
+  function openSession(account) {
+    const token = randomSecret();
+    sessions.set(digest(token).toString('hex'), {
+      id: account.id,
+      expiresAt: clock() + SESSION_AGE,
+    });
+    return { token, accountId: account.id, expiresIn: SESSION_AGE };
+  }
+
+  function revokeSessions(id, keep) {
+    for (const [key, session] of sessions) {
+      if (session.id === id && key !== keep) {
+        sessions.delete(key);
       }
     }
-    workspace.removeProfile(id);
-    return { closed: true };
   }
 
-  async function rotateRecovery(token, { password }) {
-    const id = sessions.get(sessionKey(token)).id;
-    countAttempt('rotate:' + id, 8);
-    const account = [...accounts.values()].find((candidate) => candidate.id === id);
-    const key = await passwordKey(checkedPassword(password), account.salt);
-    sessionKey(token);
-    requireCondition(timingSafeEqual(key, account.key), 'FORBIDDEN', '当前密码有误。');
-    return { recoveryCode: resetRecovery(account) };
+  function resetRecovery(account) {
+    const recoveryCode = randomSecret();
+    account.recovery = digest(recoveryCode);
+    return recoveryCode;
   }
 
-  const credentialActions = {
-    'auth.register': register,
-    'auth.login': login,
-    'auth.recover': recover,
-  };
+  function budgets(username) {
+    return [
+      ['global', 240],
+      ...(callerDigest ? [['caller:' + callerDigest, 30]] : []),
+      ['username:' + username, 8],
+    ];
+  }
+
+  function checkBudget(username) {
+    for (const [key, limit] of budgets(username)) {
+      const bucket = attempts.get(key);
+      requireCondition(
+        !bucket || bucket.until <= clock() || bucket.count < limit,
+        'FORBIDDEN',
+        '请稍后再试。',
+      );
+    }
+  }
+
+  function failed(username, code, message) {
+    const now = clock();
+    for (const [key] of budgets(username)) {
+      const bucket = attempts.get(key);
+      attempts.set(
+        key,
+        bucket?.until > now
+          ? { ...bucket, count: bucket.count + 1 }
+          : { count: 1, until: now + LIMIT_WINDOW },
+      );
+    }
+    throw new CredentialFailure(code, message);
+  }
+
+  function closedBefore(token) {
+    return (
+      typeof token === 'string' &&
+      secretPattern.test(token) &&
+      closedTokens.get(digest(token).toString('hex')) > clock()
+    );
+  }
+
+  function subject(token, action, payload) {
+    if (PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
+      if (action === 'account.close') {
+        invalidUnless(payload.confirm === 'CLOSE', '请确认注销操作。');
+      }
+      const key = sessionKey(token);
+      const id = sessions.get(key).id;
+      const [username, account] = [...accounts].find(([, value]) => value.id === id);
+      return { username, account, key };
+    }
+    const username = checkedUsername(payload.username);
+    return { username, account: accounts.get(username) };
+  }
+
+  function fingerprint(account) {
+    return (
+      account &&
+      [
+        account.id,
+        account.salt.toString('hex'),
+        account.key.toString('hex'),
+        account.recovery.toString('hex'),
+      ].join(':')
+    );
+  }
+
+  function checkRegistration(username) {
+    conflictUnless(!accounts.has(username), '此账号已被使用。');
+    requireCondition(accounts.size < maxAccounts, 'FORBIDDEN', '本次试用账号名额已满。');
+  }
+
+  async function prepare(token, request) {
+    const payload = validateExpansionRequest(request);
+    const { action } = request;
+    if (action === 'account.close' && closedBefore(token)) {
+      return {};
+    }
+    const { username, account } = subject(token, action, payload);
+    if (action === 'auth.register') {
+      checkRegistration(username);
+      return { next: await newPassword(payload.password) };
+    }
+    checkBudget(username);
+    const current = fingerprint(account);
+    if (action === 'auth.recover') {
+      checkedPassword(payload.password);
+      const correct =
+        typeof payload.recoveryCode === 'string' &&
+        secretPattern.test(payload.recoveryCode) &&
+        !!account &&
+        timingSafeEqual(digest(payload.recoveryCode), account.recovery);
+      return {
+        current,
+        correct,
+        ...(correct ? { next: await newPassword(payload.password) } : {}),
+      };
+    }
+    if (action === 'account.changePassword') {
+      checkedPassword(payload.newPassword);
+    }
+    const key = await passwordKey(checkedPassword(payload.password), account?.salt || missingSalt);
+    const correct = timingSafeEqual(key, account?.key || missingKey) && !!account;
+    const next =
+      correct && action === 'account.changePassword'
+        ? await newPassword(payload.newPassword)
+        : undefined;
+    return { current, correct, next };
+  }
+
+  const needsPreparation = (action) =>
+    ['auth.register', 'auth.login', 'auth.recover'].includes(action) ||
+    PASSWORD_CONFIRMATION_ACTIONS.includes(action);
+
+  function applyCredential(token, action, payload, prepared) {
+    if (action === 'account.close' && closedBefore(token)) {
+      return { closed: true };
+    }
+    const { username, account, key } = subject(token, action, payload);
+    if (action === 'auth.register') {
+      checkRegistration(username);
+      const created = { id: randomSecret(), ...prepared.next };
+      const recoveryCode = resetRecovery(created);
+      accounts.set(username, created);
+      const name = NICKNAMES[randomBytes(1)[0] % NICKNAMES.length];
+      workspace.addProfile(created.id, name, randomBytes(8).toString('hex'));
+      return { ...openSession(created), recoveryCode };
+    }
+    checkBudget(username);
+    conflictUnless(fingerprint(account) === prepared.current, '账号资料已更新，请重新操作。');
+    if (!prepared.correct) {
+      if (action === 'auth.recover') {
+        failed(username, 'UNAUTHENTICATED', '账号或恢复码有误。');
+      }
+      if (action === 'auth.login') {
+        failed(username, 'UNAUTHENTICATED', '账号或密码有误。');
+      }
+      failed(username, 'FORBIDDEN', '当前密码有误。');
+    }
+
+    switch (action) {
+      case 'auth.login': {
+        attempts.delete('username:' + username);
+        if (replaceLoginSession) {
+          const oldest = [...sessions].find(([, session]) => session.id === account.id);
+          if (oldest) {
+            sessions.delete(oldest[0]);
+          }
+        }
+        return openSession(account);
+      }
+      case 'auth.recover':
+        Object.assign(account, prepared.next);
+        revokeSessions(account.id);
+        return { recoveryCode: resetRecovery(account) };
+      case 'account.rotateRecovery':
+        return { recoveryCode: resetRecovery(account) };
+      case 'account.changePassword':
+        Object.assign(account, prepared.next);
+        revokeSessions(account.id, key);
+        return { saved: true };
+      case 'account.close':
+        accounts.delete(username);
+        revokeSessions(account.id);
+        workspace.removeProfile(account.id);
+        closedTokens.set(key, clock() + CLOSE_AGE);
+        return { closed: true };
+    }
+  }
+
   return {
+    prepare,
+    needsPreparation,
     snapshot() {
       return {
         accounts: [...accounts].map(([username, account]) => [
@@ -226,30 +310,21 @@ function createExpansionCandidate({
         ]),
         sessions: [...sessions],
         attempts: [...attempts],
+        closedTokens: [...closedTokens],
         workspace: workspace.snapshot(),
       };
     },
-    async dispatch(token, request) {
+    async dispatch(token, request, prepared) {
       const payload = validateExpansionRequest(request);
-      if (request.action === 'account.close') {
-        const account = sessions.get(sessionKey(token)).id;
-        countAttempt('close:' + account, 8);
-        return close(token, payload);
+      const { action } = request;
+      if (needsPreparation(action)) {
+        return applyCredential(token, action, payload, prepared || (await prepare(token, request)));
       }
-      if (request.action === 'auth.logout') {
+      if (action === 'auth.logout') {
         sessions.delete(sessionKey(token));
         return { signedOut: true };
       }
-      if (request.action === 'account.rotateRecovery') {
-        return rotateRecovery(token, payload);
-      }
-      if (AUTH_ACTIONS.includes(request.action)) {
-        countAttempt('credential-requests', 30);
-        const username = checkedUsername(payload.username);
-        countAttempt(username, 8);
-        return credentialActions[request.action](username, payload);
-      }
-      if (PUBLIC_ACTIONS.includes(request.action)) {
+      if (PUBLIC_ACTIONS.includes(action)) {
         return workspace.dispatch(null, request);
       }
       return workspace.dispatch(sessions.get(sessionKey(token)).id, request);
@@ -257,4 +332,4 @@ function createExpansionCandidate({
   };
 }
 
-module.exports = { createExpansionCandidate };
+module.exports = { createExpansionCandidate, CredentialFailure };

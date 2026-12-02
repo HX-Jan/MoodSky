@@ -16,7 +16,7 @@ const { AppError } = require('../../shared/result');
 const { reviewStore } = require('../../modules/review/demo-store');
 const { reviewDemoService } = require('../../modules/review/demo-service');
 const { STICKER_CATALOG } = require('../../modules/review/demo-data');
-const { LIMITS } = require('../../shared/constants');
+const { LIMITS, WEATHER_TYPES } = require('../../shared/constants');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
 const { reviewReader, reviewErrorMessage } = require('../../modules/review/reader');
 const reviewCloudService = require('../../modules/review/service');
@@ -232,6 +232,7 @@ const pageDefinition = {
           weeks: [],
           monthRecordCount: 0,
           monthSummary: '',
+          emotionSummary: null,
           calendarBusy: false,
           calendarError: '登录状态已变化，请重新读取。',
           decorationVersion: 0,
@@ -289,6 +290,7 @@ const pageDefinition = {
         weeks: [],
         monthRecordCount: 0,
         monthSummary: '',
+        emotionSummary: null,
         calendarBusy: false,
         decorationState: '',
         decorationStateText: '',
@@ -424,6 +426,7 @@ const pageDefinition = {
       weeks: [],
       monthRecordCount: 0,
       monthSummary: '',
+      emotionSummary: null,
     });
     if (needsLogin) {
       return true;
@@ -442,6 +445,7 @@ const pageDefinition = {
         monthRecordCount: data.recordCount,
         monthSummary:
           data.recordCount > 0 ? '本月 ' + data.recordCount + ' 条记录' : '本月暂无记录',
+        ...(data.emotionSummary ? { emotionSummary: data.emotionSummary } : {}),
         calendarBusy: false,
       });
       return true;
@@ -457,6 +461,7 @@ const pageDefinition = {
         weeks: [],
         monthRecordCount: 0,
         monthSummary: '',
+        emotionSummary: null,
       });
       return false;
     }
@@ -464,15 +469,36 @@ const pageDefinition = {
   async _previewCalendar(month) {
     const actor = this._preview.currentActor();
     const days = actor
-      ? (await this._preview.call(actor, 'journal.days')).filter(
+      ? (await this._preview.call(actor, 'journal.days', { month })).filter(
           ({ date }) => monthOf(date) === month,
         )
       : [];
+    if (actor !== this._preview.currentActor()) {
+      throw new AppError('UNAUTHENTICATED', '请重新查看月历。');
+    }
+    const counts = {};
+    for (const day of days) {
+      for (const [code, count] of Object.entries(
+        day.distribution || { [day.weather]: day.count },
+      )) {
+        counts[code] = (counts[code] || 0) + count;
+      }
+    }
     return {
       month,
       recordCount: days.reduce((count, day) => count + day.count, 0),
+      emotionSummary: {
+        days: days.length,
+        weather: WEATHER_TYPES.filter(({ code }) => counts[code]).map((weather) => ({
+          ...weather,
+          count: counts[weather.code],
+        })),
+      },
       entries: days.map((day) => ({ ...day, id: day.date })),
     };
+  },
+  onRecordToday() {
+    navigateOnce(this, wx, '/pages/today/index', 'switchTab');
   },
   onLoginForCalendar() {
     navigateOnce(this, wx, expansionLoginUrl('calendar'));

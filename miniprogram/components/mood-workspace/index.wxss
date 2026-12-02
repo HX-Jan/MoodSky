@@ -562,3 +562,257 @@ button[disabled] {
   margin-bottom: 6rpx;
   font-size: 29rpx;
 }
+
+.sign-in-panel {
+  padding: 38rpx 28rpx 34rpx;
+  text-align: center;
+  background: var(--color-brand-soft);
+}
+.signin-weather {
+  display: block;
+  width: 104rpx;
+  height: 104rpx;
+  margin: 0 auto 10rpx;
+}
+.signin-copy {
+  margin: 0 auto 16rpx;
+}
+.sign-in-panel .primary-button {
+  width: fit-content;
+  min-width: 200rpx;
+  margin: 0 auto;
+  padding: 0 28rpx;
+  border-radius: 100rpx;
+}
+.text-button {
+  margin: 0;
+  padding: 0 14rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  background: transparent;
+  font-size: 26rpx;
+  line-height: 1.4;
+}
+.danger-label {
+  color: var(--color-danger);
+}
+.picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.field,
+.toggle-line {
+  min-height: 44px;
+}
+.friend-row,
+.friend-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.friend-row + .friend-row {
+  border-top: 1rpx solid var(--color-border);
+}
+.friend-row .controls {
+  margin-top: 0;
+}
+.profile-top,
+.invite-section,
+.recommendation {
+  margin-bottom: 20rpx;
+}
+.profile-top {
+  padding: 0 24rpx 14rpx;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+.profile-top .profile-identity {
+  margin-bottom: 0;
+  padding: 14rpx 0;
+}
+.profile-section {
+  padding: 8rpx 0 14rpx;
+}
+.profile-section .heading,
+.support-heading {
+  font-size: 26rpx;
+  color: var(--color-muted);
+}
+.support-heading {
+  display: flex;
+  align-items: end;
+  min-height: 60rpx;
+}
+.count-badge,
+.route-tag,
+.entry-chips text {
+  padding: 2rpx 10rpx;
+  border-radius: 99rpx;
+  background: var(--color-brand-soft);
+  color: var(--color-primary);
+  font-size: 23rpx;
+}
+.count-badge {
+  flex: none;
+}
+.selectable-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3rpx;
+}
+.selectable-code text:first-child {
+  max-width: 100%;
+  padding: 5rpx 9rpx;
+  border-radius: 10rpx;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--color-text);
+  font: 24rpx/1.5 monospace;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.account-session-actions {
+  padding: 18rpx 0;
+  text-align: center;
+}
+.account-session-actions .choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.recommendation {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 24rpx;
+  background: var(--color-brand-soft);
+}
+.entry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5rpx;
+}
+.entry-chips text {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.diary-weather {
+  width: 78rpx;
+  height: 78rpx;
+  flex: none;
+}
+.diary-body {
+  margin: 18rpx 0 8rpx;
+  line-height: 1.75;
+}
+.diary-tags {
+  margin-top: 8rpx;
+}
+.postcard-top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+.postcard-weather {
+  width: 80rpx;
+  height: 80rpx;
+  flex: none;
+}
+.postcard-top .card-meta {
+  margin-top: 0;
+}
+.postcard-top .card-meta text {
+  padding: 3rpx 11rpx;
+  border-radius: 99rpx;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 24rpx;
+}
+.weather-card {
+  background: var(--color-brand-soft);
+}
+.weather-card.weather-SUNNY {
+  background: #fcf3d6;
+}
+.weather-card.weather-PARTLY_CLOUDY {
+  background: #e5f2e8;
+}
+.weather-card.weather-CLOUDY {
+  background: #edf1f5;
+}
+.weather-card.weather-RAINY {
+  background: #e6eef9;
+}
+.weather-card.weather-STORMY,
+.weather-card.weather-TYPHOON {
+  background: #eee8f5;
+}
+.weather-card.weather-CUSTOM {
+  background: #f6ebdf;
+}
+.card-footer .controls {
+  margin-top: 0;
+}
+.route-tip {
+  margin-top: 8rpx;
+  padding: 6rpx 11rpx;
+  background: var(--color-brand-soft);
+  border-radius: 12rpx;
+  font-size: 24rpx;
+}
+.campus-route .node-label {
+  padding-left: 14rpx;
+  border-left: 2rpx solid var(--color-border);
+}
+.campus-route .route-place::before {
+  content: '•';
+  color: var(--color-primary);
+  margin-right: 6rpx;
+}
+.invite-section {
+  padding: 0 8rpx;
+}
+.invite-section .invite-button {
+  margin-left: auto;
+  margin-right: 0;
+  width: auto;
+  min-width: 170rpx;
+}
+@media (max-width: 340px) {
+  .panel {
+    padding: 20rpx;
+  }
+  .profile-menu,
+  .profile-top {
+    padding-left: 16rpx;
+    padding-right: 16rpx;
+  }
+  .journal-summary {
+    gap: 6rpx;
+  }
+  .journal-time {
+    max-width: 94rpx;
+    white-space: normal;
+  }
+  .card-filters {
+    gap: 8rpx;
+  }
+  .campus-route {
+    flex-wrap: wrap;
+  }
+  .campus-route .grow {
+    flex-basis: 100%;
+  }
+  .route-action {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}

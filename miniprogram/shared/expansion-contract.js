@@ -1,5 +1,16 @@
 const { AppError } = require('./result');
 
+const NICKNAMES = Object.freeze([
+  '晴空旅人',
+  '湖畔散步',
+  '书屋常客',
+  '晚风听雨',
+  '旗山漫游',
+  '安静看云',
+  '暖阳小憩',
+  '森林收集者',
+]);
+
 const AUDIENCES = Object.freeze([
   { id: 'SELF', label: '仅自己' },
   { id: 'PUBLIC', label: '公开' },
@@ -22,7 +33,11 @@ const READ_ACTIONS = Object.freeze([
 ]);
 const PUBLIC_ACTIONS = Object.freeze(['campus.browse']);
 const AUTH_ACTIONS = Object.freeze(['auth.register', 'auth.login', 'auth.recover', 'auth.logout']);
-const PASSWORD_CONFIRMATION_ACTIONS = Object.freeze(['account.close', 'account.rotateRecovery']);
+const PASSWORD_CONFIRMATION_ACTIONS = Object.freeze([
+  'account.close',
+  'account.rotateRecovery',
+  'account.changePassword',
+]);
 
 function requireCondition(condition, code, message) {
   if (!condition) {
@@ -84,6 +99,7 @@ function validateExpansionRequest(request) {
 
 module.exports = {
   AUDIENCES,
+  NICKNAMES,
   AUTH_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,

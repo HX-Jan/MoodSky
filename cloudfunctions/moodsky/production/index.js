@@ -10,7 +10,7 @@ const { createProductionAccounts } = require('./accounts');
 const { createPhoneLogin } = require('./phone-login');
 const { createExpansionEntry } = require('../expansion/entry');
 const { createCleanupReceiptSigner } = require('../identity');
-const { createHash } = require('node:crypto');
+const { createHash, createHmac } = require('node:crypto');
 const {
   APP_ID,
   ENV_ID,
@@ -57,6 +57,8 @@ function createProductionEntry({
           caller?.identityFromCurrentInvocation !== true ||
           caller.APPID !== APP_ID ||
           caller.ENV !== ENV_ID ||
+          typeof caller.OPENID !== 'string' ||
+          !caller.OPENID ||
           !['wx_client', 'wx_devtools'].includes(caller.SOURCE)
         ) {
           return failure(requestId, 'FORBIDDEN', '请从 MoodSky 小程序打开。');
@@ -74,6 +76,10 @@ function createProductionEntry({
           clock: () => now().getTime(),
           allowExternalCards: expansionSharingEnabled,
           writesPaused: config.campusCheckinWritesPaused === true,
+          callerDigest: createHmac('sha256', config.identityKey)
+            .update('expansion-attempt-v1\0')
+            .update(caller.OPENID)
+            .digest('hex'),
         })(request);
       }
       validateRequest(request);

@@ -200,7 +200,7 @@ test('the preview stays closed for production and keeps synthetic actors isolate
   );
   const preview = getPreview({ expansionPreview: true, cloudEnabled: false });
   const date = preview.today();
-  assert.equal(preview.call(null, 'campus.browse').length, 4);
+  assert.equal(preview.call(null, 'campus.browse').length, 5);
   const [a, b] = preview.profiles;
   preview.call(a.id, 'journal.createEntry', { date, weather: 'SUNNY' });
   assert.equal(preview.call(a.id, 'journal.listDay', { date }).length, 1);
@@ -391,6 +391,172 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   await profile.rotateRecovery(submit);
   assert.equal(profile.data.rotatedRecoveryCode, code);
   definition.pageLifetimes.hide.call(profile);
+  assert.equal(profile.data.rotatedRecoveryCode, code);
+  assert.equal(profile.data.rotationOpen, true);
+  profile.confirmRecoverySaved();
   assert.equal(profile.data.rotatedRecoveryCode, '');
-  assert.equal(profile.data.rotationOpen, false);
+});
+
+test('blocking hides both public cards and does not transfer the right to unblock', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  const publish = (owner) => {
+    const entry = call(owner, 'journal.createEntry', { date: DATE, weather: 'SUNNY' });
+    const card = call(owner, 'weatherCard.save', {
+      sourceId: entry.id,
+      audience: 'PUBLIC',
+      includeDate: true,
+    });
+    return call(owner, 'weatherCard.publish', { cardId: card.id, expectedVersion: 1 }).id;
+  };
+  const aCard = publish('A');
+  const bCard = publish('B');
+  call('A', 'activity.start', { templateId: 'route', friendId: 'B', deadline: NOW + 1000 });
+  call('A', 'friend.block', { friendId: 'B' });
+  assert.equal(call('A', 'activity.list')[0].status, 'ended');
+  assert.deepEqual(call('B', 'friend.list'), []);
+  assert.throws(() => call('B', 'friend.request', { friendId: 'A' }), { code: 'CONFLICT' });
+  call('B', 'friend.block', { friendId: 'A' });
+  assert.throws(() => call('B', 'friend.unblock', { friendId: 'A' }), { code: 'NOT_FOUND' });
+  assert.equal(call('A', 'friend.list')[0].status, 'blocked');
+  assert.throws(() => call('A', 'weatherCard.get', { cardId: bCard }), { code: 'NOT_FOUND' });
+  assert.throws(() => call('B', 'weatherCard.get', { cardId: aCard }), { code: 'NOT_FOUND' });
+  call('A', 'friend.unblock', { friendId: 'B' });
+  assert.deepEqual(call('A', 'friend.list'), []);
+  assert.deepEqual(call('B', 'friend.list'), []);
+});
+
+test('card versions follow source edits, place removal, and audience removals', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  const task = call('A', 'activity.start', { templateId: 'route', deadline: NOW + 1000 });
+  const visit = { activityId: task.id, nodeId: 'a' };
+  call('A', 'activity.checkIn', visit);
+  const source = call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY', visit });
+  const content = {
+    sourceId: source.id,
+    audience: 'FRIENDS_INCLUDE',
+    friends: ['B'],
+    includeWeather: true,
+    includePlace: true,
+  };
+  assert.throws(() => call('A', 'weatherCard.save', { ...content, note: '私人短句' }), {
+    code: 'INVALID_INPUT',
+  });
+  const card = call('A', 'weatherCard.save', content);
+  const read = () => call('A', 'weatherCard.get', { cardId: card.id });
+  const publish = () =>
+    call('A', 'weatherCard.publish', { cardId: card.id, expectedVersion: read().version });
+  publish();
+  call('A', 'journal.updateEntry', {
+    entryId: source.id,
+    expectedVersion: 1,
+    weather: 'RAINY',
+    date: DATE,
+  });
+  assert.deepEqual([read().published, read().version], [false, 3]);
+  call('A', 'weatherCard.save', { ...content, cardId: card.id, expectedVersion: 3 });
+  publish();
+  call('A', 'journal.unlinkVisit', { entryId: source.id, expectedVersion: 2 });
+  assert.deepEqual(
+    [read().published, read().version, read().fields],
+    [false, 6, { weather: 'RAINY' }],
+  );
+  publish();
+  call('B', 'friend.end', { friendId: 'A' });
+  befriend('A', 'B');
+  assert.deepEqual([read().published, read().version, read().friends], [false, 8, []]);
+  assert.throws(() => call('B', 'weatherCard.get', { cardId: card.id }), { code: 'NOT_FOUND' });
+  assert.throws(() => call('B', 'weatherCard.delete', { cardId: card.id, expectedVersion: 8 }), {
+    code: 'NOT_FOUND',
+  });
+  assert.throws(() => call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 7 }), {
+    code: 'CONFLICT',
+  });
+  call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 8 });
+  assert.equal(call('A', 'journal.listDay', { date: DATE }).length, 1);
+});
+
+test('single-account quotas enforce each ceiling and expired activities release slots', () => {
+  let now = NOW;
+  const service = createExpansionWorkspace({
+    clock: () => now,
+    canCheckIn: () => true,
+    templates: [TEMPLATE],
+  });
+  for (let i = 0; i < 22; i += 1) {
+    service.addProfile('actor-' + i, '测试资料');
+  }
+  let sequence = 0;
+  const call = (action, payload, self = 'actor-0') =>
+    service.dispatch(self, { action, payload, requestId: 'test-quota-' + ++sequence });
+  const journal = { date: DATE, weather: 'SUNNY' };
+  const entry = call('journal.createEntry', journal);
+  for (let i = 1; i < 20; i += 1) {
+    call('journal.createEntry', journal);
+  }
+  assert.throws(() => call('journal.createEntry', journal), { code: 'FORBIDDEN' });
+  for (let offset = 1; offset < 15; offset += 1) {
+    const date = new Date(NOW - offset * 86400000).toISOString().slice(0, 10);
+    for (let i = 0; i < 20; i += 1) {
+      call('journal.createEntry', { ...journal, date });
+    }
+  }
+  assert.throws(() => call('journal.createEntry', { ...journal, date: '2026-11-08' }), {
+    code: 'FORBIDDEN',
+  });
+  call('journal.createEntry', journal, 'actor-1');
+  const card = { sourceId: entry.id, audience: 'SELF', includeDate: true };
+  for (let i = 0; i < 100; i += 1) {
+    call('weatherCard.save', card);
+  }
+  assert.throws(() => call('weatherCard.save', card), { code: 'FORBIDDEN' });
+  const activity = { templateId: TEMPLATE.id, deadline: NOW + 10000 };
+  for (let i = 0; i < 10; i += 1) {
+    assert.ok(call('activity.start', activity).deadline - NOW >= 21600000);
+  }
+  assert.throws(() => call('activity.start', activity), { code: 'FORBIDDEN' });
+  now += 21600000;
+  assert.ok(
+    service.snapshot().collaboration.activities.every(([, row]) => row.status === 'expired'),
+  );
+  assert.ok(call('activity.start', { ...activity, deadline: now + 10000 }));
+  for (let i = 1; i <= 20; i += 1) {
+    call('friend.request', { friendId: 'actor-' + i });
+  }
+  assert.throws(() => call('friend.request', { friendId: 'actor-21' }), { code: 'FORBIDDEN' });
+});
+
+test('calendar uses saved time, with day counts, month filtering, and deletion fallback', () => {
+  const { call, advance } = fixture();
+  call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY' });
+  call('A', 'journal.createEntry', { date: '2026-11-30', weather: 'CUSTOM', weatherName: '晨雾' });
+  advance(1000);
+  const newest = call('A', 'journal.createEntry', { date: DATE, weather: 'RAINY' });
+  assert.deepEqual(call('A', 'journal.days', { month: '2026-12' }), [
+    { date: DATE, weather: 'RAINY', count: 2, distribution: { SUNNY: 1, RAINY: 1 } },
+  ]);
+  assert.equal(call('A', 'journal.days', { month: '2026-11' })[0].weatherName, '晨雾');
+  call('A', 'journal.deleteEntry', { entryId: newest.id, expectedVersion: 1 });
+  assert.equal(call('A', 'journal.days', { month: '2026-12' })[0].weather, 'SUNNY');
+});
+
+test('declined requests cool down, reciprocal requests connect, and profiles use preset values', () => {
+  const { call, advance } = fixture();
+  call('A', 'friend.request', { friendId: 'B' });
+  call('B', 'friend.decide', { friendId: 'A', accept: false });
+  assert.throws(() => call('A', 'friend.request', { friendId: 'B' }), { code: 'CONFLICT' });
+  advance(7 * 86400000);
+  call('A', 'friend.request', { friendId: 'B' });
+  assert.equal(call('B', 'friend.request', { friendId: 'A' })[0].status, 'accepted');
+  assert.throws(() => call('A', 'profile.update', { nicknameKey: '自填昵称' }), {
+    code: 'INVALID_INPUT',
+  });
+  assert.throws(() => call('A', 'profile.update', { avatarWeather: 'not-an-icon' }), {
+    code: 'INVALID_INPUT',
+  });
+  call('A', 'profile.update', { nicknameKey: '晴空旅人', avatarWeather: 'SUNNY' });
+  const exported = call('B', 'account.export');
+  assert.deepEqual(exported.friends, [{ name: '晴空旅人', status: 'accepted', incoming: true }]);
+  assert.equal(call('A', 'account.export').profile.avatarWeather, 'SUNNY');
 });
