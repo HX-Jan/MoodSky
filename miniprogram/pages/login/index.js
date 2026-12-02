@@ -110,7 +110,7 @@ const pageDefinition = {
     this.setData({ wechatLoginBusy: true, passwordNotice: '' });
     try {
       const result = await this.workspace.credentials('auth.' + mode, {
-        username: username.trim(),
+        username,
         password,
         ...(mode === 'recover' ? { recoveryCode: recoveryCode.trim() } : {}),
       });

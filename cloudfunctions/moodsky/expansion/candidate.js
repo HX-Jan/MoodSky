@@ -25,17 +25,15 @@ const missingKey = randomBytes(64);
 class CredentialFailure extends AppError {}
 
 function checkedUsername(value) {
-  invalidUnless(
-    typeof value === 'string' && /^[A-Za-z0-9_]{4,24}$/.test(value),
-    '账号需包含 4 至 24 位字母、数字或下划线。',
-  );
-  return value.toLowerCase();
+  const username = typeof value === 'string' ? value.trim() : '';
+  invalidUnless(username.length > 0, '请输入账号。');
+  return username.toLowerCase();
 }
 
 function checkedPassword(value) {
   invalidUnless(
-    typeof value === 'string' && Array.from(value).length >= 15 && Array.from(value).length <= 64,
-    '请填写 15 至 64 个字符的密码。',
+    typeof value === 'string' && Array.from(value).length >= 8,
+    '密码至少需要 8 个字符。',
   );
   return value;
 }
@@ -124,11 +122,17 @@ function createExpansionCandidate({
     return recoveryCode;
   }
 
+  // Keep the existing short-name counters and bound the size of new counter keys.
+  const usernameBudgetKey = (username) =>
+    username.length <= 24
+      ? 'username:' + username
+      : 'username-sha256:' + digest(JSON.stringify(username)).toString('hex');
+
   function budgets(username) {
     return [
       ['global', 240],
       ...(callerDigest ? [['caller:' + callerDigest, 30]] : []),
-      ['username:' + username, 8],
+      [usernameBudgetKey(username), 8],
     ];
   }
 
@@ -266,7 +270,7 @@ function createExpansionCandidate({
 
     switch (action) {
       case 'auth.login': {
-        attempts.delete('username:' + username);
+        attempts.delete(usernameBudgetKey(username));
         if (replaceLoginSession) {
           const oldest = [...sessions].find(([, session]) => session.id === account.id);
           if (oldest) {

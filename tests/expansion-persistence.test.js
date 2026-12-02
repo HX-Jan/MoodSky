@@ -492,3 +492,53 @@ test('cold storage restores an original mutation and keeps account and environme
   assert.deepEqual(await restart.call('account.close', close), { closed: true });
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });
+
+test('flexible account names and eight-character passwords work through the credential lifecycle', async () => {
+  const { db, inspect } = fixture();
+  const call = localPilot(db);
+  const username = '测'.repeat(30) + '+A#! 👋';
+  const shortPassword = 'a1!?字😊z';
+  const password = shortPassword + '#';
+  const credentials = { username, password };
+
+  assert.equal(
+    (await call('auth.register', { ...credentials, username: '  ' })).error.code,
+    'INVALID_INPUT',
+  );
+  assert.equal(
+    (await call('auth.register', { ...credentials, password: shortPassword })).error.code,
+    'INVALID_INPUT',
+  );
+  assert.equal((await call('auth.register', { username: '!', password })).ok, true);
+
+  const registered = await call('auth.register', credentials);
+  assert.equal(registered.ok, true);
+  const normalized = { username: ' ' + username.toLowerCase() + ' ', password };
+  const login = await call('auth.login', normalized);
+  assert.equal(login.data.accountId, registered.data.accountId);
+  assert.equal((await call('auth.register', normalized)).error.code, 'CONFLICT');
+
+  assert.equal(
+    (await call('auth.login', { ...credentials, password: 'wrong567' })).error.code,
+    'UNAUTHENTICATED',
+  );
+  const state = JSON.parse(inspect()[stateCollection + ':' + stateId].body);
+  assert.ok(state.attempts.some(([key]) => /^username-sha256:[a-f0-9]{64}$/.test(key)));
+  assert.ok(!state.attempts.some(([key]) => key.includes('👋')));
+
+  const auth = { username, recoveryCode: registered.data.recoveryCode };
+  assert.equal(
+    (await call('auth.recover', { ...auth, password: shortPassword })).error.code,
+    'INVALID_INPUT',
+  );
+  const longPassword = '长🪁!'.repeat(60);
+  assert.equal((await call('auth.recover', { ...auth, password: longPassword })).ok, true);
+  const recovered = await call('auth.login', { username, password: longPassword });
+  assert.equal(recovered.data.accountId, registered.data.accountId);
+
+  const update = (newPassword) =>
+    call('account.changePassword', { password: longPassword, newPassword }, recovered.data.token);
+  assert.equal((await update(shortPassword)).error.code, 'INVALID_INPUT');
+  assert.equal((await update('12345678')).ok, true);
+  assert.equal((await call('auth.login', { username, password: '12345678' })).ok, true);
+});
