@@ -10,6 +10,7 @@ const { rememberLogin, readPhoneSession } = require('../../modules/account/login
 const { phoneAuthorizationNotice } = require('../../modules/account/phone-authorization');
 const { createPhoneSignIn } = require('../../modules/account/phone-signin');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
+const { checkedNickname, NICKNAME_LIMIT } = require('../../shared/expansion-contract');
 const { openPrivacyContract, clearPrivacyNotice } = require('../../modules/system/privacy');
 const {
   navigateOnce,
@@ -28,6 +29,7 @@ const pageDefinition = {
   data: {
     agreed: false,
     passwordMode: 'login',
+    nicknameLimit: NICKNAME_LIMIT,
     independentLogin: expansionCloudReady(environment),
     phoneLoginEnabled:
       environment.releaseProfile === 'production' && environment.phoneLoginEnabled === true,
@@ -94,7 +96,7 @@ const pageDefinition = {
       return;
     }
     const mode = this.data.passwordMode;
-    const { username, password, confirmPassword, recoveryCode } = event.detail.value;
+    const { username, password, confirmPassword, recoveryCode, nickname } = event.detail.value;
     if (!this.data.agreed) {
       this.setData({ passwordNotice: '请先阅读并同意隐私保护指引。' });
       return;
@@ -109,10 +111,12 @@ const pageDefinition = {
     }
     this.setData({ wechatLoginBusy: true, passwordNotice: '' });
     try {
+      const customNickname = mode === 'register' && nickname?.trim();
       const result = await this.workspace.credentials('auth.' + mode, {
         username,
         password,
         ...(mode === 'recover' ? { recoveryCode: recoveryCode.trim() } : {}),
+        ...(customNickname ? { nickname: checkedNickname(customNickname) } : {}),
       });
       if (this._disposed || this._passwordAttempt !== attempt) {
         return;

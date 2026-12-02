@@ -4,6 +4,7 @@ const { validateJournalInput, REQUEST_ID_PATTERN } = require('./validation');
 const {
   PUBLIC_ACTIONS,
   NICKNAMES,
+  checkedNickname,
   cardAudience,
   invalidUnless,
   requireCondition,
@@ -344,10 +345,10 @@ function createExpansionWorkspace({
     return { id: cardId };
   }
 
-  function updateProfile(self, { nicknameKey, avatarWeather }) {
+  function updateProfile(self, { nickname, nicknameKey, avatarWeather }) {
     const profile = readProfile(self);
     invalidUnless(
-      nicknameKey === undefined || NICKNAMES.includes(nicknameKey),
+      nicknameKey === undefined || (nickname === undefined && NICKNAMES.includes(nicknameKey)),
       '请选择列表中的昵称。',
     );
     invalidUnless(
@@ -356,11 +357,17 @@ function createExpansionWorkspace({
         WEATHER_TYPES.some(({ code }) => code === avatarWeather),
       '请选择内置天气头像。',
     );
-    profiles.set(self, {
+    const name = nickname === undefined ? (nicknameKey ?? profile.name) : checkedNickname(nickname);
+    const updated = {
       ...profile,
-      ...(nicknameKey === undefined ? {} : { name: nicknameKey, nicknameKey }),
+      name,
+      ...(nicknameKey === undefined ? {} : { nicknameKey }),
       ...(avatarWeather === undefined ? {} : { avatarWeather }),
-    });
+    };
+    if (nickname !== undefined) {
+      delete updated.nicknameKey;
+    }
+    profiles.set(self, updated);
     return readProfile(self);
   }
 
@@ -461,7 +468,20 @@ function createExpansionWorkspace({
     'campus.browse': collaboration.actions['campus.browse'],
   };
 
+  const writeKey = (self, requestId) => JSON.stringify([self, requestId]);
+  const writeInput = (action, payload) => receiptInput(JSON.stringify([action, payload]));
+  function checkedReceipt(key, input) {
+    const receipt = receipts.get(key);
+    if (receipt) {
+      conflictUnless(receipt[0] === input, '同一请求标识不能提交不同的操作。');
+    }
+    return receipt;
+  }
+
   return {
+    hasReceipt(self, { action, requestId, payload }) {
+      return Boolean(checkedReceipt(writeKey(self, requestId), writeInput(action, payload)));
+    },
     addProfile(id, name, friendCode) {
       profiles.set(id, Object.freeze({ id, name, ...(friendCode ? { friendCode } : {}) }));
     },
@@ -516,11 +536,10 @@ function createExpansionWorkspace({
         typeof requestId === 'string' && REQUEST_ID_PATTERN.test(requestId),
         '请求标识无效。',
       );
-      const key = JSON.stringify([self, requestId]);
-      const input = receiptInput(JSON.stringify([action, payload]));
-      const receipt = receipts.get(key);
+      const key = writeKey(self, requestId);
+      const input = writeInput(action, payload);
+      const receipt = checkedReceipt(key, input);
       if (receipt) {
-        conflictUnless(receipt[0] === input, '同一请求标识不能提交不同的操作。');
         return JSON.parse(JSON.stringify(receipt[1]));
       }
       const result = writeProjection(action, writes[action](self, payload));

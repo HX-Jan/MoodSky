@@ -218,13 +218,13 @@
       <view class="profile-identity">
         <image class="profile-avatar-icon" src="/assets/jiaqi/{{profile.avatarWeather || 'user-active'}}.png" mode="aspectFit" />
         <view class="profile-name grow">{{profile.name}}</view>
-        <button class="text-button" bindtap="editProfile">{{avatarEditor ? '收起' : '更换'}}</button>
+        <button class="text-button" bindtap="editProfile">{{avatarEditor ? '收起' : '编辑资料'}}</button>
       </view>
       <view class="friend-code-row"><view class="selectable-code grow"><text user-select="{{true}}">{{profile.friendCode}}</text><text class="muted">好友码 · 长按选中复制</text></view><button class="text-button" bindtap="rotateFriendCode">重置</button></view>
       <view wx:if="{{avatarEditor}}" class="profile-section">
-        <picker range="{{nicknames}}" value="{{avatarEditor.nickname}}" data-field="nickname" bindchange="chooseProfileOption"><view class="field picker-row"><text>昵称</text><text>{{nicknames[avatarEditor.nickname]}} ›</text></view></picker>
-        <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" data-field="avatar" bindchange="chooseProfileOption"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
-        <button class="primary" bindtap="saveProfile">保存资料</button>
+        <input class="field" value="{{avatarEditor.nickname}}" aria-label="昵称" placeholder="昵称（最多 {{nicknameLimit}} 个字符）" maxlength="-1" bindinput="changeNickname" />
+        <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" bindchange="chooseProfileAvatar"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
+        <button class="primary" bindtap="saveProfile" disabled="{{busy}}">保存资料</button>
       </view>
     </view>
     <view class="profile-menu">

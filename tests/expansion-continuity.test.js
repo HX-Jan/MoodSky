@@ -555,7 +555,11 @@ test('a registration completed while hidden retains its recovery code until conf
   wx.cloud.callFunction = ({ data }) =>
     new Promise((resolve) => {
       assert.equal(data.expansionAction, 'auth.register');
-      assert.deepEqual(data.payload, { username: '用户+!@#1', password: 'p@ssw0rd' });
+      assert.deepEqual(data.payload, {
+        username: '用户+!@#1',
+        password: 'p@ssw0rd',
+        nickname: '橘子 Tea#7 ☀',
+      });
       finish = () =>
         resolve({
           result: {
@@ -570,6 +574,7 @@ test('a registration completed while hidden retains its recovery code until conf
     detail: {
       value: {
         username: '用户+!@#1',
+        nickname: ' 橘子 Tea#7 ☀ ',
         password: 'p@ssw0rd',
         confirmPassword: 'p@ssw0rd',
       },
@@ -582,4 +587,34 @@ test('a registration completed while hidden retains its recovery code until conf
   assert.equal(login.data.recoveryCode, 'synthetic-code');
   login.onPasswordContinue();
   assert.equal(login.data.recoveryCode, '');
+});
+
+test('the profile editor prefills the current nickname and saves edits from free text', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  let name = '晴空旅人';
+  const call = wx.cloud.callFunction;
+  wx.cloud.callFunction = async (request) => {
+    const { apiVersion, requestId, expansionAction, payload } = request.data;
+    if (expansionAction === 'account.me') {
+      return {
+        result: { apiVersion, requestId, ok: true, data: { name, avatarWeather: 'SUNNY' } },
+      };
+    }
+    if (expansionAction === 'profile.update') {
+      assert.deepEqual(payload, { nickname: 'Tea#5 🍵 中文', avatarWeather: 'SUNNY' });
+      name = payload.nickname;
+      return { result: { apiVersion, requestId, ok: true, data: { saved: true } } };
+    }
+    return call(request);
+  };
+  login.onLoad();
+  await authenticate('first');
+  record.data.scope = 'profile';
+  await record.lifetimes.attached.call(record);
+  record.editProfile();
+  assert.equal(record.data.avatarEditor.nickname, '晴空旅人');
+  record.changeNickname({ detail: { value: ' Tea#5 🍵 中文 ' } });
+  await record.saveProfile();
+  assert.equal(record.data.profile.name, 'Tea#5 🍵 中文');
+  assert.equal(record.data.avatarEditor, null);
 });

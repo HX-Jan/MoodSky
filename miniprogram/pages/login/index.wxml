@@ -24,6 +24,7 @@
         <block wx:for="{{[passwordMode + '-' + passwordFormKey]}}" wx:key="*this">
           <form bindsubmit="onPasswordSubmit">
             <input id="independent-username" name="username" class="password-field" aria-label="MoodSky 账号" placeholder="账号" maxlength="-1" />
+            <input wx:if="{{passwordMode === 'register'}}" name="nickname" class="password-field" aria-label="昵称（选填）" placeholder="昵称（选填，最多 {{nicknameLimit}} 个字符）" maxlength="-1" />
             <input wx:if="{{passwordMode === 'recover'}}" name="recoveryCode" class="password-field" placeholder="恢复码" maxlength="48" />
             <input id="independent-password" name="password" class="password-field" aria-label="密码" password="{{true}}" placeholder="{{passwordMode === 'login' ? '密码' : '新密码'}}" maxlength="-1" />
             <input wx:if="{{passwordMode !== 'login'}}" name="confirmPassword" class="password-field" password="{{true}}" placeholder="再次输入密码" maxlength="-1" />

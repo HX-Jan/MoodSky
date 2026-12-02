@@ -13,7 +13,7 @@ const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { WEATHER_TYPES, JOURNAL_TAGS } = require('../../shared/constants');
 const { openPrivacyContract } = require('../../modules/system/privacy');
 const { TEMPLATES } = require('../../shared/expansion-campus');
-const { AUDIENCES, NICKNAMES } = require('../../shared/expansion-contract');
+const { AUDIENCES, checkedNickname, NICKNAME_LIMIT } = require('../../shared/expansion-contract');
 const { weatherLabel } = require('../../shared/weather');
 
 const STATUS = {
@@ -154,7 +154,7 @@ Component({
     templateIndex: 0,
     friendIndex: 0,
     taskDays: ['今天 24:00 前', '明天 24:00 前', '后天 24:00 前'],
-    nicknames: NICKNAMES,
+    nicknameLimit: NICKNAME_LIMIT,
     avatarLabels: ['默认头像', ...WEATHER_TYPES.map(({ label }) => label)],
     taskDaysIndex: 0,
   },
@@ -662,22 +662,23 @@ Component({
         avatarEditor: avatarEditor
           ? null
           : {
-              nickname: Math.max(0, NICKNAMES.indexOf(profile.nicknameKey || profile.name)),
+              nickname: profile.name,
               avatar: 1 + WEATHER_TYPES.findIndex(({ code }) => code === profile.avatarWeather),
             },
       });
     },
-    chooseProfileOption(event) {
-      const { field } = event.currentTarget.dataset;
-      if (['nickname', 'avatar'].includes(field)) {
-        this.setData({ ['avatarEditor.' + field]: Number(event.detail.value) });
-      }
+    changeNickname(event) {
+      this.setData({ 'avatarEditor.nickname': event.detail.value });
+    },
+    chooseProfileAvatar(event) {
+      this.setData({ 'avatarEditor.avatar': Number(event.detail.value) });
     },
     saveProfile() {
       return this.perform(async () => {
         const { nickname, avatar } = this.data.avatarEditor;
+        const name = checkedNickname(nickname);
         await this.call('profile.update', {
-          nicknameKey: NICKNAMES[nickname],
+          ...(name === this.data.profile.name ? {} : { nickname: name }),
           avatarWeather: WEATHER_TYPES[avatar - 1]?.code || '',
         });
         this.setData({ avatarEditor: null });

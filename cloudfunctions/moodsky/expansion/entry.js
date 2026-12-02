@@ -1,5 +1,5 @@
 const { createHash, randomBytes } = require('node:crypto');
-const { createExpansionCandidate, CredentialFailure } = require('./candidate');
+const { createExpansionCandidate, CredentialFailure, needsPreparation } = require('./candidate');
 const { createRepositories } = require('../repositories');
 const { TEMPLATES } = require('../shared/expansion-campus');
 const { API_VERSION } = require('../shared/constants');
@@ -28,6 +28,7 @@ function createExpansionEntry({
   allowExternalCards = false,
   writesPaused = false,
   callerDigest,
+  reviewNickname,
 }) {
   const catalogue = createRepositories({ database: () => db }).places;
   function document(source) {
@@ -50,6 +51,7 @@ function createExpansionEntry({
       state,
       clock,
       callerDigest,
+      reviewNickname,
       replaceLoginSession,
       templates: TEMPLATES,
       maxAccounts: 12,
@@ -138,12 +140,10 @@ function createExpansionEntry({
         return success(requestId, await candidate.dispatch(expansionToken, request));
       }
       let prepared;
-      if (AUTH_ACTIONS.includes(action) || PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
+      if (needsPreparation(action, payload)) {
         const { state } = await load(db);
         const candidate = service(state, new Set());
-        if (candidate.needsPreparation(action)) {
-          prepared = await candidate.prepare(expansionToken, request);
-        }
+        prepared = await candidate.prepare(expansionToken, request);
       }
       const result = await db.runTransaction(async (tx) => {
         // Recheck the catalogue rows and the credential snapshot before committing.
