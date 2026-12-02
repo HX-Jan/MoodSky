@@ -10,7 +10,7 @@ async function run() {
     wsEndpoint: 'ws://127.0.0.1:' + (process.env.GARDEN_PORT || 9427),
   });
   console.log('Connected to the simulator');
-  const guest = 'moodsky:garden:local:classic:guest';
+  const guest = process.env.GARDEN_FIXTURE_KEY || 'moodsky:garden:local:classic:guest';
   let created = false;
   try {
     const tap = async (selector) => {
@@ -37,8 +37,8 @@ async function run() {
     fs.mkdirSync(out, { recursive: true });
     await open();
     assert.equal(
-      await mini.evaluate((key) => wx.getStorageSync(key), guest),
-      '',
+      await mini.evaluate((key) => !wx.getStorageSync(key), guest),
+      true,
       'Use a fresh offline simulator',
     );
     assert.equal(await mini.evaluate(() => getCurrentPages().pop()._key), guest);
@@ -47,10 +47,13 @@ async function run() {
     await tap('#enter');
     assert.equal(await mini.evaluate((key) => wx.getStorageSync(key)?.welcome, guest), false);
     created = true;
+    await tap('#sky-menu');
     await tap('#sky-dusk');
     assert.equal((await state()).save.scene, 'dusk');
+    await tap('#friends');
     await tap('#water');
     assert.equal((await state()).effect, 'water');
+    await tap('#home');
     await tap('#settings');
     await tap('#reduce-motion');
     assert.equal((await state()).save.quiet, true);
@@ -91,9 +94,14 @@ async function run() {
     assert.equal((await state()).result.reward, 3);
     await tap('#home');
     await tap('#shop');
+    await tap('#market');
     await tap('#buy-chime');
     await tap('#spot-0');
+    await tap('#commit-prop');
     assert.equal((await state()).save.slots[0], 'chime');
+    await tap('#buy-chime');
+    await tap('#spot-2');
+    await tap('#commit-prop');
     await tap('#home');
     await tap('#winds');
     await tap('#level-wind1');
@@ -120,6 +128,7 @@ async function run() {
     await mini.navigateBack();
     assert.equal((await state()).gardenCount, 2);
     await open();
+    await require('./studio-simulator.cjs')({ mini, tap, state, shot, open });
     await tap('#settings');
     await tap('#reset-garden');
     await tap('#keep-garden');

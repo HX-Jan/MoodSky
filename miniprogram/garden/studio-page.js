@@ -1,0 +1,596 @@
+const { items } = require('./catalogue');
+const { buy, place } = require('./store');
+const {
+  clothes,
+  unlocked,
+  frame,
+  answer,
+  chooseHide,
+  hidingPlaces,
+  clue,
+  shapes,
+  poses,
+  places,
+} = require('./studio');
+const pitchNames = ['低', '中', '高'];
+const labelNotes = (notes) => notes.map((n) => pitchNames[n]).join(' · ');
+const features = [
+  ['umbrella', '一起撑伞', 'umbrella'],
+  ['music', '窗边合奏', 'chime'],
+  ['hide', '小云躲猫猫', 'pot'],
+  ['clay', '捏一只小云', 'clay'],
+  ['photo', '拍大头贴', 'camera'],
+].map(([screen, name, icon]) => ({ screen, name, icon }));
+const initialView = {
+  fitting: null,
+  changedWear: false,
+  draftSlots: [],
+  pick: '',
+  dest: -1,
+  shopTab: 'owned',
+  selectedProp: null,
+  selectedOwned: false,
+  canRemove: false,
+  skyMenu: false,
+  closetExit: false,
+  hangerMode: false,
+  rainCursor: 0,
+  drops: 0,
+  activePitch: -1,
+  rainPos: 1,
+  notes: [],
+  myScore: '',
+  replyScore: '',
+  beat: -1,
+  playing: false,
+  replacing: false,
+  hideAt: -1,
+  found: false,
+  searched: [],
+  clayShape: 'round',
+  pulls: 0,
+  photoSpot: 1,
+  photoPose: 'sit',
+  frames: [],
+  shooting: false,
+};
+function options(save) {
+  return {
+    closet: clothes.map((c) => ({ ...c, ready: unlocked(save, c.id) })),
+    hiding: hidingPlaces(save.slots),
+    hideClue: clue(save.wear),
+    hasBell: save.slots.includes('chime'),
+    ownsBell: save.owned.includes('chime'),
+    savedScore: save.tune ? labelNotes(save.tune) : '',
+    features,
+    places,
+    pitchNames,
+  };
+}
+function previewPlacement(save, pick, dest) {
+  const slots = save.slots.slice();
+  if (pick && dest >= 0) {
+    const old = slots.indexOf(pick);
+    if (old >= 0) {
+      slots[old] = null;
+    }
+    slots[dest] = pick;
+  }
+  return slots;
+}
+const methods = {
+  stopStudio() {
+    this._visit = (this._visit || 0) + 1;
+    clearTimeout(this._dripTimer);
+    clearTimeout(this._photoTimer);
+    clearTimeout(this._beatTimer);
+    this._studioAudio?.destroy();
+    this._studioAudio = null;
+    this._clayTouch = null;
+    this._rainTouch = null;
+  },
+  openStudio(screen) {
+    if (!this.current()) {
+      return;
+    }
+    this.stopStudio();
+    const save = this.data.save;
+    const prior = this.data.hideAt;
+    this.setData({
+      ...initialView,
+      screen,
+      notice: '',
+      effect: '',
+      fitting: { ...save.wear },
+      draftSlots: save.slots.slice(),
+      clayShape: save.shape,
+      hideAt: screen === 'hide' ? chooseHide(prior) : -1,
+    });
+    wx.pageScrollTo?.({ scrollTop: 0, duration: 0 });
+  },
+  studioNav(e) {
+    this.openStudio(e.currentTarget.dataset.screen);
+  },
+  gardenHome() {
+    if (!this.current()) {
+      return;
+    }
+    if (this.data.screen === 'wardrobe' && this.data.changedWear) {
+      this.setData({ closetExit: true });
+      return;
+    }
+    this.openStudio('island');
+  },
+  toggleSky() {
+    if (this.current()) {
+      this.setData({ skyMenu: !this.data.skyMenu });
+    }
+  },
+
+  wearItem(e) {
+    if (!this.current()) {
+      return;
+    }
+    const c = clothes.find((x) => x.id === e.currentTarget.dataset.id);
+    if (!c) {
+      return;
+    }
+    if (!unlocked(this.data.save, c.id)) {
+      this.setData({ notice: c.tip });
+      return;
+    }
+    const next = { ...this.data.fitting, [c.slot]: this.data.fitting[c.slot] === c.id ? '' : c.id };
+    this.setData({
+      fitting: next,
+      changedWear: true,
+      notice: next[c.slot] ? (c.id === 'leaf' ? c.tip : '试试镜子里的这身。') : '放回衣架了。',
+    });
+  },
+  restoreWear() {
+    if (this.current()) {
+      this.setData({ fitting: { ...this.data.save.wear }, changedWear: false, notice: '' });
+    }
+  },
+  saveWear() {
+    if (
+      this.change((s) => {
+        s.wear = { ...this.data.fitting };
+      })
+    ) {
+      this.openStudio('island');
+    }
+  },
+  toggleHangers() {
+    if (this.current()) {
+      this.setData({ hangerMode: !this.data.hangerMode, notice: '' });
+    }
+  },
+  hanger(e) {
+    if (!this.current()) {
+      return;
+    }
+    const i = Number(e.currentTarget.dataset.i);
+    if (this.data.hangerMode) {
+      this.change(
+        (s) => {
+          s.hangers[i] = { ...this.data.fitting };
+        },
+        { hangerMode: false, notice: '这身挂好了。' },
+      );
+    } else if (this.data.save.hangers[i]) {
+      this.setData({
+        fitting: { ...this.data.save.hangers[i] },
+        changedWear: true,
+        notice: '要穿这身出门吗？',
+      });
+    }
+  },
+  shopSection(e) {
+    if (this.current()) {
+      this.setData({
+        shopTab: e.currentTarget.dataset.tab,
+        pick: '',
+        selectedProp: null,
+        dest: -1,
+        draftSlots: this.data.save.slots.slice(),
+        notice: '',
+      });
+    }
+  },
+  pickProp(e) {
+    if (!this.current()) {
+      return;
+    }
+    const pick = e.currentTarget.dataset.id,
+      selectedProp = items.find((v) => v.id === pick);
+    if (!selectedProp) {
+      return;
+    }
+    this.setData({
+      pick,
+      selectedProp,
+      selectedOwned: this.data.save.owned.includes(pick),
+      canRemove: this.data.save.slots.includes(pick),
+      dest: -1,
+      draftSlots: this.data.save.slots.slice(),
+      notice: '点个位置，看看放这儿好不好。',
+    });
+  },
+  spot(e) {
+    if (!this.current()) {
+      return;
+    }
+    const dest = Number(e.currentTarget.dataset.i),
+      s = this.data.save;
+    if (!this.data.pick) {
+      const id = s.slots[dest];
+      if (id) {
+        this.pickProp({ currentTarget: { dataset: { id } } });
+      }
+      return;
+    }
+    const other = items.find((v) => v.id === s.slots[dest] && v.id !== this.data.pick);
+    this.setData({
+      dest,
+      draftSlots: previewPlacement(s, this.data.pick, dest),
+      notice: other ? other.name + '会回到箱子里。' : '试摆中，喜欢就放这儿。',
+    });
+  },
+  commitProp() {
+    const { pick, dest, save, selectedProp } = this.data;
+    if (!this.current() || !pick || dest < 0) {
+      return;
+    }
+    if (!save.owned.includes(pick) && save.dew < selectedProp.cost) {
+      this.setData({ notice: '还差 ' + (selectedProp.cost - save.dew) + ' 颗露珠。' });
+      return;
+    }
+    const slots = previewPlacement(save, pick, dest);
+    this.change(
+      (s) => {
+        if (!s.owned.includes(pick)) {
+          buy(s, pick);
+        }
+        place(s, pick, dest);
+      },
+      {
+        pick: '',
+        selectedProp: null,
+        dest: -1,
+        shopTab: 'owned',
+        draftSlots: slots,
+        notice: '就放这儿了。',
+      },
+    );
+  },
+  removeProp() {
+    const { save, pick } = this.data;
+    if (!this.current() || !pick || !save.slots.includes(pick)) {
+      return;
+    }
+    const slots = save.slots.map((id) => (id === pick ? null : id));
+    this.change(
+      (s) => {
+        s.slots = slots;
+      },
+      { draftSlots: slots, selectedProp: null, pick: '', dest: -1, notice: '收好啦。' },
+    );
+  },
+  quickBell() {
+    this.openStudio('shop');
+    this.pickProp({ currentTarget: { dataset: { id: 'chime' } } });
+  },
+  useProp(e) {
+    if (!this.current()) {
+      return;
+    }
+    const id = e.currentTarget.dataset.id;
+    if (id === 'chime' || id === 'pinwheel') {
+      this.openStudio(id === 'chime' ? 'music' : 'umbrella');
+      if (id === 'chime' && this.data.save.tune) {
+        this.replayTune();
+      }
+    } else {
+      this.openStudio('shop');
+      this.pickProp(e);
+    }
+  },
+  moveUmbrella(e) {
+    if (!this.current() || this.data.screen !== 'umbrella') {
+      return;
+    }
+    clearTimeout(this._dripTimer);
+    const pos = Number(e.currentTarget.dataset.i);
+    const view = {
+      rainPos: pos,
+      notice: ['它也喝到了。', '借我半边。', '窗上多了个小圆圈。'][pos],
+    };
+    if (pos === 0 && !this.data.save.sprouted) {
+      this.change(
+        (s) => {
+          s.sprouted = true;
+        },
+        { ...view, notice: '小芽抬头了。窗台上多了一顶折纸船帽。' },
+      );
+    } else {
+      this.setData(view);
+    }
+    if (pos === 2 && this.data.hasBell && this.data.save.tune) {
+      const visit = this._visit;
+      const drip = (count) => {
+        if (visit !== this._visit || !this.current() || this.data.rainPos !== 2) {
+          return;
+        }
+        this.setData({ drops: count });
+        if (count === 3) {
+          this.replayTune();
+        } else {
+          this._dripTimer = setTimeout(() => drip(count + 1), 380);
+        }
+      };
+      drip(1);
+    }
+  },
+  rainStart(e) {
+    if (this.current()) {
+      this._rainTouch = e.touches?.[0]?.clientX;
+    }
+  },
+  rainMove(e) {
+    if (Number.isFinite(this._rainTouch) && this.current()) {
+      this.setData({ rainCursor: e.touches?.[0]?.clientX || 0 });
+    }
+  },
+  rainDrag(e) {
+    if (!Number.isFinite(this._rainTouch) || !this.current()) {
+      return;
+    }
+    const x = e.changedTouches?.[0]?.clientX;
+    this._rainTouch = null;
+    this.setData({ rainCursor: 0 });
+    if (!Number.isFinite(x)) {
+      return;
+    }
+    const visit = this._visit;
+    wx.createSelectorQuery()
+      .in(this)
+      .select('#rain-stage')
+      .boundingClientRect((r) => {
+        if (r && this._visit === visit && this.current() && this.data.screen === 'umbrella') {
+          const i = Math.max(0, Math.min(2, Math.floor((3 * (x - r.left)) / r.width)));
+          this.moveUmbrella({ currentTarget: { dataset: { i } } });
+        }
+      })
+      .exec();
+  },
+  tone(n) {
+    if (!this.data.save.sound) {
+      return;
+    }
+    if (!this._studioAudio) {
+      this._studioAudio = wx.createInnerAudioContext();
+      this._studioAudio.onError(() => {
+        if (this._visible) {
+          this.setData({ notice: '声音没响，跟着亮起的音符也能玩。' });
+        }
+      });
+    }
+    this._studioAudio.stop();
+    this._studioAudio.src = '/garden/assets/studio/note-' + n + '.wav';
+    this._studioAudio.play();
+  },
+  tapNote(e) {
+    if (!this.current() || this.data.playing || this.data.notes.length === 3) {
+      return;
+    }
+    const n = Number(e.currentTarget.dataset.i),
+      notes = [...this.data.notes, n];
+    this.tone(n);
+    this.setData({
+      notes,
+      myScore: labelNotes(notes),
+      replyScore: '',
+      notice: '',
+      replacing: false,
+    });
+  },
+  undoNote(e) {
+    if (!this.current() || this.data.playing) {
+      return;
+    }
+    const notes = e.currentTarget.dataset.all ? [] : this.data.notes.slice(0, -1);
+    this.setData({
+      notes,
+      myScore: labelNotes(notes),
+      replyScore: '',
+      replacing: false,
+      notice: '',
+    });
+  },
+  playPhrase(notes) {
+    if (!this.current() || !notes || this.data.playing) {
+      return;
+    }
+    const reply = answer(notes),
+      sequence = [...notes, ...reply];
+    this.setData({ replyScore: labelNotes(reply), playing: true, notice: '这回轮到我。' });
+    const visit = this._visit;
+    const play = (i) => {
+      if (visit !== this._visit || !this.current()) {
+        return;
+      }
+      if (i === 6) {
+        this.setData({ playing: false, beat: -1, activePitch: -1 });
+        return;
+      }
+      this.tone(sequence[i]);
+      this.setData({ beat: i, activePitch: sequence[i] });
+      const sustain = i === 5 && new Set(notes).size === 1;
+      this._beatTimer = setTimeout(() => play(i + 1), i === 2 || sustain ? 640 : 380);
+    };
+    play(0);
+  },
+  echoNotes() {
+    if (this.data.notes.length === 3) {
+      this.playPhrase(this.data.notes);
+    }
+  },
+  replayTune() {
+    this.playPhrase(this.data.save.tune);
+  },
+  keepTune() {
+    const { notes, save, hasBell, replacing } = this.data;
+    if (!this.current() || !hasBell || notes.length !== 3) {
+      return;
+    }
+    if (save.tune && !replacing && save.tune.some((n, i) => n !== notes[i])) {
+      this.setData({ replacing: true, notice: '换掉风铃上的旧曲子吗？' });
+      return;
+    }
+    this.change(
+      (s) => {
+        s.tune = notes.slice();
+      },
+      { replacing: false, notice: save.tune ? '风铃记住了。' : '风铃领结已放进衣柜。' },
+    );
+  },
+  keepOld() {
+    if (this.current()) {
+      this.setData({ replacing: false, notice: '旧曲子还挂着。' });
+    }
+  },
+  findCloud(e) {
+    if (!this.current() || this.data.found) {
+      return;
+    }
+    const i = Number(e.currentTarget.dataset.i);
+    if (i === this.data.hideAt) {
+      this.setData({
+        found: true,
+        notice: this.data.save.wear.head ? '下回摘帽子再藏。' : '怎么连这儿都找得到？',
+      });
+      return;
+    }
+    this.setData({
+      searched: [...new Set([...this.data.searched, i])],
+      notice: this.data.hiding[i].miss,
+    });
+  },
+  shapePick(e) {
+    if (this.current() && shapes.includes(e.currentTarget.dataset.shape)) {
+      this.setData({ clayShape: e.currentTarget.dataset.shape, pulls: 0, notice: '' });
+    }
+  },
+  clayStart(e) {
+    if (!this.current()) {
+      return;
+    }
+    const t = e.touches || [];
+    if (t.length) {
+      this._clayTouch = {
+        x: t[0].clientX,
+        y: t[0].clientY,
+        span: t.length > 1 ? Math.abs(t[1].clientX - t[0].clientX) : 0,
+      };
+    }
+  },
+  clayMove(e) {
+    const g = this._clayTouch,
+      t = e.touches || [];
+    if (!g || !this.current()) {
+      return;
+    }
+    if (t.length > 1 && Math.abs(t[1].clientX - t[0].clientX) > g.span + 14) {
+      this.setData({ clayShape: 'bread', pulls: 0, notice: '再拉，就要变法棍啦。' });
+      this._clayTouch = null;
+    }
+  },
+  clayEnd(e) {
+    const g = this._clayTouch,
+      t = e.changedTouches?.[0];
+    this._clayTouch = null;
+    if (!g || !t || !this.current() || g.y - t.clientY < 15) {
+      return;
+    }
+    const pulls = this.data.pulls + 1;
+    this.setData({
+      clayShape: pulls >= 2 ? 'bunny' : this.data.clayShape,
+      pulls: pulls >= 2 ? 0 : pulls,
+      notice: pulls >= 2 ? '有一只耳朵歪了。' : '还有一边，再揪一下。',
+    });
+  },
+  clayCancel() {
+    this._clayTouch = null;
+  },
+  keepShape() {
+    if (
+      this.change((s) => {
+        s.shape = this.data.clayShape;
+      })
+    ) {
+      this.openStudio('island');
+    }
+  },
+  photoPosition(e) {
+    if (this.current() && !this.data.shooting) {
+      this.setData({ photoSpot: Number(e.currentTarget.dataset.i) });
+    }
+  },
+  pose(e) {
+    if (this.current() && poses.includes(e.currentTarget.dataset.pose)) {
+      this.setData({ photoPose: e.currentTarget.dataset.pose });
+    }
+  },
+  startPhoto() {
+    if (!this.current() || this.data.shooting) {
+      return;
+    }
+    this.setData({ frames: [], shooting: true, notice: '看镜头。还可以敲风铃、挠挠它。' });
+    const visit = this._visit;
+    const snap = () => {
+      if (visit !== this._visit || !this.current() || this.data.screen !== 'photo') {
+        return;
+      }
+      const frames = [
+        ...this.data.frames,
+        frame(this.data.save, this.data.photoPose, this.data.photoSpot),
+      ];
+      this.setData({
+        frames,
+        shooting: frames.length < 3,
+        notice: frames.length === 3 ? '三张都洗好了。' : '咔嚓。换个表情？',
+      });
+      if (frames.length < 3) {
+        this._photoTimer = setTimeout(snap, 1600);
+      }
+    };
+    this._photoTimer = setTimeout(snap, 550);
+  },
+  mountPhoto() {
+    if (!this.current() || this.data.frames.length !== 3) {
+      return;
+    }
+    if (this.data.save.strip && !this.data.replacing) {
+      this.setData({ replacing: true, notice: '把墙上的旧照片换下来？' });
+      return;
+    }
+    if (
+      this.change((s) => {
+        s.strip = this.data.frames.slice();
+      })
+    ) {
+      this.openStudio('island');
+    }
+  },
+  keepOldPhoto() {
+    if (this.current()) {
+      this.setData({ replacing: false, notice: '原来的还挂在墙上。' });
+    }
+  },
+  viewWall() {
+    if (this.current()) {
+      this.openStudio('wall');
+    }
+  },
+};
+module.exports = { methods, initialView, options };

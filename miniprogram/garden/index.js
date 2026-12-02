@@ -5,7 +5,8 @@ const { activeGardenKey } = require('../modules/garden/storage-key');
 const { isTimelinePreview } = require('../modules/share/app-share');
 const { scenes, items, levels, getLevel } = require('./catalogue');
 const { start, move, nextHint, windCells } = require('./game');
-const { initial, createStore, settle, buy, place } = require('./store');
+const studio = require('./studio-page');
+const { initial, createStore, settle } = require('./store');
 
 const corners = ['左上', '右上', '左下', '右下'];
 const slots = ['花圃', '树下', '窗边'];
@@ -21,6 +22,7 @@ function present(save) {
       : [];
   return {
     save,
+    ...studio.options(save),
     level: level || null,
     pieces,
     wind: level?.kind === 'wind' ? windCells(save.round) : [],
@@ -35,6 +37,7 @@ function present(save) {
   };
 }
 const freshView = {
+  ...studio.initialView,
   screen: 'island',
   selected: -1,
   hint: -1,
@@ -47,6 +50,7 @@ const freshView = {
   resetOpen: false,
 };
 Page({
+  ...studio.methods,
   data: {
     ...freshView,
     ...present(initial()),
@@ -76,16 +80,28 @@ Page({
   release() {
     this._unsubscribe?.();
     this._unsubscribe = null;
+    this.stopStudio();
     this._visible = false;
     this._gesture = null;
     clearTimeout(this._timer);
     this._audio?.destroy();
     this._audio = null;
-    this.setData({ visible: false, effect: '', drag: null, resetOpen: false });
+    this.setData({
+      visible: false,
+      effect: '',
+      drag: null,
+      resetOpen: false,
+      shooting: false,
+      playing: false,
+      beat: -1,
+    });
   },
   read() {
     const key = storageKey(wx),
       changed = this._key !== key;
+    if (changed) {
+      this.stopStudio();
+    }
     this._key = key;
     this._store = createStore(wx, key);
     try {
@@ -142,6 +158,7 @@ Page({
       return;
     }
     const { screen, kind } = event.currentTarget.dataset;
+    this.stopStudio();
     this._gesture = null;
     this.setData({
       screen,
@@ -371,30 +388,6 @@ Page({
             ? '旋转标出的风道，接通下一段。'
             : '已选中一块拼片，点一下描边的空位。',
       });
-    }
-  },
-  shopAction(e) {
-    if (!this.current()) {
-      return;
-    }
-    const { id } = e.currentTarget.dataset;
-    if (this.data.save.owned.includes(id)) {
-      this.setData({ pick: id, notice: '选择一个摆放位置。' });
-      return;
-    }
-    this.change((s) => buy(s, id), { pick: id, notice: '已收入收纳，选一个位置摆上吧。' });
-  },
-  putItem(e) {
-    const i = Number(e.currentTarget.dataset.i);
-    if (this.data.pick) {
-      this.change((s) => place(s, this.data.pick, i), { pick: '', notice: '摆件已放好。' });
-    } else {
-      this.change(
-        (s) => {
-          s.slots[i] = null;
-        },
-        { notice: '已收回摆件。' },
-      );
     }
   },
   resetGarden() {
