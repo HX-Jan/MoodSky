@@ -5,6 +5,7 @@ const { createExpansionWorkspace } = require('../miniprogram/shared/expansion-wo
 const { getPreview } = require('../miniprogram/modules/expansion/preview');
 const { expansionPreviewReady } = require('../miniprogram/modules/system/capabilities');
 const { createExpansionCandidate } = require('../cloudfunctions/moodsky/expansion/candidate');
+const { filterCampusCatalogue } = require('../miniprogram/shared/expansion-campus');
 
 const NOW = Date.parse('2026-12-01T11:00:00+08:00');
 const DATE = '2026-12-01';
@@ -61,6 +62,69 @@ test('expansion journal scopes multiple entries by actor, retains stable order a
   );
   call('A', 'journal.deleteEntry', { entryId: second.id, expectedVersion: 1 });
   assert.deepEqual(call('A', 'journal.days'), [{ date: DATE, weather: 'SUNNY', count: 1 }]);
+});
+
+test('custom tag libraries are private and edits preserve text on existing journal entries', () => {
+  const { call } = fixture();
+  const custom = 'custom:期末复习';
+  const fields = { date: DATE, weather: 'SUNNY', tags: ['STUDY', custom] };
+  call('A', 'profile.saveTag', { kind: 'journal', name: ' 期末复习 ' });
+  assert.throws(() => call('B', 'journal.createEntry', fields), { code: 'INVALID_INPUT' });
+  const original = call('A', 'journal.createEntry', fields);
+  call('A', 'profile.saveTag', { kind: 'journal', previous: '期末复习', name: '英语复习' });
+  assert.deepEqual(call('A', 'profile.tags'), { journal: ['英语复习'], campus: [] });
+  assert.deepEqual(call('B', 'profile.tags'), { journal: [], campus: [] });
+  assert.throws(() => call('A', 'journal.createEntry', fields), { code: 'INVALID_INPUT' });
+  const edited = call('A', 'journal.updateEntry', {
+    ...fields,
+    entryId: original.id,
+    expectedVersion: original.version,
+    text: '保留原标签',
+  });
+  call('A', 'profile.deleteTag', { kind: 'journal', name: '英语复习' });
+  assert.deepEqual(call('A', 'profile.tags'), { journal: [], campus: [] });
+  assert.deepEqual(edited.tags, ['STUDY', custom]);
+  assert.deepEqual(call('A', 'account.export').entries[0].tags, edited.tags);
+});
+
+test('campus search combines route and place keywords with non-overlapping duration filters', () => {
+  const routes = [
+    { id: 'walk', duration: 15, title: '散步', nodes: [{ name: '望舒湖', description: '有林荫' }] },
+    { id: 'read', duration: 30, title: '读书', nodes: [{ name: '图书馆', tag: '阅读' }] },
+    { id: 'long', duration: 60, title: '观景', nodes: [] },
+  ];
+  const publications = [
+    { place: '东侧长椅', tags: ['休息'], description: '有林荫', duration: 61 },
+    { place: '小广场', tags: ['散步'], description: '有林荫' },
+  ];
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '望舒湖 林荫', 1).routes, [
+    routes[0],
+  ]);
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '', 2).routes, [routes[1]]);
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '', 4).routes, [routes[2]]);
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '休息 林荫', 5).publications, [
+    publications[0],
+  ]);
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '广场', 0).publications, [
+    publications[1],
+  ]);
+  assert.deepEqual(filterCampusCatalogue(routes, publications, '广场', 1).publications, []);
+});
+
+test('the local demo restores tags per synthetic account without restoring entries', () => {
+  const storage = new Map();
+  const platform = () => ({
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+  });
+  const config = { expansionPreview: true, cloudEnabled: false };
+  const first = getPreview(config, platform());
+  first.call('demo-a', 'profile.saveTag', { kind: 'journal', name: '新标签' });
+  first.call('demo-a', 'journal.createEntry', { date: first.today(), weather: 'SUNNY' });
+  const restarted = getPreview(config, platform());
+  assert.deepEqual(restarted.call('demo-a', 'profile.tags').journal, ['新标签']);
+  assert.deepEqual(restarted.call('demo-b', 'profile.tags').journal, []);
+  assert.deepEqual(restarted.call('demo-a', 'journal.listDay', { date: restarted.today() }), []);
 });
 
 test('four weather-card policies apply to detail and list without exposing private fields', () => {
@@ -235,7 +299,15 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   function rememberNavigation({ url }) {
     links.push(new URL(url, 'https://moodsky.test'));
   }
-  globalThis.wx = { navigateTo: rememberNavigation, switchTab: rememberNavigation };
+  const copied = [];
+  globalThis.wx = {
+    navigateTo: rememberNavigation,
+    switchTab: rememberNavigation,
+    setClipboardData({ data, success }) {
+      copied.push(data);
+      success();
+    },
+  };
   require(componentPath);
   async function mount(scope, context = null) {
     const component = {
@@ -259,6 +331,36 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   const profile = await mount('profile');
   const tasks = await mount('tasks');
   const today = await mount('today');
+  const campus = await mount('campus');
+  const weatherCards = await mount('cards');
+  weatherCards.openJournalFromCards();
+  assert.equal(links.pop().pathname, '/pages/record/index');
+  await profile.copyFriendCode();
+  assert.deepEqual(copied, [profile.data.profile.friendCode]);
+  globalThis.wx.requirePrivacyAuthorize = ({ fail }) => fail();
+  profile.setData({ cloud: true });
+  await profile.copyFriendCode();
+  assert.equal(copied.length, 1, 'denied privacy authorization does not write to the clipboard');
+  profile.setData({ cloud: false });
+  campus.randomCampusRoute();
+  const firstRoute = campus.data.randomRoute.id;
+  campus.randomCampusRoute();
+  assert.notEqual(campus.data.randomRoute.id, firstRoute);
+  assert.equal(campus.data.activities.length, 0, 'picking a route does not start a check-in');
+  campus.openCampusDraft();
+  campus.changeCampusField({ ...tap({ field: 'place' }), detail: { value: '合成小花园' } });
+  campus.changeCampusField({ ...tap({ field: 'description' }), detail: { value: '路边有长椅' } });
+  campus.changeCampusField({ ...tap({ field: 'duration' }), detail: { value: '20' } });
+  campus.toggleCampusTag(tap({ tag: '休息' }));
+  await campus.publishCampusPlace();
+  assert.equal(campus.data.campusDraft, null);
+  assert.equal(campus.data.campusPublications[0].place, '合成小花园');
+  campus.searchCampus({ detail: { value: '小花园 长椅' } });
+  campus.selectCampusDuration({ detail: { value: '2' } });
+  assert.equal(campus.data.visibleRoutes.length, 0);
+  assert.equal(campus.data.visibleCampusPublications[0].duration, 20);
+  campus.searchCampus({ detail: { value: '' } });
+  campus.selectCampusDuration({ detail: { value: '0' } });
   assert.equal(today.data.actor, 'demo-a');
   tasks.openAddFriend();
   assert.equal(links.pop().pathname, '/pages/me/index');
@@ -274,6 +376,10 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
     ['demo-b'],
   );
   await select(profile, 1);
+  await show(campus);
+  assert.equal(campus.data.campusPublications.length, 0);
+  assert.equal(campus.data.campusRecommendations[0].place, '合成小花园');
+  await profile.selectProfileSection(tap({ section: 'messages' }));
   assert.deepEqual(
     profile.data.incomingFriendRequests.map(({ id }) => id),
     ['demo-a'],
@@ -286,6 +392,7 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
     ['demo-a'],
   );
   await select(profile, 0);
+  assert.equal(profile.data.friendResults[0].status, 'accepted');
   await show(tasks);
   await tasks.startActivity(tap({}));
   const task = tasks.data.activities.find(({ status }) => status === 'pending');
@@ -545,8 +652,14 @@ test('declined requests cool down, reciprocal requests connect, and profiles use
   const { call, advance } = fixture();
   call('A', 'friend.request', { friendId: 'B' });
   call('B', 'friend.decide', { friendId: 'A', accept: false });
+  assert.deepEqual(call('A', 'friend.results'), [
+    { id: 'B', name: '合成账号 B', status: 'declined' },
+  ]);
+  assert.deepEqual(call('B', 'friend.results'), []);
+  assert.deepEqual(call('C', 'friend.results'), []);
   assert.throws(() => call('A', 'friend.request', { friendId: 'B' }), { code: 'CONFLICT' });
   advance(7 * 86400000);
+  assert.deepEqual(call('A', 'friend.results'), []);
   call('A', 'friend.request', { friendId: 'B' });
   assert.equal(call('B', 'friend.request', { friendId: 'A' })[0].status, 'accepted');
   assert.throws(() => call('A', 'profile.update', { nicknameKey: '自填昵称' }), {

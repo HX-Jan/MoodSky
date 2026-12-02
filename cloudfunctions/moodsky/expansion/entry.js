@@ -19,7 +19,12 @@ const DOCUMENT = 'workspace_v1';
 const MAX_BYTES = 768 * 1024;
 const AUTH_HEADROOM = 32768;
 const SESSION_WRITE_RESERVE = 256;
-const CLEANUP_ACTIONS = ['journal.deleteEntry', 'weatherCard.delete'];
+const CLEANUP_ACTIONS = [
+  'journal.deleteEntry',
+  'weatherCard.delete',
+  'campus.deletePublication',
+  'profile.deleteTag',
+];
 const PLACE_IDS = [...new Set(TEMPLATES.flatMap(({ nodes }) => nodes.map(({ id }) => id)))];
 
 function createExpansionEntry({
@@ -29,6 +34,7 @@ function createExpansionEntry({
   writesPaused = false,
   callerDigest,
   reviewNickname,
+  reviewCampusPublication,
 }) {
   const catalogue = createRepositories({ database: () => db }).places;
   function document(source) {
@@ -52,6 +58,7 @@ function createExpansionEntry({
       clock,
       callerDigest,
       reviewNickname,
+      reviewCampusPublication,
       replaceLoginSession,
       templates: TEMPLATES,
       maxAccounts: 12,
