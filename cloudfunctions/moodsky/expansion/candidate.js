@@ -5,6 +5,7 @@ const { AppError } = require('../shared/result');
 const {
   NICKNAMES,
   checkedNickname,
+  CAMPUS_PUBLICATION_TAGS,
   PUBLIC_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   conflictUnless,
@@ -30,8 +31,9 @@ const isCredentialAction = (action) =>
   PASSWORD_CONFIRMATION_ACTIONS.includes(action);
 const isNicknameUpdate = (action, payload) =>
   action === 'profile.update' && payload?.nickname !== undefined;
+const isCampusPublication = (action) => action === 'campus.publishPlace';
 const needsPreparation = (action, payload) =>
-  isCredentialAction(action) || isNicknameUpdate(action, payload);
+  isCredentialAction(action) || isNicknameUpdate(action, payload) || isCampusPublication(action);
 
 function checkedUsername(value) {
   const username = typeof value === 'string' ? value.trim() : '';
@@ -70,6 +72,7 @@ function createExpansionCandidate({
   callerDigest,
   replaceLoginSession = false,
   reviewNickname,
+  reviewCampusPublication,
 } = {}) {
   const workspace = createExpansionWorkspace({
     clock,
@@ -231,6 +234,33 @@ function createExpansionCandidate({
       }
       return { self, nickname: await approvedNickname(payload.nickname) };
     }
+    if (isCampusPublication(action)) {
+      const self = sessions.get(sessionKey(token)).id;
+      if (workspace.hasReceipt(self, request)) {
+        return {};
+      }
+      const publication = workspace.campusPublicationInput(self, payload);
+      const suggestion = await reviewCampusPublication?.(
+        [
+          publication.place,
+          publication.description,
+          publication.tip,
+          ...publication.tags.filter((tag) => !CAMPUS_PUBLICATION_TAGS.includes(tag)),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      invalidUnless(
+        suggestion !== 'review' && suggestion !== 'risky',
+        '内容暂不能发布，请修改后再试。',
+      );
+      requireCondition(
+        suggestion === 'pass',
+        'NETWORK_ERROR',
+        '暂时无法检查发布内容，请稍后重试。',
+      );
+      return { self, publication };
+    }
     if (action === 'account.close' && closedBefore(token)) {
       return {};
     }
@@ -358,11 +388,24 @@ function createExpansionCandidate({
         return workspace.dispatch(null, request);
       }
       const self = sessions.get(sessionKey(token)).id;
+      if (action === 'account.me') {
+        const [username] = [...accounts].find(([, account]) => account.id === self);
+        return { ...workspace.dispatch(self, request), username };
+      }
       if (isNicknameUpdate(action, payload) && !workspace.hasReceipt(self, request)) {
         const approval = prepared || (await prepare(token, request));
         conflictUnless(
           approval.self === self && approval.nickname === checkedNickname(payload.nickname),
           '请重新保存昵称。',
+        );
+      }
+      if (isCampusPublication(action) && !workspace.hasReceipt(self, request)) {
+        const approval = prepared || (await prepare(token, request));
+        conflictUnless(
+          approval.self === self &&
+            JSON.stringify(approval.publication) ===
+              JSON.stringify(workspace.campusPublicationInput(self, payload)),
+          '请重新提交发布内容。',
         );
       }
       return workspace.dispatch(self, request);

@@ -1,0 +1,118 @@
+const assert = require('node:assert/strict');
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+module.exports = async function studio({ mini, tap, state, shot, open }) {
+  const back = () => tap('#home');
+  const activity = async (name) => {
+    await tap('#friends');
+    await tap('#go-' + name);
+  };
+  await tap('#wardrobe');
+  await tap('#wear-leaf');
+  await tap('#wear-scarf');
+  await tap('#wear-bag');
+  assert.ok(
+    await (await mini.currentPage()).$('.mirror-cloud .layer'),
+    'dressed cloud renders in mirror',
+  );
+  await shot('studio-02-wardrobe');
+  await tap('#hang-mode');
+  await tap('#hanger-0');
+  await tap('#wear-save');
+  assert.equal((await state()).save.wear.head, 'leaf');
+  await tap('#wardrobe');
+  await tap('#wear-boat');
+  assert.match((await state()).notice, /芽/);
+  await tap('#wear-leaf');
+  await back();
+  assert.equal((await state()).closetExit, true);
+  await tap('#discard-wear');
+  assert.equal((await state()).save.wear.head, 'leaf');
+  await tap('#shop');
+  await tap('#buy-pinwheel');
+  await tap('#spot-0');
+  await shot('studio-03-arrange');
+  assert.notEqual((await state()).save.slots[0], 'pinwheel');
+  await tap('#commit-prop');
+  assert.equal((await state()).save.slots[0], 'pinwheel');
+  await back();
+  await shot('studio-01-island');
+  await activity('umbrella');
+  const rainPage = await mini.currentPage(),
+    stage = await rainPage.$('#rain-stage');
+  const pos = await stage.offset(),
+    size = await stage.size();
+  const finger = (frac) => ({
+    identifier: 1,
+    clientX: pos.left + Number(size.width) * frac,
+    clientY: pos.top + Number(size.height) / 2,
+  });
+  await stage.touchstart({ touches: [finger(0.5)] });
+  await stage.touchmove({ touches: [finger(0.25)] });
+  await stage.touchend({ touches: [], changedTouches: [finger(0.15)] });
+  await delay(250);
+  assert.equal((await state()).save.sprouted, true);
+  await shot('studio-04-umbrella');
+  await back();
+  await activity('music');
+  for (const i of [0, 1, 2]) {
+    await tap('#note-' + i);
+  }
+  await tap('#echo');
+  await delay(3000);
+  assert.equal((await state()).replyScore, '高 · 中 · 低');
+  await tap('#keep-tune');
+  assert.deepEqual((await state()).save.tune, [0, 1, 2]);
+  await shot('studio-05-music');
+  await back();
+  await activity('hide');
+  const where = (await state()).hideAt;
+  await tap('#seek-' + ((where + 1) % 3));
+  assert.equal((await state()).found, false);
+  await tap('#seek-' + where);
+  assert.equal((await state()).found, true);
+  await shot('studio-06-hide');
+  await tap('#hide-again');
+  assert.notEqual((await state()).hideAt, where);
+  await back();
+  await activity('clay');
+  const pad = await (await mini.currentPage()).$('#clay-pad');
+  const touch = (x, y, identifier = 1) => ({ clientX: x, clientY: y, identifier });
+  await pad.touchstart({ touches: [touch(100, 180), touch(125, 180, 2)] });
+  await pad.touchmove({ touches: [touch(80, 180), touch(160, 180, 2)] });
+  await pad.touchend({ touches: [], changedTouches: [touch(80, 180)] });
+  assert.equal((await state()).clayShape, 'bread');
+  for (let i = 0; i < 2; i++) {
+    await pad.touchstart({ touches: [touch(150, 190)] });
+    await pad.touchend({ touches: [], changedTouches: [touch(150, 145)] });
+  }
+  assert.equal((await state()).clayShape, 'bunny');
+  await shot('studio-07-clay');
+  await tap('#keep-shape');
+  await activity('photo');
+  await tap('#photo-spot-2');
+  await tap('#shutter');
+  const waitFrame = async (n) => {
+    for (let i = 0; i < 50 && (await state()).frames.length < n; i++) {
+      await delay(100);
+    }
+    assert.equal((await state()).frames.length, n);
+  };
+  await waitFrame(1);
+  await tap('#listen');
+  await waitFrame(2);
+  await tap('#laugh');
+  await waitFrame(3);
+  assert.deepEqual(
+    (await state()).frames.map((f) => f.pose),
+    ['sit', 'listen', 'laugh'],
+  );
+  assert.equal((await (await mini.currentPage()).$$('.strip .print')).length, 3);
+  await shot('studio-08-booth');
+  await tap('#mount');
+  await mini.navigateBack();
+  await open();
+  await tap('#wall');
+  assert.equal((await state()).save.strip[2].shape, 'bunny');
+  await shot('studio-09-wall');
+  await back();
+};

@@ -69,6 +69,9 @@ function fixture(t) {
           data = ACCOUNTS[payload.username];
         } else {
           assert.ok(expansionToken, 'private calls require an authenticated session');
+          if (expansionAction === 'profile.tags') {
+            data = { journal: [], campus: [] };
+          }
           if (expansionToken === ACCOUNTS.first.token) {
             if (expansionAction === 'journal.listDay') {
               data = [{ id: ENTRY_ID, date: DATE, weather: 'SUNNY', text: '合成日记正文' }];

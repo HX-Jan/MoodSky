@@ -21,14 +21,14 @@ const {
 } = require('./config');
 const BUILD_COMMIT = process.env.MOODSKY_BUILD_COMMIT;
 
-async function nicknameSuggestion(checkText, content, openid) {
+async function contentSuggestion(checkText, content, openid, scene) {
   if (!checkText) {
     return undefined;
   }
   let timer;
   try {
     const result = await Promise.race([
-      checkText({ content, openid, scene: 1, version: 2 }),
+      checkText({ content, openid, scene, version: 2 }),
       new Promise((resolve) => {
         timer = setTimeout(resolve, 4000);
       }),
@@ -92,7 +92,9 @@ function createProductionEntry({
           allowExternalCards: expansionSharingEnabled,
           writesPaused: config.campusCheckinWritesPaused === true,
           reviewNickname: (nickname) =>
-            nicknameSuggestion(checkExpansionText, nickname, caller.OPENID),
+            contentSuggestion(checkExpansionText, nickname, caller.OPENID, 1),
+          reviewCampusPublication: (content) =>
+            contentSuggestion(checkExpansionText, content, caller.OPENID, 3),
           callerDigest: createHmac('sha256', config.identityKey)
             .update('expansion-attempt-v1\0')
             .update(caller.OPENID)

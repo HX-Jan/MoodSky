@@ -64,6 +64,19 @@ function createCollaboration({
           : [];
       });
 
+  function friendRequestResults(self) {
+    return [...relationships.values()]
+      .reverse()
+      .filter(
+        ({ from, status, until }) =>
+          from === self && (status === 'accepted' || (status === 'declined' && until > clock())),
+      )
+      .flatMap(({ to, status }) => {
+        const other = readProfile(to);
+        return other ? [{ id: to, name: other.name, status }] : [];
+      });
+  }
+
   function sendFriendRequest(self, { friendId }) {
     targetProfile(self, friendId);
     const key = pair(self, friendId);
@@ -305,6 +318,7 @@ function createCollaboration({
     },
     actions: {
       'friend.list': listFriends,
+      'friend.results': friendRequestResults,
       'friend.request': sendFriendRequest,
       'friend.decide': decideFriendRequest,
       'friend.end': endFriendship,

@@ -10,10 +10,26 @@ const {
 } = require('../../modules/system/page-navigation');
 const { backOrHome } = require('../../modules/system/navigation');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
-const { WEATHER_TYPES, JOURNAL_TAGS } = require('../../shared/constants');
+const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS } = require('../../shared/constants');
 const { openPrivacyContract } = require('../../modules/system/privacy');
-const { TEMPLATES } = require('../../shared/expansion-campus');
-const { AUDIENCES, checkedNickname, NICKNAME_LIMIT } = require('../../shared/expansion-contract');
+const {
+  TEMPLATES,
+  CAMPUS_DURATION_RANGES,
+  filterCampusCatalogue,
+} = require('../../shared/expansion-campus');
+const {
+  AUDIENCES,
+  checkedNickname,
+  NICKNAME_LIMIT,
+  CAMPUS_PUBLICATION_TAGS,
+  CAMPUS_PUBLICATION_LIMITS,
+  CUSTOM_TAG_LIMIT,
+  CUSTOM_JOURNAL_TAG_PREFIX,
+  TAG_KINDS,
+  checkedTagChange,
+  customJournalTagLabel,
+  checkedCampusPublication,
+} = require('../../shared/expansion-contract');
 const { weatherLabel } = require('../../shared/weather');
 
 const AVATAR_WEATHERS = WEATHER_TYPES.filter(({ code }) => code !== 'CUSTOM');
@@ -45,10 +61,32 @@ function newCardDraft() {
   };
 }
 
+function newCampusDraft() {
+  return { place: '', tags: [], description: '', tip: '', duration: '' };
+}
+
+function journalTagOptions(library, selected = []) {
+  const custom = new Set([
+    ...library.journal,
+    ...selected.map(customJournalTagLabel).filter(Boolean),
+  ]);
+  return [
+    ...JOURNAL_TAGS,
+    ...[...custom].map((label) => ({ id: CUSTOM_JOURNAL_TAG_PREFIX + label, label })),
+  ];
+}
+
+function campusPublicationInput({ duration, ...draft }) {
+  return checkedCampusPublication({
+    ...draft,
+    ...(duration.trim() ? { duration: Number(duration) } : {}),
+  });
+}
+
 function presentEntry(entry) {
   const label = weatherLabel(entry.weather, entry.weatherName);
   const tagLabels = (entry.tags || [])
-    .map((id) => JOURNAL_TAGS.find((tag) => tag.id === id)?.label)
+    .map((id) => JOURNAL_TAGS.find((tag) => tag.id === id)?.label || customJournalTagLabel(id))
     .filter(Boolean);
   const display = { ...entry, label, tagLabels, shortTags: tagLabels.slice(0, 2) };
   const created = new Date(
@@ -122,12 +160,16 @@ Component({
     available: false,
     weatherTypes: WEATHER_TYPES,
     tags: JOURNAL_TAGS,
+    tagKinds: TAG_KINDS,
+    customTags: { journal: [], campus: [] },
     labels: AUDIENCES.map(({ label }) => label),
     templates: [],
     profiles: [],
     friends: [],
     incomingFriendRequests: [],
     sentFriendRequests: [],
+    friendResults: [],
+    addingFriend: false,
     blockedFriends: [],
     entries: [],
     cards: [],
@@ -147,6 +189,19 @@ Component({
     cardListView: 'mine',
     cardLookupOpen: false,
     activeActivities: [],
+    randomRouteId: '',
+    randomRoute: null,
+    campusQuery: '',
+    campusDurationIndex: 0,
+    campusDurationRanges: CAMPUS_DURATION_RANGES.map(({ label }) => label),
+    visibleRoutes: [],
+    visibleCampusPublications: [],
+    campusPublications: [],
+    campusRecommendations: [],
+    campusDraft: null,
+    campusTags: CAMPUS_PUBLICATION_TAGS,
+    campusLimits: CAMPUS_PUBLICATION_LIMITS,
+    selectedCampusTags: {},
     activityHistoryOpen: false,
     inviteOpen: false,
     entry: newEntryDraft(),
@@ -306,13 +361,26 @@ Component({
       const activity = scope === 'tasks' || scope === 'campus';
       const contact = ['record', 'tasks', 'profile'].includes(scope);
       const readsCards = scope === 'record' || scope === 'cards';
-      const [templates, contacts, entries, cards, activities, profile] = await Promise.all([
+      const [
+        templates,
+        contacts,
+        entries,
+        cards,
+        activities,
+        profile,
+        results,
+        publications,
+        tags,
+      ] = await Promise.all([
         activity ? this.call('campus.browse') : [],
         actor && contact ? this.call('friend.list') : [],
         actor && journal ? this.call('journal.listDay', { date }) : [],
         actor && readsCards ? this.call('weatherCard.list') : [],
         actor && activity ? this.call('activity.list') : [],
         actor && scope === 'profile' ? this.call('account.me') : null,
+        actor && scope === 'profile' ? this.call('friend.results') : [],
+        actor && scope === 'campus' ? this.call('campus.publications') : null,
+        actor && ['record', 'campus', 'profile'].includes(scope) ? this.call('profile.tags') : null,
       ]);
       if (this.hidden || sequence !== this.readSequence || actor !== this.preview.currentActor()) {
         return false;
@@ -341,16 +409,28 @@ Component({
         ({ status }) => status === 'active' || status === 'pending',
       );
       const startedRoutes = new Set(activeActivities.map(({ templateId }) => templateId));
+      const routes = templates.map((item) => {
+        const available = item.nodes.every((node) => node.available !== false);
+        return {
+          ...item,
+          available,
+          started: scope === 'campus' && startedRoutes.has(item.id),
+          label: available ? item.title : item.title + '（暂停）',
+        };
+      });
+      const customTags = tags || { journal: [], campus: [] };
       this.setData({
-        templates: templates.map((item) => {
-          const available = item.nodes.every((node) => node.available !== false);
-          return {
-            ...item,
-            available,
-            started: scope === 'campus' && startedRoutes.has(item.id),
-            label: available ? item.title : item.title + '（暂停）',
-          };
-        }),
+        templates: routes,
+        ...this.campusCatalogue(
+          routes,
+          publications?.mine || [],
+          publications?.recommendations || [],
+        ),
+        campusPublications: publications?.mine || [],
+        campusRecommendations: publications?.recommendations || [],
+        customTags,
+        tags: journalTagOptions(customTags, this.data.entry.tags),
+        campusTags: [...CAMPUS_PUBLICATION_TAGS, ...customTags.campus],
         friends,
         incomingFriendRequests: contacts.filter(
           ({ status, incoming }) => status === 'pending' && incoming,
@@ -359,6 +439,7 @@ Component({
           ({ status, incoming }) => status === 'pending' && !incoming,
         ),
         blockedFriends: contacts.filter(({ status }) => status === 'blocked'),
+        friendResults: results,
         profile,
         profileAvatarIcon: AVATAR_WEATHERS.some(({ code }) => code === profile?.avatarWeather)
           ? profile.avatarWeather
@@ -398,8 +479,9 @@ Component({
       if (this.data.scope === 'profile') {
         const intent = addFriendIntents.get(this.preview);
         addFriendIntents.delete(this.preview);
-        if (intent?.actor === actor && this.data.profileSection !== 'friends') {
+        if (intent?.actor === actor) {
           this.showProfileSection('friends');
+          this.setData({ addingFriend: true });
         }
       }
     },
@@ -430,10 +512,25 @@ Component({
         cardListView: 'mine',
         incomingFriendRequests: [],
         sentFriendRequests: [],
+        friendResults: [],
+        addingFriend: false,
         blockedFriends: [],
         friends: [],
         activities: [],
         activeActivities: [],
+        randomRouteId: '',
+        randomRoute: null,
+        visibleRoutes: [],
+        visibleCampusPublications: [],
+        campusQuery: '',
+        campusDurationIndex: 0,
+        customTags: { journal: [], campus: [] },
+        tags: JOURNAL_TAGS,
+        campusTags: CAMPUS_PUBLICATION_TAGS,
+        campusPublications: [],
+        campusRecommendations: [],
+        campusDraft: null,
+        selectedCampusTags: {},
         activityHistoryOpen: false,
         inviteOpen: false,
         profile: null,
@@ -508,6 +605,14 @@ Component({
         sameInput(payload, this.cardInput())
       ) {
         this.closeCard();
+      } else if (action === 'campus.publishPlace' && this.data.campusDraft) {
+        try {
+          if (sameInput(payload, campusPublicationInput(this.data.campusDraft))) {
+            this.closeCampusDraft();
+          }
+        } catch (_error) {
+          // Preserve a new, incomplete draft when retrying an earlier submission.
+        }
       }
     },
     setFriendCode(event) {
@@ -556,6 +661,9 @@ Component({
             entries: Array.isArray(data?.entries) ? data.entries.length : null,
             cards: Array.isArray(data?.cards) ? data.cards.length : null,
             activities: Array.isArray(data?.activities) ? data.activities.length : null,
+            campusPublications: Array.isArray(data?.campusPublications)
+              ? data.campusPublications.length
+              : null,
             json: JSON.stringify(data, null, 2),
           },
           exportRawOpen: false,
@@ -672,6 +780,40 @@ Component({
             },
       });
     },
+    async copyFriendCode() {
+      const code = this.data.profile?.friendCode;
+      if (!code || this.hidden) {
+        return;
+      }
+      const revision = this.actorRevision;
+      const current = () => !this.hidden && revision === this.actorRevision;
+      const notify = (title, icon) => {
+        if (current()) {
+          wx.showToast?.({ title, icon });
+        }
+      };
+      const fail = () => notify('暂时无法复制好友码', 'none');
+      if (typeof wx.setClipboardData !== 'function') {
+        fail();
+        return;
+      }
+      try {
+        if (this.data.cloud && typeof wx.requirePrivacyAuthorize === 'function') {
+          await new Promise((resolve, reject) =>
+            wx.requirePrivacyAuthorize({ success: resolve, fail: reject }),
+          );
+        }
+        if (current()) {
+          wx.setClipboardData({
+            data: code,
+            success: () => notify('好友码已复制', 'success'),
+            fail,
+          });
+        }
+      } catch {
+        fail();
+      }
+    },
     changeNickname(event) {
       this.setData({ 'avatarEditor.nickname': event.detail.value });
     },
@@ -716,15 +858,28 @@ Component({
         this.data.busy ||
         this.data.rotatedRecoveryCode ||
         this.data.closeUnconfirmed ||
-        !['friends', 'account', 'help'].includes(section)
+        !['friends', 'messages', 'settings', 'privacy', 'account', 'help', 'tags', 'home'].includes(
+          section,
+        )
       ) {
         return;
       }
-      this.showProfileSection(this.data.profileSection === section ? '' : section);
+      const nested = ['privacy', 'account', 'help', 'tags'].includes(section);
+      const destination = section === 'home' ? '' : section;
+      const next = this.data.profileSection === section ? (nested ? 'settings' : '') : destination;
+      this.showProfileSection(next);
+      if (next === 'friends' || next === 'messages') {
+        return this.perform(() => this.refresh());
+      }
     },
     showProfileSection(section) {
       this.setData({
         profileSection: section,
+        avatarEditor: null,
+        addingFriend: false,
+        friendCodeInput: '',
+        friendMatch: null,
+        passwordOpen: false,
         exportView: null,
         exportRawOpen: false,
         closePassword: '',
@@ -732,6 +887,13 @@ Component({
         rotationOpen: false,
         rotatedRecoveryCode: '',
         message: '',
+      });
+    },
+    toggleAddFriend() {
+      this.setData({
+        addingFriend: !this.data.addingFriend,
+        friendCodeInput: '',
+        friendMatch: null,
       });
     },
     selectDate(event) {
@@ -791,6 +953,9 @@ Component({
         () => this.preview.takeRecordDraft(date),
       );
     },
+    openJournalFromCards() {
+      navigateOnce(this, wx, '/pages/record/index?date=' + this.preview.today());
+    },
     selectWeather(event) {
       this.setData({ 'entry.weather': event.currentTarget.dataset.id, message: '' });
       this.updateLeaveGuard();
@@ -799,8 +964,67 @@ Component({
       const tag = event.currentTarget.dataset.id;
       const tags = this.data.entry.tags;
       const next = tags.includes(tag) ? tags.filter((id) => id !== tag) : tags.concat(tag);
+      if (next.length > LIMITS.journalTags) {
+        wx.showToast?.({ title: '日记最多选 ' + LIMITS.journalTags + ' 个标签', icon: 'none' });
+        return;
+      }
       this.setData({ 'entry.tags': next, selectedTags: selectedIds(next) });
       this.updateLeaveGuard();
+    },
+    editCustomTag(event) {
+      const { kind, name: previous } = event.currentTarget.dataset;
+      const category = TAG_KINDS.find(({ id }) => id === kind);
+      if (!category || this.hidden || this.data.busy) {
+        return;
+      }
+      const revision = this.actorRevision;
+      wx.showModal({
+        title: (previous ? '编辑' : '添加自定义') + category.label,
+        editable: true,
+        content: previous || '',
+        placeholderText: '最多 ' + CUSTOM_TAG_LIMIT + ' 个字符',
+        confirmText: '保存',
+        success: ({ confirm, content }) => {
+          if (confirm && !this.hidden && revision === this.actorRevision) {
+            return this.perform(async () => {
+              const { name } = checkedTagChange({ kind, name: content, previous });
+              await this.call('profile.saveTag', { kind, name, ...(previous ? { previous } : {}) });
+              if (!(await this.refresh()) || previous) {
+                return;
+              }
+              if (this.data.scope === 'record' && kind === 'journal') {
+                const id = CUSTOM_JOURNAL_TAG_PREFIX + name;
+                if (!this.data.entry.tags.includes(id)) {
+                  this.toggleTag({ currentTarget: { dataset: { id } } });
+                }
+              } else if (
+                this.data.scope === 'campus' &&
+                kind === 'campus' &&
+                !this.data.campusDraft?.tags.includes(name)
+              ) {
+                this.toggleCampusTag({ currentTarget: { dataset: { tag: name } } });
+              }
+            });
+          }
+        },
+      });
+    },
+    deleteCustomTag(event) {
+      const { kind, name } = event.currentTarget.dataset;
+      const revision = this.actorRevision;
+      wx.showModal({
+        title: '删除标签「' + name + '」？',
+        content: '已保存的日记和校园推荐会保留原标签。',
+        confirmText: '删除',
+        success: ({ confirm }) => {
+          if (confirm && !this.hidden && revision === this.actorRevision) {
+            return this.perform(async () => {
+              await this.call('profile.deleteTag', { kind, name });
+              await this.refresh();
+            });
+          }
+        },
+      });
     },
     setEntryText(event) {
       this.setData({ 'entry.text': event.detail.value });
@@ -833,6 +1057,7 @@ Component({
           tags: [...entry.tags],
         },
         selectedTags: selectedIds(entry.tags),
+        tags: journalTagOptions(this.data.customTags, entry.tags),
         visit: null,
         sourceId: '',
         message: '',
@@ -853,6 +1078,7 @@ Component({
         writing: false,
         visit: null,
         selectedTags: {},
+        tags: journalTagOptions(this.data.customTags),
         message: '',
       });
       this.updateLeaveGuard();
@@ -1161,7 +1387,119 @@ Component({
       this.setData({ activityHistoryOpen: !this.data.activityHistoryOpen });
     },
     showCampusProgress() {
-      wx.pageScrollTo?.({ scrollTop: 0, duration: 160 });
+      wx.pageScrollTo?.({ selector: 'mood-workspace >>> #campus-progress', duration: 160 });
+    },
+    campusCatalogue(
+      routes,
+      mine,
+      recommendations,
+      query = this.data.campusQuery,
+      range = this.data.campusDurationIndex,
+    ) {
+      const searching = Boolean(query.trim() || range);
+      const publications = searching
+        ? [...mine.map((item) => ({ ...item, mine: true })), ...recommendations]
+        : recommendations;
+      const visible = filterCampusCatalogue(routes, publications, query, range);
+      const randomRoute = visible.routes.find(({ id }) => id === this.data.randomRouteId) || null;
+      return {
+        visibleRoutes: visible.routes,
+        visibleCampusPublications: visible.publications,
+        randomRouteId: randomRoute?.id || '',
+        randomRoute,
+      };
+    },
+    setCampusFilters(query, range) {
+      this.setData({
+        campusQuery: query,
+        campusDurationIndex: range,
+        ...this.campusCatalogue(
+          this.data.templates,
+          this.data.campusPublications,
+          this.data.campusRecommendations,
+          query,
+          range,
+        ),
+      });
+    },
+    searchCampus(event) {
+      this.setCampusFilters(event.detail.value, this.data.campusDurationIndex);
+    },
+    selectCampusDuration(event) {
+      this.setCampusFilters(this.data.campusQuery, Number(event.detail.value));
+    },
+    randomCampusRoute() {
+      const { visibleRoutes: templates, randomRouteId } = this.data;
+      const availableRoutes = templates.filter(({ available }) => available);
+      const routes = availableRoutes.length ? availableRoutes : templates;
+      const choices = routes.length > 1 ? routes.filter(({ id }) => id !== randomRouteId) : routes;
+      if (choices.length) {
+        const randomRoute = choices[Math.floor(Math.random() * choices.length)];
+        this.setData({ randomRouteId: randomRoute.id, randomRoute });
+      }
+    },
+    openCampusDraft() {
+      this.setData({ campusDraft: newCampusDraft(), selectedCampusTags: {} });
+    },
+    closeCampusDraft() {
+      this.setData({ campusDraft: null, selectedCampusTags: {} });
+    },
+    changeCampusField(event) {
+      const { field } = event.currentTarget.dataset;
+      if (
+        this.data.campusDraft &&
+        (field === 'duration' ||
+          Object.prototype.hasOwnProperty.call(CAMPUS_PUBLICATION_LIMITS, field))
+      ) {
+        this.setData({ ['campusDraft.' + field]: event.detail.value });
+      }
+    },
+    toggleCampusTag(event) {
+      const { tag } = event.currentTarget.dataset;
+      const tags = this.data.campusDraft?.tags;
+      if (
+        !tags ||
+        !this.data.campusTags.includes(tag) ||
+        (!tags.includes(tag) && tags.length >= 3)
+      ) {
+        return;
+      }
+      const next = tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag];
+      this.setData({
+        'campusDraft.tags': next,
+        selectedCampusTags: selectedIds(next.map((label) => ':' + label)),
+      });
+    },
+    publishCampusPlace() {
+      if (!this.data.campusDraft) {
+        return;
+      }
+      return this.perform(async () => {
+        const publication = campusPublicationInput(this.data.campusDraft);
+        await this.call('campus.publishPlace', publication);
+        this.closeCampusDraft();
+        await this.refresh();
+        if (!this.hidden) {
+          wx.showToast?.({ title: '地点已发布', icon: 'success' });
+        }
+      });
+    },
+    withdrawCampusPlace(event) {
+      const { id } = event.currentTarget.dataset;
+      const revision = this.actorRevision;
+      wx.showModal({
+        title: '撤回这个地点？',
+        content: '撤回后，其他试用用户将无法查看这条推荐。',
+        confirmText: '撤回',
+        success: ({ confirm }) => {
+          if (confirm && !this.hidden && revision === this.actorRevision) {
+            this.perform(async () => {
+              await this.call('campus.deletePublication', { id });
+              await this.refresh();
+            });
+          }
+        },
+      });
     },
     startActivity(event) {
       return this.perform(async () => {

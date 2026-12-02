@@ -20,6 +20,8 @@ test('independent accounts and business data survive every fresh production hand
     requestTimeoutMs: 5000,
   };
   let dropped = false;
+  let droppedPublication = false;
+  const reviews = [];
   const makeDevice = (openid, overrides = {}) =>
     createExpansionApi(
       {
@@ -43,12 +45,27 @@ test('independent accounts and business data survive every fresh production hand
               now: clock,
               expansionEnabled: true,
               expansionSharingEnabled: true,
+              checkExpansionText(input) {
+                reviews.push(input);
+                return {
+                  errCode: 0,
+                  result: { suggest: input.content.includes('需复核') ? 'review' : 'pass' },
+                };
+              },
               ...overrides,
             });
             const result = await handle(data);
             if (data.expansionAction === 'journal.createEntry' && !dropped) {
               dropped = true;
               throw new Error('simulate lost reply after commit');
+            }
+            if (
+              data.expansionAction === 'campus.publishPlace' &&
+              result.ok &&
+              !droppedPublication
+            ) {
+              droppedPublication = true;
+              throw new Error('simulate lost publication acknowledgement');
             }
             return { result };
           },
@@ -76,6 +93,7 @@ test('independent accounts and business data survive every fresh production hand
   secondDevice.accept(await credentials(secondDevice, 'auth.login', 'SYnThetic_A'));
   const aProfile = await a.call('account.me');
   const bProfile = await b.call('account.me');
+  assert.equal(aProfile.username, 'synthetic_a');
   assert.equal((await secondDevice.call('account.me')).id, aProfile.id);
   assert.deepEqual(await a.call('friend.lookup', { code: bProfile.friendCode }), {
     id: bProfile.id,
@@ -84,6 +102,49 @@ test('independent accounts and business data survive every fresh production hand
   await a.call('friend.request', { friendId: bProfile.id });
   await b.call('friend.decide', { friendId: aProfile.id, accept: true });
   assert.ok(!('friendCode' in (await a.call('friend.list'))[0]));
+  assert.deepEqual(await a.call('friend.results'), [
+    { id: bProfile.id, name: bProfile.name, status: 'accepted' },
+  ]);
+  assert.deepEqual(await b.call('friend.results'), []);
+  await a.call('profile.saveTag', { kind: 'campus', name: '课后放松' });
+  assert.deepEqual(await b.call('profile.tags'), { journal: [], campus: [] });
+  const campusPlace = {
+    place: '合成长椅',
+    tags: ['阅读', '休息', '课后放松'],
+    description: '适合午后翻几页书',
+    tip: '下雨时座位会湿',
+    duration: 65,
+  };
+  await assert.rejects(guest.call('campus.publications'), { code: 'UNAUTHENTICATED' });
+  await assert.rejects(a.call('campus.publishPlace', { ...campusPlace, tags: ['不存在'] }), {
+    code: 'INVALID_INPUT',
+  });
+  await assert.rejects(a.call('campus.publishPlace', { ...campusPlace, tip: '需复核' }), {
+    code: 'INVALID_INPUT',
+  });
+  assert.deepEqual(await b.call('campus.publications'), { mine: [], recommendations: [] });
+  await assert.rejects(a.call('campus.publishPlace', campusPlace), { code: 'INTERNAL_ERROR' });
+  const published = await a.retry();
+  assert.deepEqual(published, { action: 'campus.publishPlace', payload: campusPlace });
+  const [visible] = (await b.call('campus.publications')).recommendations;
+  assert.match(visible.id, /^mood-/);
+  assert.deepEqual(visible, { id: visible.id, ...campusPlace });
+  assert.equal((await a.call('campus.publications')).mine.length, 1);
+  assert.deepEqual(
+    reviews.slice(-2).map(({ content, scene }) => [content, scene]),
+    [
+      ['合成长椅\n适合午后翻几页书\n需复核\n课后放松', 3],
+      ['合成长椅\n适合午后翻几页书\n下雨时座位会湿\n课后放松', 3],
+    ],
+  );
+  await assert.rejects(b.call('campus.deletePublication', { id: visible.id }), {
+    code: 'NOT_FOUND',
+  });
+  assert.deepEqual((await a.call('account.export')).campusPublications, [visible]);
+  assert.deepEqual((await b.call('account.export')).campusPublications, []);
+  const secondPlace = await a.call('campus.publishPlace', { ...campusPlace, place: '合成凉亭' });
+  await a.call('campus.deletePublication', { id: secondPlace.id });
+  assert.deepEqual((await b.call('campus.publications')).recommendations, [visible]);
   await a.call('activity.start', {
     templateId: 'walk',
     friendId: bProfile.id,
@@ -161,6 +222,9 @@ test('independent accounts and business data survive every fresh production hand
   await assert.rejects(a.call('account.me'), { code: 'UNAUTHENTICATED' });
   await assert.rejects(b.call('weatherCard.get', { cardId: card.id }), { code: 'NOT_FOUND' });
   assert.equal((await b.call('activity.list')).length, 1);
+  assert.deepEqual((await b.call('campus.publications')).recommendations, []);
+  assert.ok(!JSON.stringify(inspect()).includes(campusPlace.description));
+  assert.ok(!JSON.stringify(inspect()).includes('课后放松'));
   assert.ok(!JSON.stringify(inspect()).includes(draft.text));
 });
 
@@ -486,10 +550,18 @@ test('cold storage restores an original mutation and keeps account and environme
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
   const { data: fresh } = await call('auth.login', { username: 'client_storage', password });
   restart.accept(fresh);
+  const { gardenKey } = require('../miniprogram/modules/garden/storage-key');
+  const currentGarden = gardenKey(config, 'workspace', fresh.accountId);
+  const otherGarden = gardenKey(config, 'workspace', other.accountId);
+  storage.set(currentGarden, { dew: 3 });
+  storage.set(otherGarden, { dew: 6 });
   const close = { confirm: 'CLOSE', password };
   await assert.rejects(restart.call('account.close', close), { code: 'INTERNAL_ERROR' });
   assert.equal(restart.capture().id, fresh.accountId);
+  assert.ok(storage.has(currentGarden));
   assert.deepEqual(await restart.call('account.close', close), { closed: true });
+  assert.equal(storage.has(currentGarden), false);
+  assert.deepEqual(storage.get(otherGarden), { dew: 6 });
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });
 

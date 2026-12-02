@@ -14,6 +14,7 @@
     "pages/login/index",
     "pages/profile/index"
   ],
+  "subPackages": [{ "root": "garden", "pages": ["index"] }],
   "window": {
     "navigationBarTitleText": "MoodSky",
     "navigationBarBackgroundColor": "#FAF8F3",

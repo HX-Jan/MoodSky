@@ -1,0 +1,180 @@
+<template name="cloud">
+  <view class="cloud-body shape-{{shape}} pose-{{pose}} sky-{{scene}}">
+    <image wx:if="{{shape === 'bunny'}}" class="ears" src="/garden/assets/studio/ears.png" />
+    <image class="layer" src="{{pose === 'laugh' || pose === 'listen' ? '/garden/assets/studio/' + pose + '-' + scene : '/garden/assets/pet-' + scene}}.png" />
+    <image wx:if="{{wear.head}}" class="layer hat" src="/garden/assets/studio/{{wear.head}}.png" />
+    <image wx:if="{{wear.neck}}" class="layer" src="/garden/assets/studio/{{wear.neck}}.png" />
+    <image wx:if="{{wear.side}}" class="layer" src="/garden/assets/studio/{{wear.side}}.png" />
+    <text wx:if="{{pose === 'laugh'}}" class="expression">♡</text>
+    <text wx:elif="{{pose === 'listen'}}" class="expression">♪</text>
+  </view>
+</template>
+<template name="portrait">
+  <view class="print">
+    <image class="backdrop" src="/garden/assets/scene-{{scene}}.png" />
+    <image wx:for="{{props}}" wx:key="index" wx:if="{{item}}" class="print-prop pos-{{index}}" src="/garden/assets/studio/{{item}}.png"/>
+    <view class="photo-cloud pos-{{spot}}"><template is="cloud" data="{{scene:scene,wear:wear,shape:shape,pose:pose}}" /></view>
+  </view>
+</template>
+<template name="strip">
+  <view class="strip"><view wx:for="{{photos}}" wx:key="index" class="paper"><template is="portrait" data="{{...item}}"/><text>{{item.pose === 'laugh' ? '偷笑' : item.pose === 'listen' ? '听风' : '坐好啦'}}</text></view></view>
+</template>
+<view class="garden {{save.quiet || !visible ? 'quiet' : ''}}">
+  <view wx:if="{{preview}}" class="welcome">在 MoodSky 的天气宇宙里打开你的云岛温室。</view>
+  <view wx:elif="{{resetOpen}}" class="panel"><view class="title">清空这个花园？</view><view class="copy">这座花园的衣服、照片、小曲、露珠和关卡都会清空。</view>
+    <button id="keep-garden" class="primary" bindtap="cancelReset">保留花园</button><button id="confirm-reset" class="danger" bindtap="confirmReset">确认清空</button></view>
+  <view wx:elif="{{busyError}}" class="panel">
+    <view class="title">本机存档</view><view class="muted">{{busyError}}</view>
+    <button bindtap="read">重新读取</button><button bindtap="resetGarden">重置花园</button>
+  </view>
+  <view wx:elif="{{closetExit}}" class="panel"><view class="title">穿这身出门？</view><button bindtap="saveWear" class="primary">穿这身</button><button id="discard-wear" data-screen="island" bindtap="studioNav">放回衣柜</button></view>
+  <block wx:elif="{{save.welcome}}">
+    <image class="cover" src="/assets/garden-preview.png" mode="aspectFill" />
+    <view class="welcome"><view class="title">云岛上的小温室</view>
+    <view class="copy">门开着。小云给你留了一顶叶子雨帽，还有一架纸风车。</view>
+    <view class="muted">关卡和摆件保存在这台设备，可在花园设置里清空。每次回来，小云都会在。</view>
+    <button id="enter" class="primary" bindtap="enter">进花园</button><button bindtap="leave">下次再来</button></view>
+  </block>
+  <block wx:else>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 回花园</button><view wx:else class="heading">云岛温室</view><text class="dew">◈　{{save.dew}} 露珠</text></view>
+    <block wx:if="{{screen === 'island'}}">
+      <view class="scene">
+        <image wx:if="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
+        <button id="sky-menu" class="forecast" bindtap="toggleSky">{{sky.icon}}　{{sky.name}} ▾</button>
+        <button aria-label="摸摸云朵精灵" class="pet {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
+          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/>
+        </button>
+        <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' ? '〰 ♪' : '✧ ✦'}}</text>
+        <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>
+        <button wx:if="{{save.strip}}" class="wall-stamp" id="wall" bindtap="viewWall">▧ 照片墙</button>
+      </view>
+      <view wx:if="{{skyMenu}}" class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" data-id="{{item.id}}" class="{{save.scene===item.id?'active':''}}" bindtap="setSky">{{item.name}}</button></view>
+      <view class="doorways"><button id="wardrobe" data-screen="wardrobe" bindtap="studioNav"><image src="/garden/assets/studio/hanger.png"/>给小云换装</button><button id="shop" data-screen="shop" bindtap="studioNav"><image src="/garden/assets/studio/pinwheel.png"/>布置花园</button></view>
+      <button id="friends" class="play-door" data-screen="friends" bindtap="studioNav">和小云玩　›</button>
+      <view wx:if="{{notice}}" class="notice" role="status">{{notice}}</view>
+      <view class="section">小游戏</view>
+      <button wx:if="{{save.round}}" id="resume" class="resume" data-id="{{save.round.id}}" bindtap="play">继续上次的「{{level.name}}」 ›</button>
+      <view class="games"><button id="puzzles" class="gamecard peach" data-screen="levels" data-kind="puzzle" bindtap="showScreen"><view class="art stamp">◩</view><view class="game-name">云朵拼图</view><text>拼好一幅天空　›</text></button>
+      <button id="winds" class="gamecard green" data-screen="levels" data-kind="wind" bindtap="showScreen"><view class="art breeze">╭─╮</view><view class="game-name">风向连连看</view><text>把风送到云岛　›</text></button></view>
+      <view class="tools"><button id="codex" data-screen="book" bindtap="showScreen">天气图鉴 · {{save.cleared.length}}</button><button id="settings" data-screen="settings" bindtap="showScreen">设置</button></view>
+    </block>
+    <block wx:elif="{{screen === 'levels'}}">
+      <view class="title">{{kind === 'puzzle' ? '云朵拼图' : '风向连连看'}}</view><view class="muted">首次完成每关可得 3 颗露珠。</view>
+      <block wx:for="{{book}}" wx:key="id"><button wx:if="{{item.kind === kind}}" class="line" id="level-{{item.id}}" data-id="{{item.id}}" bindtap="play"><view>{{item.name}}</view><text>{{item.found ? '再玩一次' : '开始'}}　›</text></button></block>
+    </block>
+    <block wx:elif="{{screen === 'game' && level}}">
+      <view class="title">{{level.name}}</view>
+      <block wx:if="{{level.kind === 'puzzle'}}">
+        <view class="muted">将四块拼片放回画框。也可以先点选拼片，再点位置。</view>
+        <view class="puzzleboard"><button wx:for="{{corners}}" wx:key="*this" id="slot-{{index}}" class="puzzle-slot {{hint === index ? 'hint' : ''}}" aria-label="{{item}}位置" data-i="{{index}}" bindtap="tapTile">
+          <image wx:if="{{!textTiles}}" binderror="tileAssetFailed" class="{{save.round.tiles[index] ? '' : 'ghost'}}" src="/garden/assets/{{level.id}}-{{index}}.png"/><text wx:if="{{textTiles || !save.round.tiles[index]}}">{{item}}{{textTiles && save.round.tiles[index] ? " ✓" : ""}}</text></button></view>
+        <view class="tray"><button wx:for="{{pieces}}" wx:key="i" id="piece-{{item.i}}" disabled="{{item.used}}" class="tile {{selected === item.i ? 'chosen' : ''}}" data-i="{{item.i}}" aria-label="{{item.label}}拼片" bindtap="selectPiece" bindtouchstart="dragStart" catchtouchmove="dragMove" bindtouchend="dragEnd" bindtouchcancel="dragCancel"><text wx:if="{{textTiles && !item.used}}">{{item.label}}</text><image wx:elif="{{!item.used}}" binderror="tileAssetFailed" src="/garden/assets/{{level.id}}-{{item.i}}.png"/><text wx:else>✓</text></button></view>
+        <image wx:if="{{drag}}" class="dragging" style="left:{{drag.x}}px;top:{{drag.y}}px" src="/garden/assets/{{level.id}}-{{drag.i}}.png"/>
+      </block>
+      <block wx:else>
+        <view class="muted">轻点风道，顺时针旋转。从左侧入风口接到右侧云岛。</view>
+        <view class="windboard"><button wx:for="{{wind}}" wx:key="index" id="wind-{{index}}" class="wind-cell {{item.rock ? 'rock' : ''}} {{item.lit ? 'lit' : ''}} {{hint === index ? 'hint' : ''}}" data-i="{{index}}" disabled="{{item.rock}}" bindtap="tapTile" aria-label="{{item.label}} {{item.end}}"><text>{{item.glyph}}</text><text class="end">{{item.end}}</text></button></view>
+      </block>
+      <view class="notice" role="status">{{notice}}</view>
+      <button id="hint" bindtap="hint">帮我找一步</button><button data-screen="island" bindtap="showScreen">保存进度并回花园</button>
+    </block>
+    <block wx:elif="{{screen === 'result'}}">
+      <view class="result"><image src="/garden/assets/pet-{{save.scene}}.png" mode="aspectFit"/><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
+      <button wx:if="{{ownsBell || save.dew >= 3}}" bindtap="quickBell">{{ownsBell?'去摆风铃':'去挑风铃'}}</button>
+      <button class="primary" data-screen="island" bindtap="showScreen">回到花园</button><button data-id="{{result.id}}" bindtap="play">再玩一次</button>
+    </block>
+    <block wx:elif="{{screen === 'book'}}">
+      <view class="title">天气图鉴</view><view class="muted">已发现 {{save.cleared.length}} / {{book.length}}</view>
+      <view wx:for="{{book}}" wx:key="id" class="entry"><text class="mark">{{item.found ? '✦' : '◇'}}</text><view><view class="name">{{item.name}}</view><view class="muted">{{item.found ? item.story : '完成对应关卡后收录'}}</view></view></view>
+    </block>
+    <block wx:elif="{{screen === 'settings'}}">
+      <view class="title">花园设置</view>
+      <button class="line" bindtap="toggle" data-field="sound">风铃音效 <text>{{save.sound ? '已开启' : '已关闭'}}</text></button>
+      <button id="reduce-motion" class="line" bindtap="toggle" data-field="quiet">减少动效 <text>{{save.quiet ? '已开启' : '已关闭'}}</text></button>
+      <view class="copy">首通关卡收集露珠，在收纳里兑换摆件。精灵随你选择的花园天气变换形态。</view>
+      <view class="muted">进度仅保存在这台设备，清除缓存或更换设备可能丢失。游客使用本机游客花园，登录后使用该账号自己的本机花园。</view>
+      <button id="reset-garden" class="danger" bindtap="resetGarden">清空当前花园</button>
+    </block>
+<block wx:if="{{screen === 'wardrobe'}}">
+  <view class="title">小云的衣柜</view>
+  <view class="mirror"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape}}"/></view></view>
+  <view class="swatches"><button wx:for="{{closet}}" wx:key="id" id="wear-{{item.id}}" bindtap="wearItem" data-id="{{item.id}}" class="swatch {{fitting[item.slot] === item.id ? 'selected' : ''}} {{item.ready ? '' : 'sleepy'}}"><image mode="aspectFit" src="/garden/assets/studio/card-{{item.id}}.png"/><text>{{item.name}}</text><text class="small">{{!item.ready?'怎么找到':fitting[item.slot] === item.id?'穿着呢':'试一试'}}</text></button></view>
+  <view class="say" wx:if="{{notice}}">{{notice}}</view>
+  <view class="actions"><button id="restore" bindtap="restoreWear">恢复原样</button><button id="wear-save" class="primary" bindtap="saveWear">穿这身</button></view>
+  <button id="hang-mode" bindtap="toggleHangers">{{hangerMode?'选一个衣架来挂':'把这身挂起来'}}</button>
+  <view class="actions"><button wx:for="{{save.hangers}}" wx:key="index" id="hanger-{{index}}" data-i="{{index}}" disabled="{{!hangerMode && !item}}" bindtap="hanger">衣架{{index===0?'一':'二'}} · {{item?'有一身':'空着'}}</button></view>
+</block>
+<block wx:elif="{{screen === 'shop'}}">
+  <view class="title">布置花园</view>
+  <view class="stage island-stage"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
+    <view class="stage-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+    <button wx:for="{{places}}" wx:key="*this" class="prop-target pos-{{index}} {{dest === index?'selected':''}}" data-i="{{index}}" bindtap="spot"><image wx:if="{{draftSlots[index]}}" src="/garden/assets/studio/{{draftSlots[index]}}.png"/><text>{{item}}</text></button>
+  </view>
+  <view class="actions"><button id="owned" data-tab="owned" bindtap="shopSection" class="{{shopTab==='owned'?'active':''}}">我的摆件</button><button id="market" data-tab="market" bindtap="shopSection" class="{{shopTab==='market'?'active':''}}">换点新东西</button></view>
+  <view class="rack"><block wx:for="{{shop}}" wx:key="id"><button wx:if="{{(shopTab==='owned') === item.owned}}" id="buy-{{item.id}}" class="swatch {{pick===item.id?'selected':''}}" data-id="{{item.id}}" bindtap="pickProp"><image mode="aspectFit" src="/garden/assets/studio/{{item.id}}.png"/><text>{{item.name}}</text><text wx:if="{{!item.owned}}" class="small">{{item.cost}} 露珠</text></button></block></view>
+  <view class="say">{{notice || '挑件喜欢的，再点岛上的位置。'}}</view>
+  <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="spot-{{index}}" data-i="{{index}}" bindtap="spot" class="{{dest===index?'active':''}}">{{item}}</button></view>
+  <view wx:if="{{pick}}" class="actions"><button id="cancel-prop" data-tab="{{shopTab}}" bindtap="shopSection">放回去</button><button wx:if="{{canRemove}}" id="remove-prop" bindtap="removeProp">收起来</button><button id="commit-prop" disabled="{{dest < 0}}" class="primary" bindtap="commitProp">{{selectedOwned?'就放这儿':'用 '+selectedProp.cost+' 颗露珠换'}}</button></view>
+</block>
+<block wx:elif="{{screen === 'friends'}}">
+  <view class="title">和小云玩</view>
+  <view class="activity-list"><button wx:for="{{features}}" wx:key="screen" id="go-{{item.screen}}" data-screen="{{item.screen}}" bindtap="studioNav"><image src="/garden/assets/studio/{{item.icon}}.png"/><text>{{item.name}}</text><text>›</text></button></view>
+  <view class="actions"><button id="water" data-action="water" bindtap="interact">浇点露水</button><button data-action="wind" bindtap="interact">吹阵微风</button><button data-action="star" bindtap="interact">接住星光</button></view>
+  <view wx:if="{{notice}}" class="say">{{notice}}</view>
+</block>
+<block wx:elif="{{screen === 'umbrella'}}">
+  <view class="title">一起撑伞</view>
+  <view class="muted">把叶伞拖到小云、花圃或窗边。点下面的位置也可以。</view>
+  <view id="rain-stage" class="stage rain-stage" bindtouchstart="rainStart" catchtouchmove="rainMove" bindtouchend="rainDrag">
+    <image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="rain-lines"></view>
+    <image class="rain-plant" src="/garden/assets/studio/{{save.sprouted?'flower':'sprout'}}.png"/>
+    <view class="rain-pet rain-pet-{{rainPos}}"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+    <image class="rain-parasol pos-{{rainPos}}" style="{{rainCursor ? 'position:fixed;left:'+rainCursor+'px;top:auto;transform:translateX(-50%)' : ''}}" src="/garden/assets/studio/umbrella.png"/><text wx:if="{{rainPos===2}}" class="ripple">{{drops===3?'◯ ◯ ◯':drops===2?'◯ ◯':'◯'}}</text>
+  </view>
+  <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="rain-{{index}}" data-i="{{index}}" bindtap="moveUmbrella" class="{{rainPos===index?'active':''}}">{{index===1?'给小云撑':item}}</button></view>
+  <view class="say">{{notice || '还有一点尾巴在外面。'}}</view>
+  <button wx:if="{{save.sprouted}}" data-screen="wardrobe" bindtap="studioNav">去试试船帽</button>
+</block>
+<block wx:elif="{{screen === 'music'}}">
+  <view class="title">窗边合奏</view>
+  <view class="muted">挑三声敲一敲，听听小云怎么接。</view>
+  <view class="instrument"><button wx:for="{{pitchNames}}" wx:key="*this" id="note-{{index}}" class="{{playing && index===activePitch?'selected':''}}" data-i="{{index}}" bindtap="tapNote" disabled="{{playing || notes.length===3}}"><image src="/garden/assets/studio/chime.png"/><text>{{item}}</text></button></view>
+  <view class="score"><view>我　　{{myScore || '·　·　·'}}</view><view>小云　{{replyScore || '·　·　·'}}</view><text wx:if="{{playing}}">{{beat < 3 ? '我' : '小云'}} · 第 {{beat % 3 + 1}} 声</text></view>
+  <view class="actions"><button id="undo" disabled="{{playing || !notes.length}}" bindtap="undoNote">撤回一声</button><button id="echo" class="primary" disabled="{{playing || notes.length!==3}}" bindtap="echoNotes">听小云接</button></view>
+  <view class="actions"><button data-all="yes" bindtap="undoNote" disabled="{{playing}}">从头敲</button><button wx:if="{{hasBell}}" id="keep-tune" disabled="{{notes.length!==3 || playing}}" bindtap="keepTune">{{replacing?'换这段':'挂在风铃上'}}</button><button wx:else bindtap="quickBell">{{ownsBell?'去挂风铃':'去挑风铃'}}</button></view>
+  <button wx:if="{{replacing}}" bindtap="keepOld">留着原来的</button>
+  <button wx:if="{{save.tune}}" bindtap="replayTune">听旧曲 · {{savedScore}}</button><view wx:if="{{notice}}" class="say">{{notice}}</view>
+</block>
+<block wx:elif="{{screen === 'hide'}}">
+  <view class="title">小云躲猫猫</view>
+  <view class="muted">{{found?'找到了。下回躲哪儿呢？':'找找看，哪儿露出了一点儿？'}}</view>
+  <view class="stage hide-stage"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
+    <button wx:for="{{hiding}}" wx:key="label" class="hide-object pos-{{index}}" id="seek-{{index}}" data-i="{{index}}" bindtap="findCloud" aria-label="{{item.label}}">
+      <view wx:if="{{index===hideAt && found}}" class="peek-found"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+      <image wx:elif="{{index===hideAt}}" class="peek-tip" mode="aspectFit" src="/garden/assets/studio/{{hideClue.id==='tuft'?'tuft':'card-'+hideClue.id}}.png"/>
+      <image class="hiding-art" src="/garden/assets/studio/{{item.icon}}.png"/><text>{{item.label}}</text>
+    </button>
+  </view>
+  <view class="say">{{notice || '小云压低嗓子：藏好啦。'}}</view>
+  <button wx:if="{{found}}" id="hide-again" data-screen="hide" bindtap="studioNav">你再藏一次</button>
+</block>
+<block wx:elif="{{screen === 'clay'}}">
+  <view class="title">捏一只小云</view><view class="muted">两指向外拉，或朝上揪两下。也可以点下面的手势。</view>
+  <view class="mirror clay-mat" id="clay-pad" bindtouchstart="clayStart" catchtouchmove="clayMove" bindtouchend="clayEnd" bindtouchcancel="clayCancel">
+    <view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:clayShape}}"/></view></view>
+  <view class="actions"><button id="bread" data-shape="bread" bindtap="shapePick">拉面包</button><button id="bunny" data-shape="bunny" bindtap="shapePick">揪兔耳</button><button data-shape="round" bindtap="shapePick">揉回一团</button></view>
+  <view class="say">{{notice || (clayShape==='bunny'?'有一只耳朵歪了。':clayShape==='bread'?'再拉，就要变法棍啦。':'轻点捏，刚晒松软。')}}</view><button id="keep-shape" class="primary" bindtap="keepShape">就长这样</button>
+</block>
+<block wx:elif="{{screen === 'photo'}}">
+  <view class="title">小云照相馆</view><view class="muted">挑个位置。两次快门之间，敲敲铃或挠挠小云。</view>
+  <view class="camera-view"><template is="portrait" data="{{scene:save.scene,wear:save.wear,shape:save.shape,props:save.slots,pose:photoPose,spot:photoSpot}}"/></view>
+  <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="photo-spot-{{index}}" data-i="{{index}}" bindtap="photoPosition" disabled="{{shooting}}" class="{{photoSpot===index?'active':''}}">{{item}}</button></view>
+  <view class="actions"><button id="sit" data-pose="sit" bindtap="pose">坐坐好</button><button id="listen" data-pose="listen" bindtap="pose">敲风铃</button><button id="laugh" data-pose="laugh" bindtap="pose">挠挠它</button></view>
+  <button class="primary" id="shutter" disabled="{{shooting}}" bindtap="startPhoto">{{shooting?'已拍 '+frames.length+' / 3':frames.length?'重新拍一条':'坐好，拍啦'}}</button>
+  <template wx:if="{{frames.length}}" is="strip" data="{{photos:frames}}"/>
+  <view class="say" wx:if="{{notice}}">{{notice}}</view>
+  <button wx:if="{{frames.length===3}}" id="mount" bindtap="mountPhoto">{{replacing?'换上新照片':'挂到温室墙上'}}</button><button wx:if="{{replacing}}" bindtap="keepOldPhoto">保留旧照片</button>
+</block>
+<block wx:elif="{{screen === 'wall'}}"><view class="title">温室照片墙</view><template is="strip" data="{{photos:save.strip}}"/><button data-screen="photo" bindtap="studioNav">再去拍一条</button></block>
+  </block>
+</view>
