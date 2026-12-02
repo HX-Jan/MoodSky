@@ -55,3 +55,7 @@
 1. 按[花园运行说明](../README.md)安装依赖和编译。从 `npm run cloud:prepare` 开始，再运行 `npm run check`。规则用例见[二期测试](../../../../tests/garden-studio.test.js)，覆盖 v1 迁移、存档拒绝、快照和全部 27 种音符组合。
 2. 使用专用空白游客测试工程开启微信开发者工具自动化。指定本机 `MINIPROGRAM_AUTOMATOR_MODULE` 和 `GARDEN_PORT` 后执行 `node tools/cloud-garden/simulator.cjs /path/to/screenshots`。[原生走查脚本](../../../../tools/cloud-garden/studio-simulator.cjs)由该入口调用。若隔离工程在关闭云能力的配置中使用不同作用域，通过 `GARDEN_FIXTURE_KEY` 指定对应的测试键；已有存档会使脚本停止。
 3. iPhone、Android 真机的手感、字级、低端设备性能、实际扬声器听感，以及五位首次玩家的找入口时间仍待试用。GitHub 提交对应源码与模拟器结果，微信发布由项目负责人另行安排。
+
+「照顾小云」可反复浇水、吹风或接星星。每次点击会重新播放动作，场景里的花、风纹或星星会留到下次操作。开启「减少动效」会直接显示结果。下图依次截自微信开发者工具中三次点击的画面。
+
+![浇水开花、迎风转身、接住星光](images/studio-10-care.png)

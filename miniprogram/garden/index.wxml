@@ -133,9 +133,29 @@
 </block>
 <block wx:elif="{{screen === 'friends'}}">
   <view class="title">照顾小云</view>
-  <view class="mirror"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view></view>
-  <view class="actions"><button id="water" data-action="water" bindtap="interact">浇点露水</button><button data-action="wind" bindtap="interact">吹阵微风</button><button data-action="star" bindtap="interact">接住星光</button></view>
-  <view wx:if="{{notice}}" class="say">{{notice}}</view>
+  <view class="mirror care-stage">
+    <image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
+    <view wx:for="{{careTakes}}" wx:key="id" class="care-take care-{{item.action}}" id="care-take-{{item.id}}">
+      <view class="mirror-cloud care-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:item.action === 'water' ? 'listen' : item.action ? 'laugh' : 'sit'}}"/></view>
+      <block wx:if="{{item.action === 'water'}}">
+        <image class="care-prop care-can" mode="aspectFit" src="/garden/assets/studio/watering-can.png"/>
+        <image class="care-prop care-plant" mode="aspectFit" src="/garden/assets/studio/sprout.png"/>
+        <image class="care-prop care-plant care-bloom" mode="aspectFit" src="/garden/assets/studio/flower.png"/>
+        <view class="care-drop"></view><view class="care-drop care-drop-next"></view>
+      </block>
+      <block wx:elif="{{item.action === 'wind'}}">
+        <image class="care-prop care-gust" mode="aspectFit" src="/garden/assets/studio/breeze.png"/>
+        <image class="care-prop care-gust care-gust-far" mode="aspectFit" src="/garden/assets/studio/breeze.png"/>
+      </block>
+      <image wx:elif="{{item.action === 'star'}}" class="care-prop care-starlight" mode="aspectFit" src="/garden/assets/studio/starlight.png"/>
+    </view>
+  </view>
+  <view class="actions care-actions">
+    <button id="water" class="{{careTakes[0].action === 'water' ? 'selected' : ''}}" data-action="water" bindtap="interact">浇点露水</button>
+    <button id="wind" class="{{careTakes[0].action === 'wind' ? 'selected' : ''}}" data-action="wind" bindtap="interact">吹阵微风</button>
+    <button id="star" class="{{careTakes[0].action === 'star' ? 'selected' : ''}}" data-action="star" bindtap="interact">接住星光</button>
+  </view>
+  <view wx:if="{{notice}}" class="say" role="status">{{notice}}</view>
 </block>
 <block wx:elif="{{screen === 'umbrella'}}">
   <view class="title">一起撑伞</view>

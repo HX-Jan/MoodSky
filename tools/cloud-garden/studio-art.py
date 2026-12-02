@@ -87,6 +87,21 @@ def draw(name):
         d.ellipse((17,3,21,15),fill='#e7af9b');d.ellipse((37,3,41,14),fill='#e7af9b')
     elif name=='tuft':
         oval((19,18,44,37),cream)
+    elif name=='breeze':
+        paths = [[(3,23),(13,23),(22,18),(31,18),(39,22),(49,22),(55,18),(55,14),(51,12),(48,14)],
+                 [(13,30),(23,26),(32,26),(41,31),(48,31)]]
+        for path in paths:
+            line(path,'#557d78',4)
+            line(path,'#def4df',2)
+        poly([(15,13),(18,6),(28,5),(24,12)],leaf)
+        poly([(41,40),(45,33),(54,34),(50,40)],'#e3b16a')
+    elif name=='starlight':
+        poly([(30,7),(35,19),(48,21),(38,30),(41,43),(30,36),
+              (18,43),(20,30),(11,21),(25,19)],gold)
+        line([(24,22),(29,20),(31,15)],cream,2)
+        for x,y in [(8,12),(51,9),(54,33)]:
+            d.polygon([(x,y-4),(x+1,y-1),(x+4,y),(x+1,y+1),(x,y+4),
+                       (x-1,y+1),(x-4,y),(x-1,y-1)],fill=cream,outline='#b18a4a')
     elif name=='watering-can':
         d.arc((36,13,55,36),240,95,fill=ink,width=4)
         poly([(13,29),(6,21),(3,24),(13,38),(21,40)],teal)
@@ -105,7 +120,7 @@ def draw(name):
     if name in WEARABLES:
         im.crop(im.getbbox()).save(OUT/('card-'+name+'.png'),optimize=True)
 
-for name in ('leaf','boat','scarf','bow','bag','lamp','chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','umbrella','ears','tuft','watering-can','camera','hanger','clay'):
+for name in ('leaf','boat','scarf','bow','bag','lamp','chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','umbrella','ears','tuft','breeze','starlight','watering-can','camera','hanger','clay'):
     draw(name)
 for i,hz in enumerate((392,494,587)):
     with wave.open(str(OUT/f'note-{i}.wav'),'wb') as sound:

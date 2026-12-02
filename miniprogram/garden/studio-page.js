@@ -22,6 +22,7 @@ const features = [
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
 const initialView = {
+  careTakes: [{ id: 0, action: '' }],
   fitting: null,
   changedWear: false,
   draftSlots: [],

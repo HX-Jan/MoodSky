@@ -51,8 +51,19 @@ async function run() {
     await tap('#sky-dusk');
     assert.equal((await state()).save.scene, 'dusk');
     await tap('#friends');
-    await tap('#water');
-    assert.equal((await state()).effect, 'water');
+    for (const [action, result] of [
+      ['water', '.care-bloom'],
+      ['wind', '.care-gust'],
+      ['star', '.care-starlight'],
+      ['star', '.care-starlight'],
+    ]) {
+      const before = (await state()).careTakes[0].id;
+      await tap('#' + action);
+      assert.equal((await state()).careTakes[0].id, before + 1);
+      assert.ok(await (await mini.currentPage()).$(result));
+    }
+    await delay(1450);
+    assert.ok(await (await mini.currentPage()).$('.care-starlight'));
     await tap('#home');
     await tap('#settings');
     await tap('#reduce-motion');
