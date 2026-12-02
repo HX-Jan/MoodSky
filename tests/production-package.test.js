@@ -8,14 +8,14 @@ const { createHash } = require('node:crypto');
 const { buildProduction } = require('../scripts/package-production');
 const { clientCapabilities } = require('../miniprogram/modules/system/capabilities');
 
-test('phone opt-in packages native permission, then its actual bundled entry consumes the SDK phone code', async (t) => {
+test('the trial package declares nickname screening and optional phone permissions, with phone exchange through the bundled entry', async (t) => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'moodsky-phone-package-'));
   t.after(() => {
     assert.equal(path.dirname(path.resolve(parent)), path.resolve(os.tmpdir()));
     fs.rmSync(parent, { recursive: true, force: true });
   });
   const outputRoot = path.join(parent, 'candidate');
-  const result = buildProduction({ outputRoot, phoneLoginEnabled: true });
+  const result = buildProduction({ outputRoot, phoneLoginEnabled: true, expansionPilot: true });
   const module = { exports: {} };
   vm.runInNewContext(
     fs.readFileSync(
@@ -28,7 +28,7 @@ test('phone opt-in packages native permission, then its actual bundled entry con
   assert.equal(result.manifest.phoneLoginEnabled, true);
   const permissionFile = path.join(outputRoot, 'cloud/moodsky-release/config.json');
   assert.deepEqual(JSON.parse(fs.readFileSync(permissionFile, 'utf8')), {
-    permissions: { openapi: ['phonenumber.getPhoneNumber'] },
+    permissions: { openapi: ['phonenumber.getPhoneNumber', 'security.msgSecCheck'] },
   });
   assert.ok(result.manifest.cloudHashes['moodsky-release']['config.json']);
   assert.match(

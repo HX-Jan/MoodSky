@@ -492,3 +492,150 @@ test('cold storage restores an original mutation and keeps account and environme
   assert.deepEqual(await restart.call('account.close', close), { closed: true });
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });
+
+test('flexible account names and eight-character passwords work through the credential lifecycle', async () => {
+  const { db, inspect } = fixture();
+  const call = localPilot(db);
+  const username = '测'.repeat(30) + '+A#! 👋';
+  const shortPassword = 'a1!?字😊z';
+  const password = shortPassword + '#';
+  const credentials = { username, password };
+
+  assert.equal(
+    (await call('auth.register', { ...credentials, username: '  ' })).error.code,
+    'INVALID_INPUT',
+  );
+  assert.equal(
+    (await call('auth.register', { ...credentials, password: shortPassword })).error.code,
+    'INVALID_INPUT',
+  );
+  assert.equal((await call('auth.register', { username: '!', password })).ok, true);
+
+  const registered = await call('auth.register', credentials);
+  assert.equal(registered.ok, true);
+  const normalized = { username: ' ' + username.toLowerCase() + ' ', password };
+  const login = await call('auth.login', normalized);
+  assert.equal(login.data.accountId, registered.data.accountId);
+  assert.equal((await call('auth.register', normalized)).error.code, 'CONFLICT');
+
+  assert.equal(
+    (await call('auth.login', { ...credentials, password: 'wrong567' })).error.code,
+    'UNAUTHENTICATED',
+  );
+  const state = JSON.parse(inspect()[stateCollection + ':' + stateId].body);
+  assert.ok(state.attempts.some(([key]) => /^username-sha256:[a-f0-9]{64}$/.test(key)));
+  assert.ok(!state.attempts.some(([key]) => key.includes('👋')));
+
+  const auth = { username, recoveryCode: registered.data.recoveryCode };
+  assert.equal(
+    (await call('auth.recover', { ...auth, password: shortPassword })).error.code,
+    'INVALID_INPUT',
+  );
+  const longPassword = '长🪁!'.repeat(60);
+  assert.equal((await call('auth.recover', { ...auth, password: longPassword })).ok, true);
+  const recovered = await call('auth.login', { username, password: longPassword });
+  assert.equal(recovered.data.accountId, registered.data.accountId);
+
+  const update = (newPassword) =>
+    call('account.changePassword', { password: longPassword, newPassword }, recovered.data.token);
+  assert.equal((await update(shortPassword)).error.code, 'INVALID_INPUT');
+  assert.equal((await update('12345678')).ok, true);
+  assert.equal((await call('auth.login', { username, password: '12345678' })).ok, true);
+});
+
+test('custom nicknames are reviewed with trusted caller identity and update existing friend views', async () => {
+  const { db } = fixture();
+  const checks = [];
+  let verdict = 'pass';
+  const reviewer = async (payload) => {
+    checks.push(payload);
+    if (verdict === 'offline') {
+      throw new Error('synthetic checker unavailable');
+    }
+    return { errCode: 0, result: { suggest: verdict } };
+  };
+  const production = (openid) =>
+    createProductionEntry({
+      readConfig: () => ({ identityKey: 'synthetic test key' }),
+      readIdentity: () => ({
+        identityFromCurrentInvocation: true,
+        APPID: APP_ID,
+        ENV: ENV_ID,
+        SOURCE: 'wx_client',
+        OPENID: openid,
+      }),
+      openDatabase: () => db,
+      now: clock,
+      expansionEnabled: true,
+      checkExpansionText: reviewer,
+    });
+  let sequence = 0;
+  const call = (handler, action, payload, token, requestId = 'nickname-' + ++sequence) =>
+    handler({
+      apiVersion: API_VERSION,
+      requestId,
+      expansionAction: action,
+      action: 'expansion.dispatch',
+      expansionToken: token,
+      payload,
+    });
+  const a = production('synthetic-nickname-a');
+  const b = production('synthetic-nickname-b');
+  const first = await call(a, 'auth.register', {
+    username: 'nick-a',
+    password,
+    nickname: ' 雨天 Tea#7! 🍊 ',
+  });
+  const second = await call(b, 'auth.register', { username: 'nick-b', password });
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.deepEqual(checks, [
+    { content: '雨天 Tea#7! 🍊', openid: 'synthetic-nickname-a', scene: 1, version: 2 },
+  ]);
+  const firstToken = first.data.token;
+  const secondToken = second.data.token;
+  assert.equal((await call(a, 'account.me', {}, firstToken)).data.name, '雨天 Tea#7! 🍊');
+  assert.equal(
+    (await call(b, 'friend.request', { friendId: first.data.accountId }, secondToken)).ok,
+    true,
+  );
+  assert.equal(
+    (await call(a, 'friend.decide', { friendId: second.data.accountId, accept: true }, firstToken))
+      .ok,
+    true,
+  );
+  const nameSeenByFriend = async () => (await call(b, 'friend.list', {}, secondToken)).data[0].name;
+  assert.equal(await nameSeenByFriend(), '雨天 Tea#7! 🍊');
+
+  const next = { nickname: '新昵称 A+42! 🧩', avatarWeather: 'SUNNY' };
+  assert.equal((await call(a, 'profile.update', next)).error.code, 'UNAUTHENTICATED');
+  assert.equal(
+    (await call(a, 'profile.update', { nickname: '🌟'.repeat(25) }, firstToken)).error.code,
+    'INVALID_INPUT',
+  );
+  verdict = 'review';
+  assert.equal(
+    (await call(a, 'profile.update', { nickname: '待核查的昵称' }, firstToken)).error.code,
+    'INVALID_INPUT',
+  );
+  verdict = 'offline';
+  assert.equal((await call(a, 'profile.update', next, firstToken)).error.code, 'NETWORK_ERROR');
+  assert.equal(await nameSeenByFriend(), '雨天 Tea#7! 🍊');
+  verdict = 'pass';
+  const update = await call(a, 'profile.update', next, firstToken, 'nickname-save-1');
+  assert.equal(update.ok, true);
+  assert.equal(await nameSeenByFriend(), '新昵称 A+42! 🧩');
+  assert.equal(
+    (await call(a, 'account.export', {}, firstToken)).data.profile.name,
+    '新昵称 A+42! 🧩',
+  );
+  const checked = checks.length;
+  verdict = 'offline';
+  assert.deepEqual(await call(a, 'profile.update', next, firstToken, 'nickname-save-1'), update);
+  assert.equal(
+    (await call(a, 'profile.update', { nickname: '新昵称B' }, firstToken, 'nickname-save-1')).error
+      .code,
+    'CONFLICT',
+  );
+  assert.equal(checks.length, checked);
+});

@@ -615,6 +615,10 @@ button[disabled] {
   justify-content: space-between;
   gap: 12rpx;
 }
+.friend-row .item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .friend-row + .friend-row {
   border-top: 1rpx solid var(--color-border);
 }

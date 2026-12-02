@@ -4,6 +4,7 @@ const { createExpansionWorkspace } = require('../shared/expansion-workspace');
 const { AppError } = require('../shared/result');
 const {
   NICKNAMES,
+  checkedNickname,
   PUBLIC_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   conflictUnless,
@@ -24,18 +25,24 @@ const missingKey = randomBytes(64);
 
 class CredentialFailure extends AppError {}
 
+const isCredentialAction = (action) =>
+  ['auth.register', 'auth.login', 'auth.recover'].includes(action) ||
+  PASSWORD_CONFIRMATION_ACTIONS.includes(action);
+const isNicknameUpdate = (action, payload) =>
+  action === 'profile.update' && payload?.nickname !== undefined;
+const needsPreparation = (action, payload) =>
+  isCredentialAction(action) || isNicknameUpdate(action, payload);
+
 function checkedUsername(value) {
-  invalidUnless(
-    typeof value === 'string' && /^[A-Za-z0-9_]{4,24}$/.test(value),
-    '账号需包含 4 至 24 位字母、数字或下划线。',
-  );
-  return value.toLowerCase();
+  const username = typeof value === 'string' ? value.trim() : '';
+  invalidUnless(username.length > 0, '请输入账号。');
+  return username.toLowerCase();
 }
 
 function checkedPassword(value) {
   invalidUnless(
-    typeof value === 'string' && Array.from(value).length >= 15 && Array.from(value).length <= 64,
-    '请填写 15 至 64 个字符的密码。',
+    typeof value === 'string' && Array.from(value).length >= 8,
+    '密码至少需要 8 个字符。',
   );
   return value;
 }
@@ -62,6 +69,7 @@ function createExpansionCandidate({
   writeProjection,
   callerDigest,
   replaceLoginSession = false,
+  reviewNickname,
 } = {}) {
   const workspace = createExpansionWorkspace({
     clock,
@@ -124,11 +132,17 @@ function createExpansionCandidate({
     return recoveryCode;
   }
 
+  // Keep the existing short-name counters and bound the size of new counter keys.
+  const usernameBudgetKey = (username) =>
+    username.length <= 24
+      ? 'username:' + username
+      : 'username-sha256:' + digest(JSON.stringify(username)).toString('hex');
+
   function budgets(username) {
     return [
       ['global', 240],
       ...(callerDigest ? [['caller:' + callerDigest, 30]] : []),
-      ['username:' + username, 8],
+      [usernameBudgetKey(username), 8],
     ];
   }
 
@@ -196,16 +210,37 @@ function createExpansionCandidate({
     requireCondition(accounts.size < maxAccounts, 'FORBIDDEN', '本次试用账号名额已满。');
   }
 
+  async function approvedNickname(input) {
+    const nickname = checkedNickname(input);
+    const suggestion = await reviewNickname?.(nickname);
+    invalidUnless(
+      suggestion !== 'review' && suggestion !== 'risky',
+      '这个昵称暂不能使用，请换一个。',
+    );
+    requireCondition(suggestion === 'pass', 'NETWORK_ERROR', '暂时无法检查昵称，请稍后再试。');
+    return nickname;
+  }
+
   async function prepare(token, request) {
     const payload = validateExpansionRequest(request);
     const { action } = request;
+    if (isNicknameUpdate(action, payload)) {
+      const self = sessions.get(sessionKey(token)).id;
+      if (workspace.hasReceipt(self, request)) {
+        return {};
+      }
+      return { self, nickname: await approvedNickname(payload.nickname) };
+    }
     if (action === 'account.close' && closedBefore(token)) {
       return {};
     }
     const { username, account } = subject(token, action, payload);
     if (action === 'auth.register') {
       checkRegistration(username);
-      return { next: await newPassword(payload.password) };
+      checkedPassword(payload.password);
+      const nickname =
+        payload.nickname === undefined ? undefined : await approvedNickname(payload.nickname);
+      return { nickname, next: await newPassword(payload.password) };
     }
     checkBudget(username);
     const current = fingerprint(account);
@@ -234,10 +269,6 @@ function createExpansionCandidate({
     return { current, correct, next };
   }
 
-  const needsPreparation = (action) =>
-    ['auth.register', 'auth.login', 'auth.recover'].includes(action) ||
-    PASSWORD_CONFIRMATION_ACTIONS.includes(action);
-
   function applyCredential(token, action, payload, prepared) {
     if (action === 'account.close' && closedBefore(token)) {
       return { closed: true };
@@ -248,7 +279,7 @@ function createExpansionCandidate({
       const created = { id: randomSecret(), ...prepared.next };
       const recoveryCode = resetRecovery(created);
       accounts.set(username, created);
-      const name = NICKNAMES[randomBytes(1)[0] % NICKNAMES.length];
+      const name = prepared.nickname ?? NICKNAMES[randomBytes(1)[0] % NICKNAMES.length];
       workspace.addProfile(created.id, name, randomBytes(8).toString('hex'));
       return { ...openSession(created), recoveryCode };
     }
@@ -266,7 +297,7 @@ function createExpansionCandidate({
 
     switch (action) {
       case 'auth.login': {
-        attempts.delete('username:' + username);
+        attempts.delete(usernameBudgetKey(username));
         if (replaceLoginSession) {
           const oldest = [...sessions].find(([, session]) => session.id === account.id);
           if (oldest) {
@@ -296,7 +327,6 @@ function createExpansionCandidate({
 
   return {
     prepare,
-    needsPreparation,
     snapshot() {
       return {
         accounts: [...accounts].map(([username, account]) => [
@@ -317,7 +347,7 @@ function createExpansionCandidate({
     async dispatch(token, request, prepared) {
       const payload = validateExpansionRequest(request);
       const { action } = request;
-      if (needsPreparation(action)) {
+      if (isCredentialAction(action)) {
         return applyCredential(token, action, payload, prepared || (await prepare(token, request)));
       }
       if (action === 'auth.logout') {
@@ -327,9 +357,17 @@ function createExpansionCandidate({
       if (PUBLIC_ACTIONS.includes(action)) {
         return workspace.dispatch(null, request);
       }
-      return workspace.dispatch(sessions.get(sessionKey(token)).id, request);
+      const self = sessions.get(sessionKey(token)).id;
+      if (isNicknameUpdate(action, payload) && !workspace.hasReceipt(self, request)) {
+        const approval = prepared || (await prepare(token, request));
+        conflictUnless(
+          approval.self === self && approval.nickname === checkedNickname(payload.nickname),
+          '请重新保存昵称。',
+        );
+      }
+      return workspace.dispatch(self, request);
     },
   };
 }
 
-module.exports = { createExpansionCandidate, CredentialFailure };
+module.exports = { createExpansionCandidate, CredentialFailure, needsPreparation };

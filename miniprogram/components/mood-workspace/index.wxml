@@ -216,15 +216,15 @@
     </picker>
     <view wx:if="{{profile}}" class="profile-top">
       <view class="profile-identity">
-        <image class="profile-avatar-icon" src="/assets/jiaqi/{{profile.avatarWeather || 'user-active'}}.png" mode="aspectFit" />
+        <image class="profile-avatar-icon" src="/assets/jiaqi/{{profileAvatarIcon}}.png" mode="aspectFit" />
         <view class="profile-name grow">{{profile.name}}</view>
-        <button class="text-button" bindtap="editProfile">{{avatarEditor ? '收起' : '更换'}}</button>
+        <button class="text-button" bindtap="editProfile">{{avatarEditor ? '收起' : '编辑资料'}}</button>
       </view>
       <view class="friend-code-row"><view class="selectable-code grow"><text user-select="{{true}}">{{profile.friendCode}}</text><text class="muted">好友码 · 长按选中复制</text></view><button class="text-button" bindtap="rotateFriendCode">重置</button></view>
       <view wx:if="{{avatarEditor}}" class="profile-section">
-        <picker range="{{nicknames}}" value="{{avatarEditor.nickname}}" data-field="nickname" bindchange="chooseProfileOption"><view class="field picker-row"><text>昵称</text><text>{{nicknames[avatarEditor.nickname]}} ›</text></view></picker>
-        <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" data-field="avatar" bindchange="chooseProfileOption"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
-        <button class="primary" bindtap="saveProfile">保存资料</button>
+        <input class="field" value="{{avatarEditor.nickname}}" aria-label="昵称" placeholder="昵称（最多 {{nicknameLimit}} 个字符）" maxlength="-1" bindinput="changeNickname" />
+        <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" bindchange="chooseProfileAvatar"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
+        <button class="primary" bindtap="saveProfile" disabled="{{busy}}">保存资料</button>
       </view>
     </view>
     <view class="profile-menu">
@@ -276,9 +276,9 @@
       <view wx:if="{{profileSection === 'account'}}" class="profile-section">
         <button class="list-button" bindtap="togglePassword"><text>修改密码</text><text>›</text></button>
         <form wx:if="{{passwordOpen}}" bindsubmit="changePassword">
-          <input class="field" name="password" password="{{true}}" placeholder="当前密码" />
-          <input class="field" name="newPassword" password="{{true}}" placeholder="新密码" />
-          <input class="field" name="confirmation" password="{{true}}" placeholder="再次输入新密码" />
+          <input class="field" name="password" password="{{true}}" maxlength="-1" placeholder="当前密码" />
+          <input class="field" name="newPassword" password="{{true}}" maxlength="-1" placeholder="新密码（至少 8 个字符）" />
+          <input class="field" name="confirmation" password="{{true}}" maxlength="-1" placeholder="再次输入新密码" />
           <button class="primary" form-type="submit" disabled="{{busy}}">保存新密码</button>
         </form>
         <button class="list-button" bindtap="toggleExport" aria-expanded="{{!!exportView}}"><text>我的数据导出</text><text>›</text></button>
@@ -300,7 +300,7 @@
           </view>
           <form wx:else bindsubmit="rotateRecovery">
             <view class="muted hint-line">更换后，旧恢复码将失效。</view>
-            <input class="field" name="password" type="text" password="{{true}}" disabled="{{busy}}" placeholder="当前密码" />
+            <input class="field" name="password" type="text" password="{{true}}" maxlength="-1" disabled="{{busy}}" placeholder="当前密码" />
             <view class="controls">
               <button class="choice" disabled="{{busy}}" form-type="submit">生成新恢复码</button>
               <button class="choice" disabled="{{busy}}" bindtap="toggleRecoveryRotation">取消</button>
@@ -317,7 +317,7 @@
         <button class="text-button danger-label" disabled="{{busy || !!rotatedRecoveryCode || closeUnconfirmed}}" bindtap="toggleClose">注销账号</button>
         <view wx:if="{{closeOpen}}">
           <view class="muted hint-line">注销后将删除这个账号的日记、天气卡和到访记录。请输入密码确认。</view>
-          <input class="field" type="text" password="{{true}}" placeholder="当前密码" value="{{closePassword}}" bindinput="setClosePassword" />
+          <input class="field" type="text" password="{{true}}" maxlength="-1" placeholder="当前密码" value="{{closePassword}}" bindinput="setClosePassword" />
           <view class="controls">
             <button class="choice quiet" bindtap="closeAccount" disabled="{{!closePassword || busy}}">{{closeUnconfirmed ? '重试确认' : '确认注销'}}</button>
             <button class="choice" bindtap="toggleClose">取消</button>

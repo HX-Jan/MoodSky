@@ -20,6 +20,29 @@ const {
   same,
 } = require('./config');
 const BUILD_COMMIT = process.env.MOODSKY_BUILD_COMMIT;
+
+async function nicknameSuggestion(checkText, content, openid) {
+  if (!checkText) {
+    return undefined;
+  }
+  let timer;
+  try {
+    const result = await Promise.race([
+      checkText({ content, openid, scene: 1, version: 2 }),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, 4000);
+      }),
+    ]);
+    if (result?.errCode === 0 || result?.errcode === 0) {
+      return result.result?.suggest;
+    }
+    return undefined;
+  } catch (error) {
+    return error?.errCode === 87014 || error?.errcode === 87014 ? 'risky' : undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 function createProductionEntry({
   readIdentity,
   readConfig,
@@ -27,6 +50,7 @@ function createProductionEntry({
   now = () => new Date(),
   tasksWritesEnabled = false,
   exchangePhone,
+  checkExpansionText,
   expansionEnabled = false,
   expansionSharingEnabled = false,
 }) {
@@ -67,6 +91,8 @@ function createProductionEntry({
           clock: () => now().getTime(),
           allowExternalCards: expansionSharingEnabled,
           writesPaused: config.campusCheckinWritesPaused === true,
+          reviewNickname: (nickname) =>
+            nicknameSuggestion(checkExpansionText, nickname, caller.OPENID),
           callerDigest: createHmac('sha256', config.identityKey)
             .update('expansion-attempt-v1\0')
             .update(caller.OPENID)
@@ -227,6 +253,7 @@ exports.main = async (event, platformContext) => {
     readIdentity: () => readInvocationIdentity(platformContext),
     readConfig: () => config,
     exchangePhone: (code) => cloud.openapi.phonenumber.getPhoneNumber({ code }),
+    checkExpansionText: (input) => cloud.openapi.security.msgSecCheck(input),
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
     expansionEnabled: config?.expansionEnabled === true,
     expansionSharingEnabled: config?.expansionSharingEnabled === true,

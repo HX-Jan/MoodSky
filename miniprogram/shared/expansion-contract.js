@@ -1,5 +1,6 @@
 const { AppError } = require('./result');
 
+const NICKNAME_LIMIT = 24;
 const NICKNAMES = Object.freeze([
   '晴空旅人',
   '湖畔散步',
@@ -47,6 +48,17 @@ function requireCondition(condition, code, message) {
 
 function invalidUnless(condition, message) {
   requireCondition(condition, 'INVALID_INPUT', message);
+}
+
+function checkedNickname(value) {
+  const name = typeof value === 'string' ? value.trim() : '';
+  invalidUnless(
+    name.length > 0 &&
+      Array.from(name).length <= NICKNAME_LIMIT &&
+      !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(name),
+    '请输入 1 至 24 个字符的昵称。',
+  );
+  return name;
 }
 
 function notFoundUnless(condition) {
@@ -100,6 +112,8 @@ function validateExpansionRequest(request) {
 module.exports = {
   AUDIENCES,
   NICKNAMES,
+  NICKNAME_LIMIT,
+  checkedNickname,
   AUTH_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,

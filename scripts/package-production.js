@@ -164,11 +164,14 @@ function buildProduction({
       );
     }
     const serverFiles = ['index.js', 'package.json', 'package-lock.json'];
-    if (name === functionName && phoneLoginEnabled) {
+    if (name === functionName && (phoneLoginEnabled || expansionPilot)) {
+      const openapi = [
+        ...(phoneLoginEnabled ? ['phonenumber.getPhoneNumber'] : []),
+        ...(expansionPilot ? ['security.msgSecCheck'] : []),
+      ];
       fs.writeFileSync(
         path.join(target, 'config.json'),
-        JSON.stringify({ permissions: { openapi: ['phonenumber.getPhoneNumber'] } }, null, 2) +
-          '\n',
+        JSON.stringify({ permissions: { openapi } }, null, 2) + '\n',
       );
       serverFiles.push('config.json');
     }

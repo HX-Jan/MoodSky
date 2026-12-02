@@ -555,7 +555,11 @@ test('a registration completed while hidden retains its recovery code until conf
   wx.cloud.callFunction = ({ data }) =>
     new Promise((resolve) => {
       assert.equal(data.expansionAction, 'auth.register');
-      assert.deepEqual(data.payload, { username: 'first', password: 'synthetic password' });
+      assert.deepEqual(data.payload, {
+        username: '用户+!@#1',
+        password: 'p@ssw0rd',
+        nickname: '橘子 Tea#7 ☀',
+      });
       finish = () =>
         resolve({
           result: {
@@ -569,9 +573,10 @@ test('a registration completed while hidden retains its recovery code until conf
   const pending = login.onPasswordSubmit({
     detail: {
       value: {
-        username: 'first',
-        password: 'synthetic password',
-        confirmPassword: 'synthetic password',
+        username: '用户+!@#1',
+        nickname: ' 橘子 Tea#7 ☀ ',
+        password: 'p@ssw0rd',
+        confirmPassword: 'p@ssw0rd',
       },
     },
   });
@@ -582,4 +587,50 @@ test('a registration completed while hidden retains its recovery code until conf
   assert.equal(login.data.recoveryCode, 'synthetic-code');
   login.onPasswordContinue();
   assert.equal(login.data.recoveryCode, '');
+});
+
+test('the profile editor allows free-text nicknames and excludes custom weather from avatars', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  let name = '晴空旅人';
+  let avatarWeather = 'CUSTOM';
+  const call = wx.cloud.callFunction;
+  wx.cloud.callFunction = async (request) => {
+    const { apiVersion, requestId, expansionAction, payload } = request.data;
+    if (expansionAction === 'account.me') {
+      return {
+        result: { apiVersion, requestId, ok: true, data: { name, avatarWeather } },
+      };
+    }
+    if (expansionAction === 'profile.update') {
+      assert.deepEqual(payload, { nickname: 'Tea#5 🍵 中文', avatarWeather: 'TYPHOON' });
+      name = payload.nickname;
+      avatarWeather = payload.avatarWeather;
+      return { result: { apiVersion, requestId, ok: true, data: { saved: true } } };
+    }
+    return call(request);
+  };
+  login.onLoad();
+  await authenticate('first');
+  record.data.scope = 'profile';
+  await record.lifetimes.attached.call(record);
+  assert.equal(record.data.profileAvatarIcon, 'user-active');
+  assert.deepEqual(record.data.avatarLabels, [
+    '默认头像',
+    '晴天',
+    '多云',
+    '阴天',
+    '雨天',
+    '雷雨',
+    '台风',
+  ]);
+  assert.ok(record.data.weatherTypes.some(({ code }) => code === 'CUSTOM'));
+  record.editProfile();
+  assert.equal(record.data.avatarEditor.avatar, 0);
+  assert.equal(record.data.avatarEditor.nickname, '晴空旅人');
+  record.chooseProfileAvatar({ detail: { value: '6' } });
+  record.changeNickname({ detail: { value: ' Tea#5 🍵 中文 ' } });
+  await record.saveProfile();
+  assert.equal(record.data.profile.name, 'Tea#5 🍵 中文');
+  assert.equal(record.data.profileAvatarIcon, 'TYPHOON');
+  assert.equal(record.data.avatarEditor, null);
 });
