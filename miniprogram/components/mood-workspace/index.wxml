@@ -216,7 +216,7 @@
     </picker>
     <view wx:if="{{profile}}" class="profile-top">
       <view class="profile-identity">
-        <image class="profile-avatar-icon" src="/assets/jiaqi/{{profile.avatarWeather || 'user-active'}}.png" mode="aspectFit" />
+        <image class="profile-avatar-icon" src="/assets/jiaqi/{{profileAvatarIcon}}.png" mode="aspectFit" />
         <view class="profile-name grow">{{profile.name}}</view>
         <button class="text-button" bindtap="editProfile">{{avatarEditor ? '收起' : '编辑资料'}}</button>
       </view>

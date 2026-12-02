@@ -16,6 +16,8 @@ const { TEMPLATES } = require('../../shared/expansion-campus');
 const { AUDIENCES, checkedNickname, NICKNAME_LIMIT } = require('../../shared/expansion-contract');
 const { weatherLabel } = require('../../shared/weather');
 
+const AVATAR_WEATHERS = WEATHER_TYPES.filter(({ code }) => code !== 'CUSTOM');
+
 const STATUS = {
   active: '进行中',
   completed: '已完成',
@@ -155,7 +157,7 @@ Component({
     friendIndex: 0,
     taskDays: ['今天 24:00 前', '明天 24:00 前', '后天 24:00 前'],
     nicknameLimit: NICKNAME_LIMIT,
-    avatarLabels: ['默认头像', ...WEATHER_TYPES.map(({ label }) => label)],
+    avatarLabels: ['默认头像', ...AVATAR_WEATHERS.map(({ label }) => label)],
     taskDaysIndex: 0,
   },
   lifetimes: {
@@ -358,6 +360,9 @@ Component({
         ),
         blockedFriends: contacts.filter(({ status }) => status === 'blocked'),
         profile,
+        profileAvatarIcon: AVATAR_WEATHERS.some(({ code }) => code === profile?.avatarWeather)
+          ? profile.avatarWeather
+          : 'user-active',
         entries: entries.map(presentEntry),
         cards: visibleCards,
         ownCards: visibleCards.filter(({ mine }) => mine),
@@ -663,7 +668,7 @@ Component({
           ? null
           : {
               nickname: profile.name,
-              avatar: 1 + WEATHER_TYPES.findIndex(({ code }) => code === profile.avatarWeather),
+              avatar: 1 + AVATAR_WEATHERS.findIndex(({ code }) => code === profile.avatarWeather),
             },
       });
     },
@@ -679,7 +684,7 @@ Component({
         const name = checkedNickname(nickname);
         await this.call('profile.update', {
           ...(name === this.data.profile.name ? {} : { nickname: name }),
-          avatarWeather: WEATHER_TYPES[avatar - 1]?.code || '',
+          avatarWeather: AVATAR_WEATHERS[avatar - 1]?.code || '',
         });
         this.setData({ avatarEditor: null });
         await this.refresh();
