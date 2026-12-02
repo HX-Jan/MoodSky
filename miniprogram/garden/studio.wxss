@@ -18,7 +18,7 @@
 .cloud-body .ears {
   position: absolute;
   left: 0;
-  top: -26%;
+  top: -16%;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -53,7 +53,6 @@
 }
 .doorways,
 .actions,
-.activity-list,
 .swatches,
 .rack,
 .strip,
@@ -76,16 +75,9 @@
   background: #d9e7d8;
   color: #334d43;
 }
-.doorways image,
-.activity-list image {
+.doorways image {
   height: 48rpx;
   width: 56rpx;
-}
-.garden .play-door {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid #b3c1af;
-  background: #fffdf2;
 }
 .stage,
 .mirror,
@@ -108,9 +100,9 @@
 .mirror-cloud {
   position: absolute;
   width: 34%;
-  height: 53%;
+  height: 76%;
   left: 33%;
-  top: 25%;
+  top: 12%;
 }
 .stage-cloud {
   position: absolute;
@@ -221,21 +213,6 @@
   padding: 14rpx 20rpx;
   margin: 14rpx 0;
   line-height: 1.55;
-}
-.activity-list {
-  flex-direction: column;
-  margin: 20rpx 0;
-}
-.garden .activity-list button {
-  min-height: 78rpx;
-  gap: 20rpx;
-  padding: 12rpx 24rpx;
-  background: #fcf8e9;
-  justify-content: flex-start;
-  border-bottom: 2rpx solid #d9cdb3;
-}
-.activity-list button text:last-child {
-  margin-left: auto;
 }
 .rain-lines {
   position: absolute;

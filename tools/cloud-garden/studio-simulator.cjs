@@ -3,7 +3,6 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 module.exports = async function studio({ mini, tap, state, shot, open }) {
   const back = () => tap('#home');
   const activity = async (name) => {
-    await tap('#friends');
     await tap('#go-' + name);
   };
   await tap('#wardrobe');

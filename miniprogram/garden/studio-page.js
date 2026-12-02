@@ -16,9 +16,9 @@ const pitchNames = ['低', '中', '高'];
 const labelNotes = (notes) => notes.map((n) => pitchNames[n]).join(' · ');
 const features = [
   ['umbrella', '一起撑伞', 'umbrella'],
-  ['music', '窗边合奏', 'chime'],
-  ['hide', '小云躲猫猫', 'pot'],
-  ['clay', '捏一只小云', 'clay'],
+  ['music', '敲风铃', 'chime'],
+  ['hide', '躲猫猫', 'pot'],
+  ['clay', '捏小云', 'clay'],
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
 const initialView = {

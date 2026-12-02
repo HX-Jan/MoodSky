@@ -5,6 +5,7 @@ import random
 import struct
 import wave
 from PIL import Image, ImageDraw
+from cloudling import sprite
 
 OUT = Path(__file__).resolve().parents[2] / 'miniprogram/garden/assets'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -69,23 +70,6 @@ def island(d):
         d.ellipse((x-6,y-19,x+5,y-4),fill='#628873')
         d.ellipse((x-5,y-18,x+1,y-8),fill='#91ab81')
 
-def sprite(id):
-    im=Image.new('RGBA',(64,54)); d=ImageDraw.Draw(im)
-    d.ellipse((14,45,29,50),fill='#b1cecb'); d.ellipse((36,45,49,50),fill='#b1cecb')
-    for dy,c in [(2,'#849eaa'),(0,'#d7e3e3'),(-2,'#fff8e9')]:
-        for x,y,r in [(14,33,11),(24,25,13),(36,21,14),(47,28,12),(52,35,9)]:
-            d.ellipse((x-r,y-r+dy,x+r,y+r+dy),fill=c)
-        d.rounded_rectangle((9,28+dy,57,44+dy),radius=8,fill=c)
-    d.rectangle((23,29,25,32),fill='#35575f'); d.rectangle((39,29,41,32),fill='#35575f')
-    d.line([(29,34),(32,36),(35,34)],fill='#577479')
-    d.line((17,34,21,34),fill='#e4b9a8',width=2); d.line((43,34,47,34),fill='#e4b9a8',width=2)
-    if id=='sun': d.ellipse((37,1,47,11),fill='#e8aa53')
-    elif id=='rain': d.polygon([(40,0),(35,9),(40,12),(44,8)],fill='#7dbabd')
-    elif id=='night': star(d,42,6,6,'#ecc479')
-    elif id=='cloud': cloud(d,34,7,17,'#a9c2d0')
-    else: d.polygon([(36,11),(42,0),(48,3),(45,10)],fill='#ecaf95')
-    return im
-
 for id,top,bottom,ridge,sun in PALETTES:
     im,d=sky(top,bottom)
     d.ellipse((245,17,267,39),fill=sun)
@@ -104,7 +88,7 @@ for id,top,bottom,ridge,sun in PALETTES:
     im.save(OUT/f'scene-{id}.png',optimize=True)
     pet=sprite(id); pet.save(OUT/f'pet-{id}.png',optimize=True)
     if id=='sun':
-        thumb=im.copy();thumb.paste(pet,(105,54),pet)
+        thumb=im.copy();thumb.paste(pet,(105,37),pet)
         thumb.crop((48,40,270,153)).resize((222,113)).save(OUT.parents[1]/'assets/garden-preview.png')
 
 # Six illustrated square weather stamps. Each quadrant is a playable piece.

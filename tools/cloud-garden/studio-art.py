@@ -1,6 +1,7 @@
 """Draw aligned costume layers, handheld props and the three bell pitches."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from cloudling import CANVAS, WEARABLES, sprite
 import math
 import struct
 import wave
@@ -10,7 +11,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 ink, cream, gold, coral, teal, leaf = '#594d46', '#fff3d3', '#f3c265', '#c77468', '#598a86', '#93ac78'
 
 def draw(name):
-    im = Image.new('RGBA', (64,54))
+    im = Image.new('RGBA', CANVAS if name in WEARABLES or name == 'ears' else (64, 54))
     d = ImageDraw.Draw(im)
     def poly(points, fill):
         d.polygon(points,fill=fill,outline=ink)
@@ -28,16 +29,24 @@ def draw(name):
         poly([(5,12),(20,14),(34,2),(46,14),(58,10),(50,22),(16,22)],cream)
         line([(20,14),(34,17),(46,14)],coral)
     elif name=='scarf':
-        poly([(9,38),(28,41),(54,38),(52,44),(29,47),(10,43)],coral)
-        poly([(17,43),(24,44),(19,53),(12,51)],coral)
-        for x in range(15,52,6): line([(x,40),(x-1,44)],'#f5bc9b',1)
+        poly([(18,43),(32,46),(46,43),(44,48),(30,51),(19,47)],coral)
+        poly([(22,48),(29,49),(25,57),(19,55)],coral)
+        for x in range(23,44,5):
+            line([(x,46),(x-1,48)],'#f9c6a8',1)
+        line([(20,53),(25,54)],'#f9c6a8',1)
     elif name=='bow':
-        poly([(15,38),(29,41),(30,45),(15,49)],teal);poly([(46,38),(32,41),(30,45),(45,49)],teal)
-        oval((27,40,34,47),gold)
+        poly([(20,43),(30,46),(30,50),(20,52)],teal)
+        poly([(44,43),(33,46),(33,50),(44,52)],teal)
+        oval((29,45,34,50),gold)
     elif name=='bag':
-        line([(46,24),(16,44)],ink,2);rect((9,37,26,51),'#b88458');poly([(9,38),(26,38),(18,44)],gold)
+        line([(19,44),(15,49),(11,56)],ink,2)
+        rect((5,54,19,65),'#b88458')
+        poly([(6,55),(18,55),(12,60)],gold)
+        line([(11,60),(13,60)],cream,1)
     elif name=='lamp':
-        line([(48,30),(55,39)],ink);oval((48,36,61,51),gold);line([(54,38),(54,49)],cream)
+        d.arc((45,47,56,62),180,360,fill=ink,width=2)
+        oval((44,54,59,68),gold)
+        line([(50,56),(50,64)],cream)
     elif name in ('chime','bowbell'):
         line([(32,3),(32,12)]);poly([(32,9),(43,16),(46,28),(17,28),(23,16)],gold)
         line([(17,28),(46,28)],ink,3);line([(31,30),(31,41)]);poly([(27,37),(37,35),(34,49),(26,50)],teal)
@@ -78,6 +87,13 @@ def draw(name):
         d.ellipse((17,3,21,15),fill='#e7af9b');d.ellipse((37,3,41,14),fill='#e7af9b')
     elif name=='tuft':
         oval((19,18,44,37),cream)
+    elif name=='watering-can':
+        d.arc((36,13,55,36),240,95,fill=ink,width=4)
+        poly([(13,29),(6,21),(3,24),(13,38),(21,40)],teal)
+        rect((17,22,44,43),'#92b7a7')
+        oval((17,19,44,25),'#c3d8b6')
+        line([(22,29),(22,36)],cream,2)
+        line([(4,31),(2,34)],'#73a7b1',2)
     elif name=='camera':
         rect((9,15,55,43),'#90b3a6');rect((17,10,28,17),gold);oval((23,18,42,38),cream);oval((27,22,38,34),teal)
     elif name=='hanger':
@@ -86,10 +102,10 @@ def draw(name):
     elif name=='clay':
         oval((6,23,58,42),cream);oval((22,18,41,36),cream);line([(18,31),(19,31)]);line([(42,31),(43,31)])
     im.save(OUT/(name+'.png'),optimize=True)
-    if name in ('leaf','boat','scarf','bow','bag','lamp'):
+    if name in WEARABLES:
         im.crop(im.getbbox()).save(OUT/('card-'+name+'.png'),optimize=True)
 
-for name in ('leaf','boat','scarf','bow','bag','lamp','chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','umbrella','ears','tuft','camera','hanger','clay'):
+for name in ('leaf','boat','scarf','bow','bag','lamp','chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','umbrella','ears','tuft','watering-can','camera','hanger','clay'):
     draw(name)
 for i,hz in enumerate((392,494,587)):
     with wave.open(str(OUT/f'note-{i}.wav'),'wb') as sound:
@@ -104,15 +120,4 @@ for i,hz in enumerate((392,494,587)):
 # Keep the photographed expression legible in each of the three small prints.
 for sky in ('sun','rain','cloud','dusk','night'):
     for pose in ('laugh','listen'):
-        im = Image.open(OUT.parent/f'pet-{sky}.png').convert('RGBA')
-        d = ImageDraw.Draw(im)
-        d.rectangle((21,27,43,36),fill='#fff8e9')
-        if pose=='laugh':
-            for x in (23,38):
-                d.line([(x-2,32),(x,29),(x+3,32)],fill=ink,width=2)
-            d.pieslice((28,31,37,39),0,180,fill='#ad7161')
-        else:
-            d.line([(21,29),(25,28)],fill=ink)
-            for x in (25,41): d.rectangle((x,30,x+2,33),fill=ink)
-            d.ellipse((32,33,35,36),outline=ink)
-        im.save(OUT/f'{pose}-{sky}.png',optimize=True)
+        sprite(sky, pose).save(OUT/f'{pose}-{sky}.png',optimize=True)
