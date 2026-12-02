@@ -486,10 +486,18 @@ test('cold storage restores an original mutation and keeps account and environme
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
   const { data: fresh } = await call('auth.login', { username: 'client_storage', password });
   restart.accept(fresh);
+  const { gardenKey } = require('../miniprogram/modules/garden/storage-key');
+  const currentGarden = gardenKey(config, 'workspace', fresh.accountId);
+  const otherGarden = gardenKey(config, 'workspace', other.accountId);
+  storage.set(currentGarden, { dew: 3 });
+  storage.set(otherGarden, { dew: 6 });
   const close = { confirm: 'CLOSE', password };
   await assert.rejects(restart.call('account.close', close), { code: 'INTERNAL_ERROR' });
   assert.equal(restart.capture().id, fresh.accountId);
+  assert.ok(storage.has(currentGarden));
   assert.deepEqual(await restart.call('account.close', close), { closed: true });
+  assert.equal(storage.has(currentGarden), false);
+  assert.deepEqual(storage.get(otherGarden), { dew: 6 });
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });
 

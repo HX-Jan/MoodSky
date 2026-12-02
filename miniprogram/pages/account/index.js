@@ -4,6 +4,7 @@ const {
   enableAppShare,
   prepareSharedPage,
 } = require('../../modules/share/app-share');
+const { gardenKey } = require('../../modules/garden/storage-key');
 const api = require('../../services/api');
 const environment = require('../../config/environment.local');
 const { cloudSessionState } = require('../../services/session-state');
@@ -67,6 +68,7 @@ const pageDefinition = {
       onClosed: (scope) => {
         createCheckinOutbox(wx, environment).purge(scope);
         createTaskOutbox(wx, environment).purge(scope);
+        wx.removeStorageSync(gardenKey(environment, 'classic', scope));
       },
       session: cloudSessionState,
       publish: (patch) => {
