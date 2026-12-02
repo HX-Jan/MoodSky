@@ -296,11 +296,16 @@ button[disabled] {
 }
 
 .today-panel .weather-grid {
-  gap: 9rpx;
+  --weather-gap: 9rpx;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--weather-gap);
 }
 
 .today-panel .weather-cell {
-  height: 107rpx;
+  width: calc((100% - 3 * var(--weather-gap)) / 4);
+  height: 116rpx;
   padding: 3rpx 0;
   border: 1rpx solid var(--color-border);
   border-radius: 19rpx;
@@ -311,8 +316,8 @@ button[disabled] {
 }
 
 .today-panel .weather-icon {
-  width: 50rpx;
-  height: 50rpx;
+  width: 62rpx;
+  height: 62rpx;
 }
 
 .today-panel .weather-label {
@@ -321,8 +326,10 @@ button[disabled] {
 
 .today-actions {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12rpx;
-  margin-top: 15rpx;
+  margin-top: 29rpx;
 }
 
 .today-actions .primary-button,
@@ -330,16 +337,12 @@ button[disabled] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: auto;
+  width: 64%;
   margin: 0;
   padding: 4rpx 10rpx;
   min-height: 44px;
   border-radius: 18rpx;
   font-size: 28rpx;
-}
-
-.today-actions .primary-button {
-  flex: 3;
 }
 
 .today-actions .primary-button[disabled] {
@@ -348,7 +351,6 @@ button[disabled] {
 }
 
 .today-actions .choice {
-  flex: 2;
   color: var(--color-primary);
 }
 
@@ -625,6 +627,13 @@ button[disabled] {
 .friend-row .controls {
   margin-top: 0;
 }
+.friend-row {
+  min-height: 84rpx;
+  padding: 8rpx 0;
+}
+.message-row > text:last-child {
+  flex-shrink: 0;
+}
 .profile-top,
 .invite-section,
 .recommendation {
@@ -637,20 +646,205 @@ button[disabled] {
 }
 .profile-top .profile-identity {
   margin-bottom: 0;
-  padding: 14rpx 0;
+  padding: 25rpx 0;
+}
+.profile-card-button {
+  width: 100%;
+  color: var(--color-text);
+  background: transparent;
+  line-height: 1.4;
+  text-align: left;
+}
+.profile-top .profile-avatar-icon {
+  width: 104rpx;
+  height: 104rpx;
+  padding: 22rpx;
+  background: var(--color-brand-soft);
+}
+.profile-account {
+  margin: 4rpx 0;
+  overflow-wrap: anywhere;
+}
+.profile-edit-label,
+.friend-code {
+  color: var(--color-primary);
+  font-size: 26rpx;
+}
+.friend-code {
+  overflow-wrap: anywhere;
+  letter-spacing: 1rpx;
+}
+.friend-code-row {
+  padding: 8rpx 0 4rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+.profile-demo {
+  margin: 24rpx 8rpx 0;
+  color: var(--color-muted);
+  font-size: 25rpx;
+}
+.profile-view-header {
+  margin-bottom: 18rpx;
+}
+.profile-view-header .heading {
+  margin-bottom: 0;
+}
+.profile-back {
+  padding-left: 0;
+}
+.invite-code {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 15rpx;
+  padding: 34rpx 22rpx;
+  border: 1rpx solid var(--color-border);
+  text-align: center;
+}
+.invite-code-value {
+  max-width: 100%;
+  color: var(--color-primary);
+  font-family: monospace;
+  font-size: 40rpx;
+  font-weight: 650;
+  letter-spacing: 2rpx;
+  overflow-wrap: anywhere;
+}
+.invite-code .choice {
+  padding: 12rpx 26rpx;
+  color: var(--color-primary);
+}
+.profile-add {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16rpx;
 }
 .profile-section {
   padding: 8rpx 0 14rpx;
 }
-.profile-section .heading,
-.support-heading {
+.profile-section .heading {
   font-size: 26rpx;
   color: var(--color-muted);
 }
-.support-heading {
+.settings-subtitle {
+  margin-top: 22rpx;
+}
+.publication-form {
+  padding: 14rpx 0 22rpx;
+}
+.publication-form .field-heading:not(:first-child) {
+  margin-top: 18rpx;
+}
+.publication-tags,
+.publication-description {
+  margin-top: 10rpx;
+}
+.tag-chip,
+.entry-chips text.tag-label,
+.entry-chips.publication-tags text,
+.route-tag.tag-label {
+  color: #5b4b26;
+  background: #fff9e8;
+}
+.tag-chip-selected {
+  color: #4d3b19;
+  background: #fff2d3;
+  box-shadow: inset 0 0 0 2rpx #c4aa70;
+}
+.tag-chip-add {
+  border: 1rpx dashed #c3a56d;
+}
+.tag-settings-group + .tag-settings-group {
+  margin-top: 22rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+.tag-settings-group .heading {
+  margin-bottom: 0;
+}
+.centered-cancel {
   display: flex;
-  align-items: end;
-  min-height: 60rpx;
+  align-items: center;
+  justify-content: center;
+  width: 48%;
+  margin: 14rpx auto 0;
+}
+.day-heading {
+  justify-content: flex-start;
+  gap: 16rpx;
+}
+.diary-item {
+  margin-top: 14rpx;
+  padding: 18rpx;
+  border: 1rpx solid var(--color-border);
+  border-radius: 22rpx;
+}
+.diary-item:last-child {
+  border-bottom: 1rpx solid var(--color-border);
+}
+.diary-heading {
+  align-items: flex-start;
+}
+.diary-content {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 12rpx;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text);
+  background: transparent;
+  font-size: 28rpx;
+  line-height: 1.4;
+  text-align: left;
+}
+.card-editor-actions {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.make-card-action,
+.card-draft-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72%;
+  margin: 14rpx auto 2rpx;
+  font-size: 32rpx;
+}
+.empty-copy-link {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  width: 100%;
+  color: var(--color-text);
+  line-height: 1.5;
+  text-align: left;
+}
+.campus-filters {
+  margin-bottom: 14rpx;
+}
+.campus-filters .field {
+  margin-top: 0;
+}
+.duration-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  min-height: 68rpx;
+  padding: 0 18rpx;
+}
+.random-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 20rpx;
+  background: var(--color-brand-soft);
+}
+.campus-route-selected .item-title {
+  color: var(--color-primary);
 }
 .count-badge,
 .route-tag,

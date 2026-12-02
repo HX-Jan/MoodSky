@@ -6,7 +6,7 @@ const { getPreview } = require('./preview');
 const pilots = new WeakMap();
 function getWorkspace(config, platform) {
   if (!expansionCloudReady(config)) {
-    return getPreview(config);
+    return getPreview(config, platform);
   }
   const prefix = expansionStoragePrefix(config);
   const states = pilots.get(platform) || new Map();

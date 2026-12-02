@@ -1,6 +1,24 @@
 const { AppError } = require('./result');
+const { JOURNAL_TAGS } = require('./constants');
 
 const NICKNAME_LIMIT = 24;
+const CAMPUS_PUBLICATION_TAGS = Object.freeze([
+  '散步',
+  '阅读',
+  '自习',
+  '拍照',
+  '运动',
+  '休息',
+  '观景',
+]);
+const CAMPUS_PUBLICATION_LIMITS = Object.freeze({ place: 48, description: 240, tip: 160 });
+const CUSTOM_TAG_LIMIT = 12;
+const CUSTOM_TAGS_PER_KIND = 20;
+const CUSTOM_JOURNAL_TAG_PREFIX = 'custom:';
+const TAG_KINDS = Object.freeze([
+  { id: 'journal', label: '日记标签' },
+  { id: 'campus', label: '校园标签' },
+]);
 const NICKNAMES = Object.freeze([
   '晴空旅人',
   '湖畔散步',
@@ -22,7 +40,9 @@ const AUDIENCES = Object.freeze([
 const READ_ACTIONS = Object.freeze([
   'account.me',
   'account.export',
+  'profile.tags',
   'campus.browse',
+  'campus.publications',
   'journal.listDay',
   'journal.days',
   'weatherCard.preview',
@@ -30,6 +50,7 @@ const READ_ACTIONS = Object.freeze([
   'weatherCard.list',
   'friend.lookup',
   'friend.list',
+  'friend.results',
   'activity.list',
 ]);
 const PUBLIC_ACTIONS = Object.freeze(['campus.browse']);
@@ -59,6 +80,69 @@ function checkedNickname(value) {
     '请输入 1 至 24 个字符的昵称。',
   );
   return name;
+}
+
+function checkedTagName(value) {
+  const name = typeof value === 'string' ? value.trim() : '';
+  invalidUnless(
+    name.length > 0 &&
+      Array.from(name).length <= CUSTOM_TAG_LIMIT &&
+      !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(name),
+    '标签需填写 1 至 ' + CUSTOM_TAG_LIMIT + ' 个字符。',
+  );
+  return name;
+}
+
+function checkedTagChange({ kind, name, previous }) {
+  invalidUnless(
+    TAG_KINDS.some(({ id }) => id === kind),
+    '标签类别无效。',
+  );
+  const label = checkedTagName(name);
+  const presets =
+    kind === 'journal' ? JOURNAL_TAGS.map((tag) => tag.label) : CAMPUS_PUBLICATION_TAGS;
+  invalidUnless(!presets.includes(label), '已有同名的预设标签。');
+  return {
+    kind,
+    name: label,
+    previous: previous === undefined ? undefined : checkedTagName(previous),
+  };
+}
+
+function customJournalTagLabel(tag) {
+  return typeof tag === 'string' && tag.startsWith(CUSTOM_JOURNAL_TAG_PREFIX)
+    ? tag.slice(CUSTOM_JOURNAL_TAG_PREFIX.length)
+    : '';
+}
+
+function checkedCampusPublication({ place, tags, description, tip = '', duration }) {
+  function field(value, key, label, minimum = 1) {
+    const limit = CAMPUS_PUBLICATION_LIMITS[key];
+    const text = typeof value === 'string' ? value.trim() : '';
+    const length = Array.from(text).length;
+    invalidUnless(
+      typeof value === 'string' && length >= minimum && length <= limit,
+      label + '需填写 ' + minimum + ' 至 ' + limit + ' 个字符。',
+    );
+    return text;
+  }
+  invalidUnless(
+    Array.isArray(tags) && tags.length >= 1 && tags.length <= 3,
+    '请选择 1 至 3 个活动标签。',
+  );
+  const labels = tags.map(checkedTagName);
+  invalidUnless(new Set(labels).size === labels.length, '活动标签不能重复。');
+  invalidUnless(
+    duration === undefined || (Number.isInteger(duration) && duration >= 5 && duration <= 1440),
+    '预计时长需为 5 至 1440 分钟的整数。',
+  );
+  return {
+    place: field(place, 'place', '地点'),
+    tags: labels,
+    description: field(description, 'description', '简介'),
+    tip: field(tip, 'tip', '到访提示', 0),
+    ...(duration === undefined ? {} : { duration }),
+  };
 }
 
 function notFoundUnless(condition) {
@@ -114,6 +198,15 @@ module.exports = {
   NICKNAMES,
   NICKNAME_LIMIT,
   checkedNickname,
+  CAMPUS_PUBLICATION_TAGS,
+  CAMPUS_PUBLICATION_LIMITS,
+  CUSTOM_TAG_LIMIT,
+  CUSTOM_TAGS_PER_KIND,
+  CUSTOM_JOURNAL_TAG_PREFIX,
+  TAG_KINDS,
+  checkedTagChange,
+  customJournalTagLabel,
+  checkedCampusPublication,
   AUTH_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,

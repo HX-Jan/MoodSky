@@ -1,10 +1,15 @@
-const { WEATHER_TYPES } = require('./constants');
+const { WEATHER_TYPES, LIMITS } = require('./constants');
 const { businessDate, canCreateEntry, isBusinessDate } = require('./date');
 const { validateJournalInput, REQUEST_ID_PATTERN } = require('./validation');
 const {
   PUBLIC_ACTIONS,
   NICKNAMES,
   checkedNickname,
+  checkedCampusPublication,
+  CAMPUS_PUBLICATION_TAGS,
+  CUSTOM_TAGS_PER_KIND,
+  checkedTagChange,
+  customJournalTagLabel,
   cardAudience,
   invalidUnless,
   requireCondition,
@@ -31,6 +36,7 @@ function createExpansionWorkspace({
   const profiles = new Map(state.profiles);
   const entries = new Map(state.entries);
   const cards = new Map(state.cards);
+  const campusPublications = new Map(state.campusPublications);
   const receipts = new Map(
     (state.receipts || []).flatMap(([key, row]) => {
       const at = Array.isArray(row) ? row[2] : row.at;
@@ -41,6 +47,7 @@ function createExpansionWorkspace({
     }),
   );
   const readProfile = (id) => profiles.get(id);
+  const readTags = (id) => readProfile(id)?.customTags || { journal: [], campus: [] };
   const collaboration = createCollaboration({
     clock,
     nextId,
@@ -112,8 +119,30 @@ function createExpansionWorkspace({
     };
   }
 
+  function checkedJournalInput(self, payload, originalTags = []) {
+    const { tags = [] } = payload;
+    invalidUnless(
+      Array.isArray(tags) &&
+        tags.length <= LIMITS.journalTags &&
+        new Set(tags).size === tags.length,
+      '日记标签数量或内容无效。',
+    );
+    const presets = tags.filter((tag) => {
+      const name = customJournalTagLabel(tag);
+      if (!name) {
+        return true;
+      }
+      invalidUnless(
+        readTags(self).journal.includes(name) || originalTags.includes(tag),
+        '这个日记标签已移除，请重新选择。',
+      );
+      return false;
+    });
+    return { ...validateJournalInput({ ...payload, tags: presets }), tags: tags.slice() };
+  }
+
   function createEntry(self, { visit, ...payload }) {
-    const input = validateJournalInput({
+    const input = checkedJournalInput(self, {
       ...payload,
       expectedVersion: 0,
     });
@@ -142,7 +171,7 @@ function createExpansionWorkspace({
 
   function updateEntry(self, { entryId, ...payload }) {
     const entry = ownedEntry(self, entryId);
-    const { expectedVersion, ...input } = validateJournalInput(payload);
+    const { expectedVersion, ...input } = checkedJournalInput(self, payload, entry.tags);
     conflictUnless(entry.version === expectedVersion, '这条日记已更新，请重新查看。');
     invalidUnless(input.date === entry.date, '编辑时保留原记录日期。');
     const updated = { ...entry, ...input, version: entry.version + 1 };
@@ -379,6 +408,38 @@ function createExpansionWorkspace({
     return { saved: true };
   }
 
+  function saveTag(self, payload) {
+    const { kind, name, previous } = checkedTagChange(payload);
+    const library = readTags(self);
+    const labels = library[kind];
+    if (previous === undefined) {
+      requireCondition(
+        labels.includes(name) || labels.length < CUSTOM_TAGS_PER_KIND,
+        'FORBIDDEN',
+        '此类自定义标签已达 20 个。',
+      );
+    } else {
+      notFoundUnless(labels.includes(previous));
+      conflictUnless(previous === name || !labels.includes(name), '已有同名的自定义标签。');
+    }
+    const updated =
+      previous === undefined
+        ? [...new Set([...labels, name])]
+        : labels.map((label) => (label === previous ? name : label));
+    profiles.set(self, { ...readProfile(self), customTags: { ...library, [kind]: updated } });
+    return { saved: true };
+  }
+
+  function deleteTag(self, payload) {
+    const { kind, name } = checkedTagChange(payload);
+    const library = readTags(self);
+    profiles.set(self, {
+      ...readProfile(self),
+      customTags: { ...library, [kind]: library[kind].filter((label) => label !== name) },
+    });
+    return { deleted: true };
+  }
+
   function getCard(self, { cardId }) {
     const card = cards.get(cardId);
     notFoundUnless(visibleCard(self, card));
@@ -396,6 +457,53 @@ function createExpansionWorkspace({
       .map((card) => viewCard(self, card));
   }
 
+  const viewCampusPublication = ({ owner: _owner, ...publication }) => ({
+    ...publication,
+    tags: publication.tags.slice(),
+  });
+  function listCampusPublications(self) {
+    const mine = [];
+    const recommendations = [];
+    for (const publication of [...campusPublications.values()].reverse()) {
+      const { owner } = publication;
+      if (owner === self) {
+        mine.push(viewCampusPublication(publication));
+      } else if (readProfile(owner) && !collaboration.isBlocked(self, owner)) {
+        recommendations.push(viewCampusPublication(publication));
+      }
+    }
+    return { mine, recommendations };
+  }
+
+  function campusPublicationInput(self, payload) {
+    const content = checkedCampusPublication(payload);
+    invalidUnless(
+      content.tags.every(
+        (tag) => CAMPUS_PUBLICATION_TAGS.includes(tag) || readTags(self).campus.includes(tag),
+      ),
+      '请选择你已有的活动标签。',
+    );
+    return content;
+  }
+
+  function publishCampusPlace(self, payload) {
+    const content = campusPublicationInput(self, payload);
+    requireCondition(
+      [...campusPublications.values()].filter(({ owner }) => owner === self).length < 10,
+      'FORBIDDEN',
+      '最多保留 10 条校园地点发布，可先撤回旧发布。',
+    );
+    const publication = { id: nextId(), owner: self, ...content };
+    campusPublications.set(publication.id, publication);
+    return viewCampusPublication(publication);
+  }
+
+  function deleteCampusPublication(self, { id }) {
+    notFoundUnless(campusPublications.get(id)?.owner === self);
+    campusPublications.delete(id);
+    return { deleted: true };
+  }
+
   const writes = {
     'journal.createEntry': createEntry,
     'journal.updateEntry': updateEntry,
@@ -403,11 +511,15 @@ function createExpansionWorkspace({
     'journal.linkVisit': linkVisit,
     'journal.unlinkVisit': unlinkVisit,
     'profile.update': updateProfile,
+    'profile.saveTag': saveTag,
+    'profile.deleteTag': deleteTag,
     'account.rotateFriendCode': rotateFriendCode,
     'weatherCard.save': saveCard,
     'weatherCard.publish': publishCard,
     'weatherCard.revoke': revokeCard,
     'weatherCard.delete': deleteCard,
+    'campus.publishPlace': publishCampusPlace,
+    'campus.deletePublication': deleteCampusPublication,
     ...Object.fromEntries(
       Object.entries(collaboration.actions).filter(([key]) =>
         [
@@ -426,12 +538,17 @@ function createExpansionWorkspace({
   };
   const reads = {
     'account.me': readProfile,
+    'profile.tags': (self) => {
+      const { journal, campus } = readTags(self);
+      return { journal: journal.slice(), campus: campus.slice() };
+    },
     'journal.listDay': listDay,
     'journal.days': listDays,
     'weatherCard.preview': cardContent,
     'weatherCard.get': getCard,
     'weatherCard.list': listCards,
     'friend.list': collaboration.actions['friend.list'],
+    'friend.results': collaboration.actions['friend.results'],
     'friend.lookup': (self, { code }) => {
       invalidUnless(
         typeof code === 'string' && /^[a-f0-9]{16}$/i.test(code),
@@ -459,6 +576,7 @@ function createExpansionWorkspace({
         deadline,
         nodes,
       })),
+      campusPublications: listCampusPublications(self).mine,
     }),
     'activity.list': (self) =>
       collaboration.listActivities(self).map((activity) => ({
@@ -466,6 +584,7 @@ function createExpansionWorkspace({
         nodes: activity.nodes.map((node) => ({ ...node, available: canCheckIn(node.id) })),
       })),
     'campus.browse': collaboration.actions['campus.browse'],
+    'campus.publications': listCampusPublications,
   };
 
   const writeKey = (self, requestId) => JSON.stringify([self, requestId]);
@@ -479,6 +598,7 @@ function createExpansionWorkspace({
   }
 
   return {
+    campusPublicationInput,
     hasReceipt(self, { action, requestId, payload }) {
       return Boolean(checkedReceipt(writeKey(self, requestId), writeInput(action, payload)));
     },
@@ -495,6 +615,11 @@ function createExpansionWorkspace({
       for (const [key, card] of cards) {
         if (card.owner === id) {
           cards.delete(key);
+        }
+      }
+      for (const [key, publication] of campusPublications) {
+        if (publication.owner === id) {
+          campusPublications.delete(key);
         }
       }
       // Stored projections can mention the departing account. Remove its own receipts
@@ -514,6 +639,7 @@ function createExpansionWorkspace({
         profiles: [...profiles],
         entries: [...entries],
         cards: [...cards],
+        campusPublications: [...campusPublications],
         receipts: [...receipts],
         collaboration: collaboration.snapshot(),
       };

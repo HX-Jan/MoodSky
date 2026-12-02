@@ -6,8 +6,9 @@ const SESSION_AGE = 8 * 60 * 60 * 1000;
 const RECEIPT_AGE = 24 * 60 * 60 * 1000;
 const secretPattern = /^[a-f0-9]{48}$/;
 const isMutation = (action) =>
-  /^(journal|weatherCard|friend|activity|profile)\.|^account\.rotateFriendCode$/.test(action) &&
-  !READ_ACTIONS.includes(action);
+  /^(journal|weatherCard|friend|activity|profile|campus)\.|^account\.rotateFriendCode$/.test(
+    action,
+  ) && !READ_ACTIONS.includes(action);
 
 function expansionStoragePrefix(config) {
   return (
