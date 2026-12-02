@@ -190,12 +190,17 @@ Page({
     }
     const action = event.currentTarget.dataset.action;
     const notes = {
-      water: '露水落进花圃，花瓣轻轻展开了。',
-      wind: '风穿过温室，小云转了一个圈。',
-      star: '小云接住了星光，又把它送回了夜空。',
+      water: '咕嘟，开花啦！',
+      wind: '呼——转了一圈！',
+      star: '接到了！星星在手心。',
       pet: '小云朝你眨了眨眼睛。',
     };
-    this.setData({ effect: action, notice: notes[action] });
+    const feedback = { effect: action, notice: notes[action] };
+    if (this.data.screen === 'friends') {
+      // A fresh key replays even two consecutive taps on the same action.
+      feedback.careTakes = [{ id: this.data.careTakes[0].id + 1, action }];
+    }
+    this.setData(feedback);
     if (this.data.save.sound) {
       this.ring();
     }
@@ -232,6 +237,7 @@ Page({
         this.ring();
       } else {
         this._audio?.stop();
+        this._studioAudio?.stop();
       }
     }
   },

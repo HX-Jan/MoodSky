@@ -3,7 +3,7 @@ const { validRound, nextHint } = require('./game');
 const { additions, validStudio } = require('./studio');
 function initial() {
   return {
-    version: 2,
+    version: 3,
     ...additions(),
     revision: 0,
     welcome: true,
@@ -22,7 +22,7 @@ function distinct(list, predicate) {
 }
 function validate(s) {
   return (
-    (s?.version === 1 || s?.version === 2) &&
+    [1, 2, 3].includes(s?.version) &&
     Number.isSafeInteger(s.revision) &&
     s.revision >= 0 &&
     ['welcome', 'sound', 'quiet'].every((k) => typeof s[k] === 'boolean') &&
@@ -54,8 +54,18 @@ function createStore(platform, key) {
       return {
         ...raw,
         ...additions(),
-        version: 2,
+        version: 3,
         owned: [...new Set([...raw.owned, 'pinwheel'])],
+      };
+    }
+    if (raw.version === 2) {
+      const dress = (wear) => ({ ...wear, body: '', face: 'sit' });
+      return {
+        ...raw,
+        version: 3,
+        wear: dress(raw.wear),
+        hangers: raw.hangers.map((w) => (w ? dress(w) : null)),
+        strip: raw.strip?.map((f) => ({ ...f, wear: dress(f.wear) })) ?? null,
       };
     }
     return raw;

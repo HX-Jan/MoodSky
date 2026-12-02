@@ -46,7 +46,6 @@ page {
 .heading,
 .section,
 .title,
-.game-name,
 .name {
   font-weight: 700;
 }
@@ -67,7 +66,7 @@ page {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 350rpx;
+  height: clamp(340rpx, 32vh, 480rpx);
   border-radius: 30rpx;
   background: #afc6bc;
 }
@@ -85,10 +84,10 @@ page {
 }
 .garden .pet {
   position: absolute;
-  left: 32%;
-  top: 28%;
-  width: 22%;
-  height: 35%;
+  left: 30%;
+  top: 15%;
+  width: 25%;
+  height: 48%;
   background: transparent;
   padding: 0;
   animation: floatCloud 3.6s ease-in-out infinite;
@@ -167,11 +166,32 @@ page {
   font-size: 34rpx;
   margin: 30rpx 0 12rpx;
 }
+.play-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4rpx 8rpx;
+  padding: 12rpx;
+  border: 2rpx solid #e4d8bf;
+  border-radius: 24rpx;
+  background: #fffbef;
+}
+.garden .play-shelf button {
+  min-height: 116rpx;
+  flex-direction: column;
+  gap: 5rpx;
+  background: transparent;
+  font-size: 25rpx;
+}
+.play-shelf image {
+  width: 62rpx;
+  height: 52rpx;
+}
 .garden .gamecard {
-  display: block;
-  text-align: left;
-  border-radius: 22rpx;
-  padding: 20rpx 24rpx;
+  justify-content: flex-start;
+  gap: 14rpx;
+  padding: 20rpx;
+  border-radius: 20rpx;
+  font-weight: 650;
 }
 .garden .peach {
   background: #efe0c8;
@@ -180,16 +200,24 @@ page {
 .garden .green {
   background: #dbe6da;
 }
-.art {
-  font-size: 40rpx;
-  line-height: 1.1;
+.stamp-art {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2rpx;
+  width: 52rpx;
+  height: 52rpx;
+  padding: 4rpx;
+  background: #fff9ea;
+  transform: rotate(-7deg);
 }
-.game-name {
-  font-size: 29rpx;
-  margin-top: 10rpx;
+.stamp-art image {
+  width: 100%;
+  height: 100%;
 }
-.gamecard text {
-  font-size: 22rpx;
+.wind-art {
+  width: 60rpx;
+  height: 60rpx;
 }
 .tools {
   margin: 20rpx 0;
@@ -334,7 +362,8 @@ page {
   background: #e6ecdb;
   border-radius: 25rpx;
 }
-.result image {
+.result-cloud {
+  margin: 0 auto;
   width: 160rpx;
   height: 140rpx;
 }

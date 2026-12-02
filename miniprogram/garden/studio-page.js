@@ -2,6 +2,7 @@ const { items } = require('./catalogue');
 const { buy, place } = require('./store');
 const {
   clothes,
+  faces,
   unlocked,
   frame,
   answer,
@@ -16,12 +17,21 @@ const pitchNames = ['低', '中', '高'];
 const labelNotes = (notes) => notes.map((n) => pitchNames[n]).join(' · ');
 const features = [
   ['umbrella', '一起撑伞', 'umbrella'],
-  ['music', '窗边合奏', 'chime'],
-  ['hide', '小云躲猫猫', 'pot'],
-  ['clay', '捏一只小云', 'clay'],
+  ['music', '敲风铃', 'chime'],
+  ['hide', '躲猫猫', 'pot'],
+  ['clay', '捏小云', 'clay'],
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
+const closetTabs = [
+  ['body', '衣服'],
+  ['head', '帽子'],
+  ['neck', '领饰'],
+  ['side', '随身'],
+  ['face', '表情'],
+].map(([id, name]) => ({ id, name }));
 const initialView = {
+  closetTab: 'body',
+  careTakes: [{ id: 0, action: '' }],
   fitting: null,
   changedWear: false,
   draftSlots: [],
@@ -39,8 +49,9 @@ const initialView = {
   activePitch: -1,
   rainPos: 1,
   notes: [],
-  myScore: '',
-  replyScore: '',
+  playedNotes: [],
+  replyNotes: [],
+  bellStroke: [0],
   beat: -1,
   playing: false,
   replacing: false,
@@ -56,6 +67,8 @@ const initialView = {
 };
 function options(save) {
   return {
+    faces,
+    closetTabs,
     closet: clothes.map((c) => ({ ...c, ready: unlocked(save, c.id) })),
     hiding: hidingPlaces(save.slots),
     hideClue: clue(save.wear),
@@ -65,6 +78,7 @@ function options(save) {
     features,
     places,
     pitchNames,
+    beats: [0, 1, 2],
   };
 }
 function previewPlacement(save, pick, dest) {
@@ -84,6 +98,7 @@ const methods = {
     clearTimeout(this._dripTimer);
     clearTimeout(this._photoTimer);
     clearTimeout(this._beatTimer);
+    clearTimeout(this._tapTimer);
     this._studioAudio?.destroy();
     this._studioAudio = null;
     this._clayTouch = null;
@@ -127,6 +142,25 @@ const methods = {
     }
   },
 
+  closetSection(e) {
+    const id = e.currentTarget.dataset.id;
+    if (this.current() && closetTabs.some((tab) => tab.id === id)) {
+      this.setData({ closetTab: id, notice: '' });
+    }
+  },
+  tryFace(e) {
+    const face = e.currentTarget.dataset.id;
+    if (this.current() && faces.some((item) => item.id === face)) {
+      this.previewWear({ ...this.data.fitting, face });
+    }
+  },
+  previewWear(fitting, notice = '') {
+    this.setData({
+      fitting,
+      changedWear: Object.keys(fitting).some((k) => fitting[k] !== this.data.save.wear[k]),
+      notice,
+    });
+  },
   wearItem(e) {
     if (!this.current()) {
       return;
@@ -140,11 +174,7 @@ const methods = {
       return;
     }
     const next = { ...this.data.fitting, [c.slot]: this.data.fitting[c.slot] === c.id ? '' : c.id };
-    this.setData({
-      fitting: next,
-      changedWear: true,
-      notice: next[c.slot] ? (c.id === 'leaf' ? c.tip : '试试镜子里的这身。') : '放回衣架了。',
-    });
+    this.previewWear(next, next[c.slot] ? '' : '放回衣架了。');
   },
   restoreWear() {
     if (this.current()) {
@@ -178,11 +208,7 @@ const methods = {
         { hangerMode: false, notice: '这身挂好了。' },
       );
     } else if (this.data.save.hangers[i]) {
-      this.setData({
-        fitting: { ...this.data.save.hangers[i] },
-        changedWear: true,
-        notice: '要穿这身出门吗？',
-      });
+      this.previewWear({ ...this.data.save.hangers[i] }, '要穿这身出门吗？');
     }
   },
   shopSection(e) {
@@ -331,18 +357,37 @@ const methods = {
       drip(1);
     }
   },
-  rainStart(e) {
-    if (this.current()) {
-      this._rainTouch = e.touches?.[0]?.clientX;
+  rainStart() {
+    if (!this.current()) {
+      return;
     }
+    const touch = { rect: null };
+    this._rainTouch = touch;
+    wx.createSelectorQuery()
+      .in(this)
+      .select('#rain-stage')
+      .boundingClientRect((rect) => {
+        if (this._rainTouch === touch) {
+          touch.rect = rect;
+        }
+      })
+      .exec();
   },
   rainMove(e) {
-    if (Number.isFinite(this._rainTouch) && this.current()) {
-      this.setData({ rainCursor: e.touches?.[0]?.clientX || 0 });
+    const rect = this._rainTouch?.rect;
+    const x = e.touches?.[0]?.clientX;
+    if (rect?.width && Number.isFinite(x) && this.current()) {
+      this.setData({
+        rainCursor: Math.max(17, Math.min(83, (100 * (x - rect.left)) / rect.width)),
+      });
     }
   },
+  rainCancel() {
+    this._rainTouch = null;
+    this.setData({ rainCursor: 0 });
+  },
   rainDrag(e) {
-    if (!Number.isFinite(this._rainTouch) || !this.current()) {
+    if (!this._rainTouch || !this.current()) {
       return;
     }
     const x = e.changedTouches?.[0]?.clientX;
@@ -379,20 +424,25 @@ const methods = {
     this._studioAudio.src = '/garden/assets/studio/note-' + n + '.wav';
     this._studioAudio.play();
   },
+  strikeBell(n, view) {
+    this.tone(n);
+    this.setData({ ...view, activePitch: n, bellStroke: [this.data.bellStroke[0] + 1] });
+  },
   tapNote(e) {
     if (!this.current() || this.data.playing || this.data.notes.length === 3) {
       return;
     }
     const n = Number(e.currentTarget.dataset.i),
       notes = [...this.data.notes, n];
-    this.tone(n);
-    this.setData({
+    clearTimeout(this._tapTimer);
+    this.strikeBell(n, {
       notes,
-      myScore: labelNotes(notes),
-      replyScore: '',
+      playedNotes: [],
+      replyNotes: [],
       notice: '',
       replacing: false,
     });
+    this._tapTimer = setTimeout(() => this.setData({ activePitch: -1 }), 480);
   },
   undoNote(e) {
     if (!this.current() || this.data.playing) {
@@ -401,8 +451,9 @@ const methods = {
     const notes = e.currentTarget.dataset.all ? [] : this.data.notes.slice(0, -1);
     this.setData({
       notes,
-      myScore: labelNotes(notes),
-      replyScore: '',
+      playedNotes: [],
+      replyNotes: [],
+      activePitch: -1,
       replacing: false,
       notice: '',
     });
@@ -413,7 +464,8 @@ const methods = {
     }
     const reply = answer(notes),
       sequence = [...notes, ...reply];
-    this.setData({ replyScore: labelNotes(reply), playing: true, notice: '这回轮到我。' });
+    clearTimeout(this._tapTimer);
+    this.setData({ playedNotes: notes.slice(), replyNotes: reply, playing: true, notice: '' });
     const visit = this._visit;
     const play = (i) => {
       if (visit !== this._visit || !this.current()) {
@@ -423,8 +475,7 @@ const methods = {
         this.setData({ playing: false, beat: -1, activePitch: -1 });
         return;
       }
-      this.tone(sequence[i]);
-      this.setData({ beat: i, activePitch: sequence[i] });
+      this.strikeBell(sequence[i], { beat: i });
       const sustain = i === 5 && new Set(notes).size === 1;
       this._beatTimer = setTimeout(() => play(i + 1), i === 2 || sustain ? 640 : 380);
     };

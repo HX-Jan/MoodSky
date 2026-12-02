@@ -1,5 +1,11 @@
 const { scenes, items } = require('./catalogue');
 const clothes = [
+  ['denim', 'body', '口袋背带裤', '小口袋里有颗扣子。'],
+  ['slicker', 'body', '柠檬雨衣', '下雨也能出门。'],
+  ['sailor', 'body', '海盐水手衫', '领口系好了。'],
+  ['berry', 'body', '草莓围裙', '摘草莓去。'],
+  ['beret', 'head', '栗子贝雷帽', '帽子歪一点。'],
+  ['bouquet', 'side', '雏菊花束', '刚从花圃回来。'],
   ['leaf', 'head', '叶子雨帽', '帽檐，抬一点。'],
   ['boat', 'head', '折纸船帽', '让伞沿的水滴到小芽上。'],
   ['scarf', 'neck', '格子方巾', '风来了。'],
@@ -7,10 +13,17 @@ const clothes = [
   ['bag', 'side', '邮差小挎包', '信装好了。'],
   ['lamp', 'side', '星星灯笼', '拼好「星夜」那幅天空。'],
 ].map(([id, slot, name, tip]) => ({ id, slot, name, tip }));
+const faces = [
+  ['sit', '微微笑'],
+  ['laugh', '笑弯眼'],
+  ['wink', '眨眨眼'],
+  ['doze', '打瞌睡'],
+  ['puff', '鼓鼓脸'],
+].map(([id, name]) => ({ id, name }));
 const shapes = ['round', 'bread', 'bunny'];
 const poses = ['sit', 'listen', 'laugh'];
 const places = ['花圃', '树下', '窗边'];
-const emptyWear = () => ({ head: '', neck: '', side: '' });
+const emptyWear = () => ({ head: '', neck: '', side: '', body: '', face: 'sit' });
 function additions() {
   return {
     wear: emptyWear(),
@@ -31,13 +44,20 @@ function unlocked(save, id) {
   if (id === 'lamp') {
     return save.cleared.includes('star');
   }
-  return ['leaf', 'scarf', 'bag'].includes(id);
+  return clothes.some((item) => item.id === id);
 }
 function validWear(w, save) {
+  const slots = ['head', 'neck', 'side'];
+  if (save.version === 3) {
+    slots.push('body');
+    if (!faces.some((f) => f.id === w?.face)) {
+      return false;
+    }
+  }
   return (
     !!w &&
-    Object.keys(w).length === 3 &&
-    ['head', 'neck', 'side'].every(
+    Object.keys(w).length === slots.length + (save.version === 3 ? 1 : 0) &&
+    slots.every(
       (slot) =>
         w[slot] === '' ||
         clothes.some((c) => c.slot === slot && c.id === w[slot] && unlocked(save, c.id)),
@@ -116,11 +136,12 @@ function chooseHide(previous, random = Math.random) {
   return choices[Math.floor(random() * choices.length)];
 }
 function clue(wear) {
-  const id = wear.head || wear.neck || wear.side;
+  const id = wear.head || wear.neck || wear.side || wear.body;
   return clothes.find((c) => c.id === id) || { id: 'tuft', name: '小云的一角' };
 }
 module.exports = {
   clothes,
+  faces,
   shapes,
   poses,
   places,
