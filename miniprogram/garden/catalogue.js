@@ -7,6 +7,7 @@ const scenes = [
 ].map(([id, name, icon]) => ({ id, name, icon }));
 
 const items = [
+  ['pinwheel', '纸风车', '✣', 0],
   ['chime', '铜风铃', '♬', 3],
   ['sprout', '露水芽', '❧', 3],
   ['telescope', '观星镜', '⚲', 5],

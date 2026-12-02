@@ -1,0 +1,391 @@
+.cloud-body,
+.print,
+.stage,
+.mirror,
+.camera-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cloud-body .layer,
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cloud-body .ears {
+  position: absolute;
+  left: 0;
+  top: -26%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cloud-body {
+  transition: transform 0.22s;
+  transform-origin: 50% 85%;
+}
+.shape-bread {
+  transform: scale(1.35, 0.74);
+}
+.pose-listen {
+  rotate: -12deg;
+}
+.pose-laugh {
+  rotate: 8deg;
+  translate: 0 -6%;
+}
+.expression {
+  position: absolute;
+  right: -9%;
+  top: 3%;
+  color: #944e47;
+  font-size: 34rpx;
+}
+.garden .scene .forecast {
+  z-index: 3;
+  background: #fff4d7;
+  color: #564b39;
+  min-height: 44px;
+  padding: 0 19rpx;
+}
+.doorways,
+.actions,
+.activity-list,
+.swatches,
+.rack,
+.strip,
+.instrument {
+  display: flex;
+  gap: 12rpx;
+}
+.doorways {
+  margin: 14rpx 0 10rpx;
+}
+.garden .doorways button {
+  flex: 1;
+  min-height: 86rpx;
+  color: #513f33;
+  background: #f1dcc4;
+  gap: 10rpx;
+  font-weight: 650;
+}
+.garden .doorways button + button {
+  background: #d9e7d8;
+  color: #334d43;
+}
+.doorways image,
+.activity-list image {
+  height: 48rpx;
+  width: 56rpx;
+}
+.garden .play-door {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #b3c1af;
+  background: #fffdf2;
+}
+.stage,
+.mirror,
+.camera-view {
+  border-radius: 24rpx;
+  overflow: hidden;
+  height: 350rpx;
+  margin: 16rpx 0;
+  background: #d3e3d5;
+}
+.mirror {
+  height: 310rpx;
+  border: 6rpx solid #d1ae80;
+  box-sizing: border-box;
+}
+.mirror .backdrop {
+  filter: blur(4px);
+  opacity: 0.7;
+}
+.mirror-cloud {
+  position: absolute;
+  width: 34%;
+  height: 53%;
+  left: 33%;
+  top: 25%;
+}
+.stage-cloud {
+  position: absolute;
+  left: 32%;
+  top: 28%;
+  width: 22%;
+  height: 35%;
+}
+.pos-0 {
+  left: 22%;
+}
+.pos-1 {
+  left: 50%;
+}
+.pos-2 {
+  left: 77%;
+}
+.garden .island-prop,
+.garden .prop-target,
+.garden .hide-object {
+  position: absolute;
+  transform: translateX(-50%);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+}
+.garden .island-prop::after,
+.garden .prop-target::after,
+.garden .hide-object::after {
+  border: 0;
+}
+.garden .island-prop {
+  bottom: 25%;
+  width: 14%;
+  height: 24%;
+  min-height: 44px;
+}
+.island-prop image,
+.prop-target image,
+.hiding-art {
+  width: 100%;
+  height: 100%;
+}
+.garden .prop-target {
+  bottom: 13%;
+  height: 37%;
+  width: 21%;
+  justify-content: flex-end;
+}
+.prop-target image {
+  height: 68%;
+  width: 80%;
+}
+.prop-target text,
+.hide-object text {
+  font-size: 22rpx;
+  background: #fff5dc;
+  border: 1px dashed #947e56;
+  padding: 4rpx 12rpx;
+  border-radius: 12rpx;
+}
+.actions {
+  margin: 12rpx 0;
+  flex-wrap: wrap;
+}
+.actions button {
+  flex: 1;
+  min-height: 44px;
+}
+.rack,
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14rpx 0;
+}
+.garden .swatch {
+  min-height: 108rpx;
+  flex-direction: column;
+  padding: 10rpx;
+  background: #fffcf2;
+  color: #4e4c3c;
+  border: 1px solid #d9cdba;
+}
+.swatch image {
+  height: 44rpx;
+  width: 66rpx;
+  margin-bottom: 4rpx;
+}
+.garden .selected {
+  outline: 3px solid #497669;
+  outline-offset: -3px;
+}
+.garden .sleepy {
+  background: #ece8dd;
+}
+.small {
+  font-size: 20rpx;
+  color: #655e51;
+}
+.say,
+.score {
+  border-radius: 18rpx;
+  background: #f1e4c7;
+  color: #584c3a;
+  font-size: 26rpx;
+  padding: 14rpx 20rpx;
+  margin: 14rpx 0;
+  line-height: 1.55;
+}
+.activity-list {
+  flex-direction: column;
+  margin: 20rpx 0;
+}
+.garden .activity-list button {
+  min-height: 78rpx;
+  gap: 20rpx;
+  padding: 12rpx 24rpx;
+  background: #fcf8e9;
+  justify-content: flex-start;
+  border-bottom: 2rpx solid #d9cdb3;
+}
+.activity-list button text:last-child {
+  margin-left: auto;
+}
+.rain-lines {
+  position: absolute;
+  inset: -10%;
+  background: repeating-linear-gradient(
+    112deg,
+    transparent 0,
+    transparent 32px,
+    #e7f4fb88 33px,
+    transparent 34px
+  );
+  animation: drizzle 0.9s linear infinite;
+}
+@keyframes drizzle {
+  to {
+    transform: translate(-10px, 10px);
+  }
+}
+.rain-pet {
+  position: absolute;
+  top: 41%;
+  width: 22%;
+  height: 34%;
+  transition: left 0.4s;
+}
+.rain-pet-0 {
+  left: 21%;
+}
+.rain-pet-1 {
+  left: 39%;
+}
+.rain-pet-2 {
+  left: 57%;
+}
+.rain-parasol {
+  position: absolute;
+  width: 29%;
+  height: 40%;
+  top: 14%;
+  transform: translateX(-50%);
+  transition: left 0.3s;
+}
+.rain-plant {
+  position: absolute;
+  left: 13%;
+  bottom: 18%;
+  width: 15%;
+  height: 25%;
+}
+.ripple {
+  position: absolute;
+  left: 76%;
+  top: 54%;
+  color: #faffff;
+  font-size: 42rpx;
+}
+.instrument {
+  background: #dbe5da;
+  border-radius: 22rpx;
+  justify-content: space-evenly;
+  padding: 30rpx 14rpx;
+}
+.garden .instrument button {
+  display: flex;
+  flex-direction: column;
+  background: #fff8e7;
+  width: 27%;
+  height: 160rpx;
+}
+.instrument image {
+  width: 78rpx;
+  height: 82rpx;
+}
+.garden .hide-object {
+  bottom: 15%;
+  height: 50%;
+  width: 24%;
+  justify-content: flex-end;
+  overflow: visible;
+}
+.hiding-art {
+  z-index: 1;
+  height: 75%;
+}
+.peek-tip {
+  position: absolute;
+  left: 40%;
+  width: 35%;
+  height: 26%;
+  top: 6%;
+  transform: rotate(14deg);
+}
+.peek-found {
+  position: absolute;
+  width: 75%;
+  height: 62%;
+  top: -26%;
+}
+.hide-object text {
+  z-index: 2;
+}
+.clay-mat {
+  background: repeating-linear-gradient(45deg, #efdfc5 0, #efdfc5 16px, #eddac0 17px, #eddac0 18px);
+  border-color: #d1b59b;
+}
+.photo-cloud,
+.print-prop {
+  position: absolute;
+  transform: translateX(-50%);
+  bottom: 30%;
+  width: 24%;
+  height: 36%;
+}
+.print-prop {
+  bottom: 17%;
+  height: 23%;
+  width: 14%;
+}
+.strip {
+  padding: 12rpx;
+  background: #ccb28c;
+  border-radius: 8rpx;
+  gap: 7rpx;
+  margin: 20rpx 0;
+}
+.paper {
+  flex: 1;
+  min-width: 0;
+  padding: 6rpx;
+  background: #fffaec;
+  text-align: center;
+  color: #625138;
+  font-size: 20rpx;
+}
+.paper .print {
+  height: 140rpx;
+  overflow: hidden;
+}
+.garden .wall-stamp {
+  position: absolute;
+  right: 12rpx;
+  bottom: 12rpx;
+  background: #fff9e5;
+  min-height: 44px;
+}
+.quiet .rain-lines {
+  animation: none;
+}
+.quiet .rain-parasol,
+.quiet .rain-pet,
+.quiet .cloud-body {
+  transition: none;
+}

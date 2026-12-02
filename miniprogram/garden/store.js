@@ -1,8 +1,10 @@
 const { items, scenes, getLevel } = require('./catalogue');
 const { validRound, nextHint } = require('./game');
+const { additions, validStudio } = require('./studio');
 function initial() {
   return {
-    version: 1,
+    version: 2,
+    ...additions(),
     revision: 0,
     welcome: true,
     scene: 'sun',
@@ -10,7 +12,7 @@ function initial() {
     quiet: false,
     dew: 0,
     cleared: [],
-    owned: [],
+    owned: ['pinwheel'],
     slots: [null, null, null],
     round: null,
   };
@@ -20,7 +22,7 @@ function distinct(list, predicate) {
 }
 function validate(s) {
   return (
-    s?.version === 1 &&
+    (s?.version === 1 || s?.version === 2) &&
     Number.isSafeInteger(s.revision) &&
     s.revision >= 0 &&
     ['welcome', 'sound', 'quiet'].every((k) => typeof s[k] === 'boolean') &&
@@ -35,7 +37,8 @@ function validate(s) {
       s.slots.filter((v) => v !== null),
       (id) => s.owned.includes(id),
     ) &&
-    (s.round === null || validRound(s.round))
+    (s.round === null || validRound(s.round)) &&
+    (s.version === 1 || validStudio(s))
   );
 }
 function createStore(platform, key) {
@@ -46,6 +49,14 @@ function createStore(platform, key) {
     }
     if (!validate(raw)) {
       throw new Error('这份花园存档无法读取。可以重试，或在确认后重置。');
+    }
+    if (raw.version === 1) {
+      return {
+        ...raw,
+        ...additions(),
+        version: 2,
+        owned: [...new Set([...raw.owned, 'pinwheel'])],
+      };
     }
     return raw;
   }
