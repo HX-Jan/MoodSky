@@ -48,7 +48,7 @@ test('v1 migration retains furniture, currency, star discovery and the unfinishe
   store.update(11, (s) => {
     s.wear.head = 'leaf';
   });
-  assert.equal(db.get('a').version, 2);
+  assert.equal(db.get('a').version, 3);
   assert.deepEqual(store.load().owned, ['chime', 'pinwheel']);
   assert.deepEqual(createStore(platform, 'b').load(), initial());
   assert.throws(() =>
@@ -117,4 +117,37 @@ test('all 27 phrases have a deterministic playable reply and hide-and-seek uses 
       );
     }
   }
+});
+
+test('old outfits, hangers and photos acquire defaults without changing the stored V2 record', () => {
+  const { db, platform } = memory();
+  const original = initial();
+  original.version = 2;
+  original.wear = { head: 'leaf', neck: 'scarf', side: 'bag' };
+  original.hangers = [{ ...original.wear }, null];
+  original.strip = ['sit', 'laugh', 'listen'].map((pose) => frame(original, pose, 1));
+  db.set('a', original);
+  const store = createStore(platform, 'a');
+  const loaded = store.load();
+  for (const wear of [loaded.wear, loaded.hangers[0], ...loaded.strip.map((f) => f.wear)]) {
+    assert.deepEqual(wear, { ...original.wear, body: '', face: 'sit' });
+  }
+  assert.equal(db.get('a'), original);
+  const changed = store.update(0, (s) => {
+    s.wear.body = 'denim';
+    s.wear.face = 'wink';
+  });
+  assert.deepEqual(store.load().wear, changed.wear);
+  assert.equal(changed.strip[0].wear.face, 'sit');
+  assert.equal(changed.hangers[0].body, '');
+  assert.throws(() =>
+    store.update(1, (s) => {
+      s.wear.face = 'unknown';
+    }),
+  );
+  assert.throws(() =>
+    store.update(1, (s) => {
+      s.wear.body = 'leaf';
+    }),
+  );
 });

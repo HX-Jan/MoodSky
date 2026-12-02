@@ -28,6 +28,51 @@ def draw(name):
     elif name=='boat':
         poly([(5,12),(20,14),(34,2),(46,14),(58,10),(50,22),(16,22)],cream)
         line([(20,14),(34,17),(46,14)],coral)
+    elif name=='denim':
+        poly([(19,45),(23,45),(24,50),(39,50),(40,45),(44,45),(44,58),(46,63),
+              (43,66),(34,66),(32,63),(30,66),(20,66),(17,63),(19,55)],'#769ca8')
+        rect((25,52,37,59),'#94b8bf')
+        for x in (22,40): d.point((x,49),fill=gold)
+        line([(20,63),(27,63)],cream,1)
+        line([(36,63),(43,63)],cream,1)
+    elif name=='slicker':
+        poly([(21,44),(31,47),(42,44),(50,48),(52,54),(45,56),(47,64),(17,64),
+              (19,55),(13,54),(14,48)],'#e8b84f')
+        poly([(22,44),(31,47),(27,51),(20,47)],cream)
+        poly([(42,44),(32,47),(36,51),(43,47)],cream)
+        line([(32,49),(32,63)],'#ba884a',1)
+        for y in (53,58): d.rectangle((33,y,34,y+1),fill=ink)
+        line([(20,56),(26,57)],cream,2)
+    elif name=='sailor':
+        poly([(20,44),(31,47),(42,44),(51,48),(49,54),(44,55),(44,63),(19,63),
+              (19,54),(13,53),(14,48)],'#fff1d8')
+        for y in (55,59): line([(20,y),(43,y)],'#7199ab',2)
+        poly([(20,44),(31,47),(42,44),(39,49),(32,54),(23,49)],'#527b94')
+        line([(24,47),(32,51),(39,47)],cream,1)
+        poly([(32,51),(35,52),(34,58),(30,55)],coral)
+    elif name=='berry':
+        line([(21,44),(26,53)],leaf,3)
+        line([(42,44),(37,53)],leaf,3)
+        poly([(23,49),(40,49),(41,55),(48,62),(45,65),(39,64),(35,66),(29,64),
+              (24,66),(17,63),(19,57)],'#cf797d')
+        for x,y in [(22,57),(26,61),(38,62),(42,58),(33,59)]:
+            d.point((x,y), fill=cream)
+        poly([(28,52),(36,52),(35,56),(32,58),(29,56)],'#f2bab0')
+        line([(29,52),(35,52)],leaf,2)
+    elif name=='beret':
+        poly([(9,17),(11,12),(21,7),(35,5),(48,6),(54,10),(53,16),(44,19),
+              (20,22),(12,21)],'#bb816b')
+        poly([(14,19),(48,14),(47,18),(18,23)],'#966653')
+        line([(31,7),(31,3),(34,1)],ink,2)
+        line([(17,13),(25,9),(36,8)],'#e3ac8a',1)
+    elif name=='bouquet':
+        poly([(45,51),(62,47),(57,64),(53,66)],'#dfb990')
+        for x,y in [(48,47),(54,43),(59,47)]:
+            line([(x,y),(54,60)],teal,1)
+            for dx,dy in [(-2,0),(0,-2),(2,0),(0,2)]:
+                d.ellipse((x+dx-1,y+dy-1,x+dx+1,y+dy+1),fill=cream)
+            d.point((x,y),fill='#c18f40')
+        line([(51,59),(57,58)],coral,2)
     elif name=='scarf':
         poly([(18,43),(32,46),(46,43),(44,48),(30,51),(19,47)],coral)
         poly([(22,48),(29,49),(25,57),(19,55)],coral)
@@ -78,10 +123,6 @@ def draw(name):
     elif name=='curtain':
         rect((10,6,54,47),cream);rect((15,10,49,43),'#a8cbd1');line([(32,10),(32,43)])
         poly([(13,9),(29,9),(22,26),(22,42),(13,44)],coral);poly([(51,9),(34,9),(42,26),(42,42),(51,44)],coral)
-    elif name=='umbrella':
-        line([(32,15),(32,45),(36,48),(40,44)],ink,3)
-        poly([(3,25),(8,17),(20,8),(32,5),(46,10),(57,18),(61,26),(50,24),(40,28),(30,24),(20,28),(12,24)],leaf)
-        line([(8,24),(32,8),(40,25)],'#5c805a',1)
     elif name=='ears':
         oval((14,0,25,22),cream);oval((34,0,45,21),cream)
         d.ellipse((17,3,21,15),fill='#e7af9b');d.ellipse((37,3,41,14),fill='#e7af9b')
@@ -120,7 +161,7 @@ def draw(name):
     if name in WEARABLES:
         im.crop(im.getbbox()).save(OUT/('card-'+name+'.png'),optimize=True)
 
-for name in ('leaf','boat','scarf','bow','bag','lamp','chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','umbrella','ears','tuft','breeze','starlight','watering-can','camera','hanger','clay'):
+for name in (*WEARABLES,'chime','pinwheel','vane','sprout','flower','pot','telescope','prism','lantern','moon','tree','curtain','ears','tuft','breeze','starlight','watering-can','camera','hanger','clay'):
     draw(name)
 for i,hz in enumerate((392,494,587)):
     with wave.open(str(OUT/f'note-{i}.wav'),'wb') as sound:
@@ -134,5 +175,37 @@ for i,hz in enumerate((392,494,587)):
 
 # Keep the photographed expression legible in each of the three small prints.
 for sky in ('sun','rain','cloud','dusk','night'):
-    for pose in ('laugh','listen'):
+    for pose in ('laugh','listen','wink','doze','puff'):
         sprite(sky, pose).save(OUT/f'{pose}-{sky}.png',optimize=True)
+
+for face in ('sit', 'laugh', 'wink', 'doze', 'puff'):
+    sprite('cloud', face).crop((2, 7, 62, 46)).save(OUT/f'face-{face}.png', optimize=True)
+
+# Scene coordinates are shared with the doll at (18, 39); its right paw is at (68, 87).
+parasol = Image.new('RGBA', (112, 112))
+pen = ImageDraw.Draw(parasol)
+shaft = [(58, 12), (67, 24), (78, 40), (77, 60), (71, 79), (68, 88)]
+pen.line(shaft, fill='#705f53', width=3, joint='curve')
+pen.line(shaft, fill='#be9476', width=1, joint='curve')
+rim = [(5,37),(8,29),(15,21),(26,14),(39,10),(53,8),(66,10),(80,16),
+       (91,24),(99,32),(103,38),(99,40),(93,38),(87,36),(80,37),(75,41),
+       (69,39),(62,37),(55,38),(49,42),(43,38),(36,37),(30,38),(25,41),
+       (19,38),(14,37),(8,40),(5,40)]
+pen.polygon(rim, fill='#e7a097', outline='#865c58')
+pen.polygon([(7,36),(12,27),(22,18),(39,12),(50,10),(38,19),(30,29),(25,39),
+             (18,35),(13,35)], fill='#f4bca7')
+pen.polygon([(50,12),(39,22),(32,34),(30,37),(37,35),(44,36),(49,39),
+             (51,27),(55,11)], fill='#edaa9b')
+pen.polygon([(57,11),(64,19),(70,29),(75,39),(82,35),(89,34),(85,26),
+             (75,18),(65,13)], fill='#f5b5a3')
+pen.line([(7,39),(14,36),(20,37),(25,40),(31,37),(37,36),(43,37),(49,41),
+          (55,37),(62,36),(69,38),(75,40),(81,36),(87,35),(93,36),(100,39)],
+         fill='#ffe3c3', width=2)
+for x,y in [(17,28),(26,20),(35,28),(44,17),(46,31),(58,21),(63,31),(72,22),(82,29),(92,32)]:
+    pen.line((x,y,x-1,y+2), fill='#fff0c8', width=2)
+pen.polygon([(38,13),(44,9),(50,8),(47,5),(54,7),(59,5),(58,8),
+             (68,11),(62,13),(57,11),(52,16),(50,12),(44,14)], fill='#88a57b', outline='#5b7861')
+pen.line([(53,9),(55,4),(60,3)], fill='#648367', width=2)
+parasol.save(OUT/'berry-parasol.png',optimize=True)
+# Use the same canopy in the activity picker.
+parasol.crop((2,0,108,88)).resize((64,54), Image.Resampling.NEAREST).save(OUT/'umbrella.png',optimize=True)

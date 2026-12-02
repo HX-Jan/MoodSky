@@ -1,12 +1,24 @@
 <template name="cloud">
   <view class="cloud-body shape-{{shape}} pose-{{pose}} sky-{{scene}}">
     <image wx:if="{{shape === 'bunny'}}" class="ears" mode="aspectFit" src="/garden/assets/studio/ears.png" />
-    <image class="layer" mode="aspectFit" src="{{pose === 'laugh' || pose === 'listen' ? '/garden/assets/studio/' + pose + '-' + scene : '/garden/assets/pet-' + scene}}.png" />
+    <image wx:if="{{pose === 'laugh' || pose === 'listen'}}" class="layer face-art" mode="aspectFit" src="/garden/assets/studio/{{pose}}-{{scene}}.png" />
+    <image wx:else class="layer face-art" mode="aspectFit" src="{{wear.face && wear.face !== 'sit' ? '/garden/assets/studio/' + wear.face + '-' + scene : '/garden/assets/pet-' + scene}}.png" />
+    <image wx:if="{{wear.body}}" class="layer garment" mode="aspectFit" src="/garden/assets/studio/{{wear.body}}.png" />
     <image wx:if="{{wear.head}}" class="layer hat" mode="aspectFit" src="/garden/assets/studio/{{wear.head}}.png" />
     <image wx:if="{{wear.neck}}" class="layer" mode="aspectFit" src="/garden/assets/studio/{{wear.neck}}.png" />
     <image wx:if="{{wear.side}}" class="layer" mode="aspectFit" src="/garden/assets/studio/{{wear.side}}.png" />
     <text wx:if="{{pose === 'laugh'}}" class="expression">♡</text>
     <text wx:elif="{{pose === 'listen'}}" class="expression">♪</text>
+  </view>
+</template>
+<template name="music-row">
+  <view class="music-row">
+    <text class="music-player">{{label}}</text>
+    <view class="music-staff">
+      <view wx:for="{{beats}}" wx:key="*this" class="music-step pitch-{{item < melody.length ? melody[item] : 'empty'}} {{current === item ? 'on-beat' : ''}}">
+        <text>{{item < melody.length ? names[melody[item]] : '·'}}</text>
+      </view>
+    </view>
   </view>
 </template>
 <template name="portrait">
@@ -94,7 +106,7 @@
       <button id="hint" bindtap="hint">帮我找一步</button><button data-screen="island" bindtap="showScreen">保存进度并回花园</button>
     </block>
     <block wx:elif="{{screen === 'result'}}">
-      <view class="result"><image src="/garden/assets/pet-{{save.scene}}.png" mode="aspectFit"/><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
+      <view class="result"><view class="result-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
       <button wx:if="{{ownsBell || save.dew >= 3}}" bindtap="quickBell">{{ownsBell?'去摆风铃':'去挑风铃'}}</button>
       <button class="primary" data-screen="island" bindtap="showScreen">回到花园</button><button data-id="{{result.id}}" bindtap="play">再玩一次</button>
     </block>
@@ -113,7 +125,18 @@
 <block wx:if="{{screen === 'wardrobe'}}">
   <view class="title">小云的衣柜</view>
   <view class="mirror"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape}}"/></view></view>
-  <view class="swatches"><button wx:for="{{closet}}" wx:key="id" id="wear-{{item.id}}" bindtap="wearItem" data-id="{{item.id}}" class="swatch {{fitting[item.slot] === item.id ? 'selected' : ''}} {{item.ready ? '' : 'sleepy'}}"><image mode="aspectFit" src="/garden/assets/studio/card-{{item.id}}.png"/><text>{{item.name}}</text><text class="small">{{!item.ready?'怎么找到':fitting[item.slot] === item.id?'穿着呢':'试一试'}}</text></button></view>
+  <view class="closet-tabs"><button wx:for="{{closetTabs}}" wx:key="id" id="tab-{{item.id}}" data-id="{{item.id}}" bindtap="closetSection" class="{{closetTab === item.id ? 'current' : ''}}">{{item.name}}</button></view>
+  <view wx:if="{{closetTab === 'face'}}" class="swatches">
+    <button wx:for="{{faces}}" wx:key="id" id="face-{{item.id}}" data-id="{{item.id}}" bindtap="tryFace" class="swatch {{fitting.face === item.id ? 'selected' : ''}}">
+      <image mode="aspectFit" src="/garden/assets/studio/face-{{item.id}}.png"/><text>{{item.name}}</text>
+    </button>
+  </view>
+  <view wx:else class="swatches"><block wx:for="{{closet}}" wx:key="id">
+    <button wx:if="{{item.slot === closetTab}}" id="wear-{{item.id}}" data-id="{{item.id}}" bindtap="wearItem" class="swatch {{fitting[item.slot] === item.id ? 'selected' : ''}} {{item.ready ? '' : 'sleepy'}}">
+      <image mode="aspectFit" src="/garden/assets/studio/card-{{item.id}}.png"/><text>{{item.name}}</text>
+      <text wx:if="{{!item.ready || fitting[item.slot] === item.id}}" class="small">{{item.ready ? '穿着呢' : '怎么找到'}}</text>
+    </button>
+  </block></view>
   <view class="say" wx:if="{{notice}}">{{notice}}</view>
   <view class="actions"><button id="restore" bindtap="restoreWear">恢复原样</button><button id="wear-save" class="primary" bindtap="saveWear">穿这身</button></view>
   <button id="hang-mode" bindtap="toggleHangers">{{hangerMode?'选一个衣架来挂':'把这身挂起来'}}</button>
@@ -159,24 +182,39 @@
 </block>
 <block wx:elif="{{screen === 'umbrella'}}">
   <view class="title">一起撑伞</view>
-  <view class="muted">把叶伞拖到小云、花圃或窗边。点下面的位置也可以。</view>
-  <view id="rain-stage" class="stage rain-stage" bindtouchstart="rainStart" catchtouchmove="rainMove" bindtouchend="rainDrag">
+  <view class="muted">拖着小云去花圃或窗边，也可以点下面的位置。</view>
+  <view id="rain-stage" class="stage rain-stage" bindtouchstart="rainStart" catchtouchmove="rainMove" bindtouchend="rainDrag" bindtouchcancel="rainCancel">
     <image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="rain-lines"></view>
     <image class="rain-plant" src="/garden/assets/studio/{{save.sprouted?'flower':'sprout'}}.png"/>
-    <view class="rain-pet rain-pet-{{rainPos}}"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
-    <image class="rain-parasol pos-{{rainPos}}" style="{{rainCursor ? 'position:fixed;left:'+rainCursor+'px;top:auto;transform:translateX(-50%)' : ''}}" src="/garden/assets/studio/umbrella.png"/><text wx:if="{{rainPos===2}}" class="ripple">{{drops===3?'◯ ◯ ◯':drops===2?'◯ ◯':'◯'}}</text>
+    <view class="rain-pair pos-{{rainPos}}" style="{{rainCursor ? 'left:'+rainCursor+'%;transition:none' : ''}}">
+      <image class="rain-parasol" mode="aspectFit" src="/garden/assets/studio/berry-parasol.png"/>
+      <view class="rain-pet"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+    </view>
+    <text wx:if="{{rainPos===2}}" class="ripple">{{drops===3?'◯ ◯ ◯':drops===2?'◯ ◯':'◯'}}</text>
   </view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="rain-{{index}}" data-i="{{index}}" bindtap="moveUmbrella" class="{{rainPos===index?'active':''}}">{{index===1?'给小云撑':item}}</button></view>
-  <view class="say">{{notice || '还有一点尾巴在外面。'}}</view>
+  <view class="say">{{notice || '一起躲躲雨。'}}</view>
   <button wx:if="{{save.sprouted}}" data-screen="wardrobe" bindtap="studioNav">去试试船帽</button>
 </block>
 <block wx:elif="{{screen === 'music'}}">
-  <view class="title">窗边合奏</view>
-  <view class="muted">挑三声敲一敲，听听小云怎么接。</view>
-  <view class="instrument"><button wx:for="{{pitchNames}}" wx:key="*this" id="note-{{index}}" class="{{playing && index===activePitch?'selected':''}}" data-i="{{index}}" bindtap="tapNote" disabled="{{playing || notes.length===3}}"><image src="/garden/assets/studio/chime.png"/><text>{{item}}</text></button></view>
-  <view class="score"><view>我　　{{myScore || '·　·　·'}}</view><view>小云　{{replyScore || '·　·　·'}}</view><text wx:if="{{playing}}">{{beat < 3 ? '我' : '小云'}} · 第 {{beat % 3 + 1}} 声</text></view>
-  <view class="actions"><button id="undo" disabled="{{playing || !notes.length}}" bindtap="undoNote">撤回一声</button><button id="echo" class="primary" disabled="{{playing || notes.length!==3}}" bindtap="echoNotes">听小云接</button></view>
-  <view class="actions"><button data-all="yes" bindtap="undoNote" disabled="{{playing}}">从头敲</button><button wx:if="{{hasBell}}" id="keep-tune" disabled="{{notes.length!==3 || playing}}" bindtap="keepTune">{{replacing?'换这段':'挂在风铃上'}}</button><button wx:else bindtap="quickBell">{{ownsBell?'去挂风铃':'去挑风铃'}}</button></view>
+  <view class="music-heading"><view class="title">窗边合奏</view><button id="music-sound" class="sound-toggle" data-field="sound" bindtap="toggle">铃声{{save.sound ? '开' : '关'}}</button></view>
+  <view class="muted">点三下风铃，让小云接下一句。</view>
+  <view class="music-window">
+    <image class="backdrop" src="/garden/assets/studio/music-window.png"/>
+    <view class="music-cloud {{playing && beat >= 3 ? 'answering' : ''}}"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:playing && beat >= 3 ? 'laugh' : 'sit'}}"/></view>
+    <view class="bell-rail">
+      <button wx:for="{{pitchNames}}" wx:for-index="pitch" wx:for-item="label" wx:key="*this" id="note-{{pitch}}" class="bell-key bell-{{pitch}} {{activePitch === pitch ? 'lit-bell' : ''}}" aria-label="敲{{label}}音风铃" data-i="{{pitch}}" bindtap="tapNote" disabled="{{playing || notes.length === 3}}">
+        <image wx:for="{{bellStroke}}" wx:for-item="stroke" wx:key="*this" class="glass-bell" mode="aspectFit" src="/garden/assets/studio/music-bell-{{pitch}}.png"/>
+        <text class="pitch-name">{{label}}音</text>
+      </button>
+    </view>
+  </view>
+  <view class="music-sheet">
+    <template is="music-row" data="{{label:'我',melody:playedNotes.length ? playedNotes : notes,beats:beats,names:pitchNames,current:playing && beat < 3 ? beat : -1}}"/>
+    <template is="music-row" data="{{label:'小云',melody:replyNotes,beats:beats,names:pitchNames,current:playing && beat >= 3 ? beat-3 : -1}}"/>
+  </view>
+  <view class="actions"><button id="undo" disabled="{{playing || !notes.length}}" bindtap="undoNote">撤回一声</button><button id="echo" class="primary" disabled="{{playing || notes.length !== 3}}" bindtap="echoNotes">{{playing ? (beat >= 3 ? '小云在敲' : '我的三声') : '听小云接'}}</button></view>
+  <view class="actions"><button data-all="yes" bindtap="undoNote" disabled="{{playing || !notes.length}}">从头敲</button><button wx:if="{{hasBell}}" id="keep-tune" disabled="{{notes.length!==3 || playing}}" bindtap="keepTune">{{replacing?'换这段':'挂在风铃上'}}</button><button wx:else bindtap="quickBell">{{ownsBell?'去挂风铃':'去挑风铃'}}</button></view>
   <button wx:if="{{replacing}}" bindtap="keepOld">留着原来的</button>
   <button wx:if="{{save.tune}}" bindtap="replayTune">听旧曲 · {{savedScore}}</button><view wx:if="{{notice}}" class="say">{{notice}}</view>
 </block>

@@ -55,8 +55,7 @@
 .actions,
 .swatches,
 .rack,
-.strip,
-.instrument {
+.strip {
   display: flex;
   gap: 12rpx;
 }
@@ -204,8 +203,7 @@
   font-size: 20rpx;
   color: #655e51;
 }
-.say,
-.score {
+.say {
   border-radius: 18rpx;
   background: #f1e4c7;
   color: #584c3a;
@@ -231,60 +229,211 @@
     transform: translate(-10px, 10px);
   }
 }
-.rain-pet {
+.rain-pair {
   position: absolute;
-  top: 41%;
-  width: 22%;
-  height: 34%;
-  transition: left 0.4s;
+  bottom: 23%;
+  width: 230rpx;
+  height: 230rpx;
+  transform: translateX(-50%);
+  transition: left 0.3s ease-out;
+  pointer-events: none;
 }
-.rain-pet-0 {
-  left: 21%;
+.rain-pair.pos-0 {
+  left: 30%;
 }
-.rain-pet-1 {
-  left: 39%;
-}
-.rain-pet-2 {
-  left: 57%;
+.rain-pair.pos-2 {
+  left: 69%;
 }
 .rain-parasol {
   position: absolute;
-  width: 29%;
-  height: 40%;
-  top: 14%;
-  transform: translateX(-50%);
-  transition: left 0.3s;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Both layers use a 112 px square. The 64 × 72 doll starts at (18, 39). */
+.rain-pet {
+  position: absolute;
+  left: 16.0714%;
+  top: 34.8214%;
+  width: 57.1429%;
+  height: 64.2857%;
+}
+.rain-pet .shape-bread {
+  transform-origin: 78% 66%;
 }
 .rain-plant {
   position: absolute;
-  left: 13%;
+  left: 9%;
   bottom: 18%;
   width: 15%;
   height: 25%;
 }
 .ripple {
   position: absolute;
-  left: 76%;
-  top: 54%;
+  left: 80%;
+  top: 58%;
   color: #faffff;
   font-size: 42rpx;
 }
-.instrument {
-  background: #dbe5da;
-  border-radius: 22rpx;
-  justify-content: space-evenly;
-  padding: 30rpx 14rpx;
+.music-heading,
+.music-row,
+.music-staff {
+  display: flex;
+  align-items: center;
 }
-.garden .instrument button {
+.music-heading {
+  justify-content: space-between;
+}
+.garden .sound-toggle {
+  border-radius: 30rpx;
+  min-height: 44px;
+  background: #e4ecdf;
+  font-size: 24rpx;
+}
+.music-window {
+  position: relative;
+  height: 436rpx;
+  overflow: hidden;
+  border: 3rpx solid #a68b73;
+  border-radius: 22rpx 22rpx 12rpx 12rpx;
+  background: #aed2cf;
+}
+.bell-rail {
+  position: absolute;
+  left: 10%;
+  right: 12%;
+  top: 2%;
+  height: 67%;
+  display: flex;
+  align-items: flex-start;
+}
+.garden .bell-key,
+.garden .bell-key[disabled] {
+  flex: 1;
+  background: transparent;
+  color: #3e4c47;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  background: #fff8e7;
-  width: 27%;
-  height: 160rpx;
+  justify-content: flex-start;
+  overflow: visible;
 }
-.instrument image {
-  width: 78rpx;
-  height: 82rpx;
+.glass-bell {
+  width: 100%;
+  height: 205rpx;
+  transform-origin: 50% 1%;
+}
+.pitch-name {
+  background: #fff3da;
+  border: 2rpx solid #a79474;
+  border-radius: 30rpx;
+  padding: 1rpx 15rpx;
+  font-size: 21rpx;
+}
+.bell-0 .pitch-name {
+  margin-top: -3rpx;
+}
+.bell-1 .pitch-name {
+  margin-top: -24rpx;
+}
+.bell-2 .pitch-name {
+  margin-top: -48rpx;
+}
+.lit-bell .glass-bell {
+  animation: bell-sway 0.48s ease-out;
+}
+.lit-bell .pitch-name {
+  background: #305f59;
+  border-color: #305f59;
+  color: #fff8df;
+}
+@keyframes bell-sway {
+  0% {
+    transform: rotate(-15deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  73% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+.music-cloud {
+  position: absolute;
+  bottom: 9%;
+  right: 16%;
+  height: 34%;
+  width: 22%;
+}
+.music-cloud.answering {
+  animation: music-bob 0.38s ease-in-out infinite alternate;
+}
+@keyframes music-bob {
+  to {
+    transform: translateY(-7rpx) rotate(4deg);
+  }
+}
+.quiet .lit-bell .glass-bell,
+.quiet .music-cloud.answering {
+  animation: none;
+}
+.music-sheet {
+  margin: 20rpx 0;
+  border: 2rpx solid #dfcfad;
+  border-radius: 16rpx;
+  padding: 10rpx 20rpx;
+  background: #fff9e9;
+}
+.music-row {
+  gap: 20rpx;
+  min-height: 80rpx;
+}
+.music-player {
+  width: 2.4em;
+  font-weight: 650;
+  color: #685642;
+}
+.music-staff {
+  flex: 1;
+  justify-content: space-around;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 10rpx,
+    #ddcfb3 10rpx,
+    #ddcfb3 12rpx
+  );
+  height: 38rpx;
+}
+.music-step {
+  border-radius: 50%;
+  width: 46rpx;
+  height: 46rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  font-size: 22rpx;
+}
+.pitch-empty {
+  color: #877c6d;
+}
+.pitch-0 {
+  background: #aad1c6;
+  transform: translateY(7rpx);
+}
+.pitch-1 {
+  background: #f0bfac;
+}
+.pitch-2 {
+  background: #f1d58f;
+  transform: translateY(-7rpx);
+}
+.on-beat {
+  outline: 4rpx solid #49675c;
 }
 .garden .hide-object {
   bottom: 15%;
@@ -361,8 +510,7 @@
 .quiet .rain-lines {
   animation: none;
 }
-.quiet .rain-parasol,
-.quiet .rain-pet,
+.quiet .rain-pair,
 .quiet .cloud-body {
   transition: none;
 }
@@ -523,4 +671,21 @@
 .quiet .care-take .care-prop,
 .quiet .care-take .care-drop {
   animation: none;
+}
+
+.closet-tabs {
+  display: flex;
+  gap: 4rpx;
+  padding: 4rpx;
+  border-radius: 18rpx;
+  background: #eae5d8;
+}
+.garden .closet-tabs button {
+  flex: 1;
+  padding: 6rpx 0;
+  background: transparent;
+}
+.garden .closet-tabs .current {
+  color: #fffaf0;
+  background: #436a61;
 }

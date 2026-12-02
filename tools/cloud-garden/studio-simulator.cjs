@@ -6,9 +6,16 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
     await tap('#go-' + name);
   };
   await tap('#wardrobe');
+  await tap('#tab-head');
   await tap('#wear-leaf');
+  await tap('#tab-neck');
   await tap('#wear-scarf');
+  await tap('#tab-side');
   await tap('#wear-bag');
+  await tap('#tab-body');
+  await tap('#wear-denim');
+  await tap('#tab-face');
+  await tap('#face-wink');
   assert.ok(
     await (await mini.currentPage()).$('.mirror-cloud .layer'),
     'dressed cloud renders in mirror',
@@ -19,6 +26,9 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   await tap('#wear-save');
   assert.equal((await state()).save.wear.head, 'leaf');
   await tap('#wardrobe');
+  assert.equal((await state()).fitting.face, 'wink');
+  assert.equal((await state()).fitting.body, 'denim');
+  await tap('#tab-head');
   await tap('#wear-boat');
   assert.match((await state()).notice, /芽/);
   await tap('#wear-leaf');
@@ -50,6 +60,18 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   await stage.touchend({ touches: [], changedTouches: [finger(0.15)] });
   await delay(250);
   assert.equal((await state()).save.sprouted, true);
+  let gripOffset;
+  for (const spot of [0, 2, 1]) {
+    await tap('#rain-' + spot);
+    await delay(350);
+    const doll = await (await rainPage.$('.rain-pet')).offset();
+    const canopy = await (await rainPage.$('.rain-parasol')).offset();
+    const offset = [doll.left - canopy.left, doll.top - canopy.top];
+    if (gripOffset) {
+      assert.ok(offset.every((n, i) => Math.abs(n - gripOffset[i]) < 0.1));
+    }
+    gripOffset = offset;
+  }
   await shot('studio-04-umbrella');
   await back();
   await activity('music');
@@ -58,7 +80,7 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   }
   await tap('#echo');
   await delay(3000);
-  assert.equal((await state()).replyScore, '高 · 中 · 低');
+  assert.deepEqual((await state()).replyNotes, [2, 1, 0]);
   await tap('#keep-tune');
   assert.deepEqual((await state()).save.tune, [0, 1, 2]);
   await shot('studio-05-music');

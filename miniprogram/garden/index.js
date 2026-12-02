@@ -237,6 +237,7 @@ Page({
         this.ring();
       } else {
         this._audio?.stop();
+        this._studioAudio?.stop();
       }
     }
   },

@@ -25,14 +25,24 @@ async function run() {
       await delay(300);
       await mini.screenshot({ path: path.join(out, name + '.png') });
     };
+    const waitPage = async (expected) => {
+      for (let i = 0; i < 40; i++) {
+        const page = await mini.currentPage();
+        if (page?.path === expected) {
+          return page;
+        }
+        await delay(100);
+      }
+      throw new Error('Timed out waiting for ' + expected);
+    };
     const open = async () => {
       console.log('Open universe');
-      await mini.switchTab('/pages/universe/index');
-      await tap('#cloud-garden');
-      for (let i = 0; i < 30 && (await mini.currentPage()).path !== 'garden/index'; i++) {
-        await delay(150);
+      if ((await mini.currentPage())?.path !== 'pages/universe/index') {
+        await mini.switchTab('/pages/universe/index');
       }
-      assert.equal((await mini.currentPage()).path, 'garden/index');
+      await waitPage('pages/universe/index');
+      await tap('#cloud-garden');
+      await waitPage('garden/index');
     };
     fs.mkdirSync(out, { recursive: true });
     await open();
@@ -137,6 +147,7 @@ async function run() {
     assert.equal((await state()).save.dew, 3);
     await tap('#home');
     await mini.navigateBack();
+    await waitPage('pages/universe/index');
     assert.equal((await state()).gardenCount, 2);
     await open();
     await require('./studio-simulator.cjs')({ mini, tap, state, shot, open });

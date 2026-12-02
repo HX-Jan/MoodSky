@@ -362,7 +362,8 @@ page {
   background: #e6ecdb;
   border-radius: 25rpx;
 }
-.result image {
+.result-cloud {
+  margin: 0 auto;
   width: 160rpx;
   height: 140rpx;
 }

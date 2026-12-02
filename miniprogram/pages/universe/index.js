@@ -259,7 +259,7 @@ const pageDefinition = {
     try {
       const key = activeGardenKey(environment, this._preview, cloudSessionState);
       const saved = wx.getStorageSync?.(key);
-      if ([1, 2].includes(saved?.version) && Array.isArray(saved.cleared)) {
+      if ([1, 2, 3].includes(saved?.version) && Array.isArray(saved.cleared)) {
         gardenCount = saved.cleared.length;
       }
     } catch {

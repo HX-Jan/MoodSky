@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw, ImageFilter
 
 CANVAS = (64, 72)
-WEARABLES = ('leaf', 'boat', 'scarf', 'bow', 'bag', 'lamp')
+WEARABLES = ('leaf', 'boat', 'scarf', 'bow', 'bag', 'lamp', 'denim', 'slicker', 'sailor', 'berry', 'beret', 'bouquet')
 
 
 def sprite(weather, pose='sit'):
@@ -43,6 +43,21 @@ def sprite(weather, pose='sit'):
             d.line([(x, 32), (x+2, 30), (x+4, 32)], fill=ink, width=2)
         d.pieslice((28, 32, 36, 39), 0, 180, fill=ink)
         d.line((31, 37, 33, 37), fill=blush)
+    elif pose == 'wink':
+        d.line([(20, 30), (25, 32), (20, 34)], fill=ink, width=2)
+        d.ellipse((38, 28, 42, 34), fill=ink)
+        d.point((39, 29), fill=fur)
+        d.arc((28, 32, 36, 38), 0, 165, fill=ink, width=2)
+    elif pose == 'doze':
+        for x in (20, 37):
+            d.arc((x, 28, x+6, 33), 0, 160, fill=ink, width=2)
+        d.ellipse((29, 35, 33, 39), fill='#9e7163')
+    elif pose == 'puff':
+        for x in (21, 38):
+            d.ellipse((x, 28, x+3, 32), fill=ink)
+        for x in (15, 40):
+            d.ellipse((x, 33, x+8, 39), fill=blush)
+        d.line([(29, 36), (31, 35), (33, 36), (35, 35)], fill=ink, width=2)
     else:
         for x in (22, 38):
             offset = 1 if pose == 'listen' else 0
