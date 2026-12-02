@@ -9,6 +9,7 @@ const { cloudSessionState } = require('../../services/session-state');
 const { rememberLogin, readPhoneSession } = require('../../modules/account/login-memory');
 const { phoneAuthorizationNotice } = require('../../modules/account/phone-authorization');
 const { createPhoneSignIn } = require('../../modules/account/phone-signin');
+const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { openPrivacyContract, clearPrivacyNotice } = require('../../modules/system/privacy');
 const {
   navigateOnce,
@@ -68,6 +69,11 @@ const pageDefinition = {
     this._hidden = false;
     resetPageNavigation(this);
     if (this.data.independentLogin) {
+      if (this.data.recoveryCode) {
+        this.guardRecovery();
+      } else if (!this.data.wechatLoginBusy) {
+        syncLeaveGuard(this, wx, '');
+      }
       enableAppShare(wx);
       return;
     }
@@ -88,8 +94,7 @@ const pageDefinition = {
       return;
     }
     const mode = this.data.passwordMode;
-    const { username, password, confirmPassword, recoveryCode, invitationCode } =
-      event.detail.value;
+    const { username, password, confirmPassword, recoveryCode } = event.detail.value;
     if (!this.data.agreed) {
       this.setData({ passwordNotice: '请先阅读并同意隐私保护指引。' });
       return;
@@ -99,15 +104,17 @@ const pageDefinition = {
       return;
     }
     const attempt = (this._passwordAttempt = {});
+    if (mode !== 'login') {
+      syncLeaveGuard(this, wx, '恢复码还在生成，确定离开吗？');
+    }
     this.setData({ wechatLoginBusy: true, passwordNotice: '' });
     try {
       const result = await this.workspace.credentials('auth.' + mode, {
         username: username.trim(),
         password,
         ...(mode === 'recover' ? { recoveryCode: recoveryCode.trim() } : {}),
-        ...(mode === 'register' ? { invitationCode: invitationCode.trim() } : {}),
       });
-      if (this._hidden || this._disposed || this._passwordAttempt !== attempt) {
+      if (this._disposed || this._passwordAttempt !== attempt) {
         return;
       }
       if (mode !== 'recover') {
@@ -115,6 +122,11 @@ const pageDefinition = {
       }
       if (result.recoveryCode) {
         this.setData({ recoveryCode: result.recoveryCode });
+        if (!this._hidden) {
+          this.guardRecovery();
+        }
+      } else if (this._hidden) {
+        this.setData({ passwordNotice: '已登录，点下方按钮继续。', passwordComplete: true });
       } else {
         this.onPasswordContinue();
       }
@@ -125,12 +137,19 @@ const pageDefinition = {
     } finally {
       if (this._passwordAttempt === attempt) {
         this.setData({ wechatLoginBusy: false });
+        if (mode !== 'login' && !this.data.recoveryCode && !this._hidden) {
+          syncLeaveGuard(this, wx, '');
+        }
       }
     }
   },
+  guardRecovery() {
+    syncLeaveGuard(this, wx, '恢复码还没保存，确定离开吗？');
+  },
   onPasswordContinue() {
-    this.setData({ recoveryCode: '' });
-    if (!this.workspace.currentActor()) {
+    syncLeaveGuard(this, wx, '');
+    this.setData({ recoveryCode: '', passwordComplete: false });
+    if (this.data.passwordMode === 'recover' || !this.workspace.currentActor()) {
       this.setData({ passwordMode: 'login', passwordNotice: '密码已重置，请重新登录。' });
       return;
     }
@@ -486,10 +505,8 @@ const pageDefinition = {
     navigateOnce(this, wx, destination, 'switchTab');
   },
   onHide() {
-    this._passwordAttempt = null;
     if (this.data.independentLogin) {
       this.setData({
-        recoveryCode: '',
         agreed: false,
         passwordFormKey: (this.data.passwordFormKey || 0) + 1,
       });
@@ -502,7 +519,7 @@ const pageDefinition = {
     pausePageNavigation(this);
     this._loginSession?.dispose();
     this._loginSession = null;
-    if (this.data.wechatLoginBusy) {
+    if (this.data.wechatLoginBusy && !this.data.independentLogin) {
       this.setData({
         wechatLoginBusy: false,
         wechatLoginNotice: '登录未完成，请重新选择登录方式。',
@@ -510,6 +527,9 @@ const pageDefinition = {
     }
   },
   onUnload() {
+    if (this.data.independentLogin) {
+      syncLeaveGuard(this, wx, '');
+    }
     this._passwordAttempt = null;
     clearPrivacyNotice(this);
     this._disposed = true;

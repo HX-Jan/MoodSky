@@ -11,7 +11,9 @@ const {
 const { backOrHome } = require('../../modules/system/navigation');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { WEATHER_TYPES, JOURNAL_TAGS } = require('../../shared/constants');
-const { AUDIENCES } = require('../../shared/expansion-contract');
+const { openPrivacyContract } = require('../../modules/system/privacy');
+const { TEMPLATES } = require('../../shared/expansion-campus');
+const { AUDIENCES, NICKNAMES } = require('../../shared/expansion-contract');
 const { weatherLabel } = require('../../shared/weather');
 
 const STATUS = {
@@ -43,21 +45,30 @@ function newCardDraft() {
 
 function presentEntry(entry) {
   const label = weatherLabel(entry.weather, entry.weatherName);
+  const tagLabels = (entry.tags || [])
+    .map((id) => JOURNAL_TAGS.find((tag) => tag.id === id)?.label)
+    .filter(Boolean);
+  const display = { ...entry, label, tagLabels, shortTags: tagLabels.slice(0, 2) };
   const created = new Date(
     Number.isFinite(entry.createdAt) ? entry.createdAt + BUSINESS_TIME_OFFSET_MS : NaN,
   );
   if (!Number.isFinite(created.getTime())) {
-    return { ...entry, label };
+    return display;
   }
   const timestamp = created.toISOString();
   const time = timestamp.slice(11, 16);
   const savedDate = timestamp.slice(0, 10);
   const createdTime =
     savedDate === entry.date ? time : '补记 ' + savedDate.slice(5).replace('-', '/') + ' ' + time;
-  return { ...entry, label, createdTime };
+  return { ...display, createdTime };
 }
 
-function presentActivity(activity, self) {
+function presentActivity(activity, self, today) {
+  const date = new Date(activity.deadline + BUSINESS_TIME_OFFSET_MS - 1).toISOString();
+  const day = date.slice(0, 10);
+  const tomorrow = new Date(Date.parse(today + 'T00:00:00Z') + DAY).toISOString().slice(0, 10);
+  const dayLabel =
+    day === today ? '今天' : day === tomorrow ? '明天' : day.slice(5).replace('-', '月') + '日';
   const mine = activity.progress.find((item) => item.self);
   const needsReply = activity.status === 'pending' && activity.from !== self;
   return {
@@ -68,10 +79,8 @@ function presentActivity(activity, self) {
           ? '待你回复'
           : '等对方回复'
         : STATUS[activity.status],
-    deadlineLabel: new Date(activity.deadline + BUSINESS_TIME_OFFSET_MS)
-      .toISOString()
-      .slice(0, 16)
-      .replace('T', ' '),
+    deadlineLabel:
+      dayLabel + ' ' + (date.slice(11, 16) === '23:59' ? '24:00' : date.slice(11, 16)) + ' 前',
     needsReply,
     canEnd:
       activity.status === 'active' || (activity.status === 'pending' && activity.from === self),
@@ -80,6 +89,7 @@ function presentActivity(activity, self) {
       ...person,
       index,
       total: person.completedNodes.length,
+      percent: Math.round((person.completedNodes.length * 100) / activity.nodes.length),
     })),
   };
 }
@@ -143,7 +153,9 @@ Component({
     selectedFriends: {},
     templateIndex: 0,
     friendIndex: 0,
-    taskDays: ['今晚截止', '明晚截止', '后天晚上截止'],
+    taskDays: ['今天 24:00 前', '明天 24:00 前', '后天 24:00 前'],
+    nicknames: NICKNAMES,
+    avatarLabels: ['默认头像', ...WEATHER_TYPES.map(({ label }) => label)],
     taskDaysIndex: 0,
   },
   lifetimes: {
@@ -167,6 +179,10 @@ Component({
     },
     detached() {
       this.hidden = true;
+      this.detachedFromPage = true;
+      if (this.data.scope === 'profile') {
+        syncLeaveGuard(this, wx, '');
+      }
       this.readSequence = (this.readSequence || 0) + 1;
       this.actorRevision = (this.actorRevision || 0) + 1;
       if (this.data.scope === 'record') {
@@ -177,6 +193,9 @@ Component({
   pageLifetimes: {
     show() {
       this.hidden = false;
+      if (this.data.rotatedRecoveryCode) {
+        this.guardProfileRecovery();
+      }
       resetPageNavigation(this);
       return this.refreshAfterShow();
     },
@@ -191,10 +210,11 @@ Component({
         cardPreview: null,
         exportView: null,
         exportRawOpen: false,
-        closePassword: '',
-        closeOpen: false,
-        rotationOpen: false,
-        rotatedRecoveryCode: '',
+        ...(!this.data.closeUnconfirmed ? { closePassword: '', closeOpen: false } : {}),
+        rotationOpen: Boolean(
+          this.data.rotatedRecoveryCode || (this.data.busy && this.data.rotationOpen),
+        ),
+        passwordOpen: false,
         message: '',
       });
     },
@@ -290,7 +310,7 @@ Component({
         actor && journal ? this.call('journal.listDay', { date }) : [],
         actor && readsCards ? this.call('weatherCard.list') : [],
         actor && activity ? this.call('activity.list') : [],
-        actor && scope === 'profile' && this.preview.cloud ? this.call('account.me') : null,
+        actor && scope === 'profile' ? this.call('account.me') : null,
       ]);
       if (this.hidden || sequence !== this.readSequence || actor !== this.preview.currentActor()) {
         return false;
@@ -311,7 +331,7 @@ Component({
         .filter(({ memberIds }) =>
           scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
         )
-        .map((item) => presentActivity(item, actor));
+        .map((item) => presentActivity(item, actor, this.preview.today()));
       if (scope === 'tasks') {
         visibleActivities.sort((left, right) => Number(right.needsReply) - Number(left.needsReply));
       }
@@ -381,8 +401,15 @@ Component({
     resetActor(actor) {
       this.actorRevision = (this.actorRevision || 0) + 1;
       this.entryBaseline = '';
+      if (this.data.rotatedRecoveryCode) {
+        syncLeaveGuard(this, wx, '');
+      }
       this.setData({
         actor,
+        avatarEditor: null,
+        recommendation: null,
+        passwordOpen: false,
+        closeUnconfirmed: false,
         actorIndex: this.data.profiles.findIndex(({ id }) => id === actor),
         entry: newEntryDraft(),
         card: newCardDraft(),
@@ -491,9 +518,15 @@ Component({
     },
     logout() {
       return this.perform(async () => {
-        await this.call('auth.logout');
-        this.preview.clear();
-        await this.syncActor();
+        const actor = this.data.actor;
+        try {
+          await this.call('auth.logout');
+        } finally {
+          if (!this.preview.currentActor() || this.preview.currentActor() === actor) {
+            this.preview.clear();
+            await this.syncActor();
+          }
+        }
       });
     },
     toggleExport() {
@@ -542,14 +575,29 @@ Component({
     },
     closeAccount() {
       return this.perform(async () => {
-        await this.call('account.close', { confirm: 'CLOSE', password: this.data.closePassword });
-        this.preview.clear();
-        await this.syncActor();
+        const actor = this.data.actor;
+        this.setData({ closeUnconfirmed: true });
+        try {
+          await this.call('account.close', { confirm: 'CLOSE', password: this.data.closePassword });
+        } catch (error) {
+          if (error.code !== 'INTERNAL_ERROR') {
+            this.setData({ closeUnconfirmed: false });
+          }
+          throw error;
+        }
+        if (!this.preview.currentActor() || this.preview.currentActor() === actor) {
+          this.preview.clear();
+          await this.syncActor();
+        }
       });
     },
     toggleRecoveryRotation() {
+      if (this.data.rotatedRecoveryCode) {
+        return;
+      }
       this.setData({
         rotationOpen: !this.data.rotationOpen,
+        passwordOpen: false,
         rotatedRecoveryCode: '',
         closeOpen: false,
         closePassword: '',
@@ -557,17 +605,113 @@ Component({
     },
     rotateRecovery(event) {
       const { password } = event.detail.value;
-      const revision = this.actorRevision;
+      const actor = this.data.actor;
       return this.perform(async () => {
-        const { recoveryCode } = await this.call('account.rotateRecovery', { password });
-        if (revision === this.actorRevision && !this.hidden && this.data.rotationOpen) {
-          this.setData({ rotatedRecoveryCode: recoveryCode });
+        syncLeaveGuard(this, wx, '恢复码还在生成，确定离开吗？');
+        try {
+          const { recoveryCode } = await this.call('account.rotateRecovery', { password });
+          if (!this.detachedFromPage && actor === this.preview.currentActor()) {
+            this.setData({
+              rotatedRecoveryCode: recoveryCode,
+              rotationOpen: true,
+              profileSection: 'account',
+            });
+            if (!this.hidden) {
+              this.guardProfileRecovery();
+            }
+          }
+        } finally {
+          if (!this.data.rotatedRecoveryCode && !this.detachedFromPage) {
+            syncLeaveGuard(this, wx, '');
+          }
         }
       });
     },
+    guardProfileRecovery() {
+      syncLeaveGuard(this, wx, '恢复码还没保存，确定离开吗？');
+    },
+    confirmRecoverySaved() {
+      this.setData({ rotatedRecoveryCode: '', rotationOpen: false });
+      syncLeaveGuard(this, wx, '');
+    },
+    togglePassword() {
+      if (!this.data.rotatedRecoveryCode) {
+        this.setData({
+          passwordOpen: !this.data.passwordOpen,
+          rotationOpen: false,
+          closeOpen: false,
+        });
+      }
+    },
+    changePassword(event) {
+      const { password, newPassword, confirmation } = event.detail.value;
+      return this.perform(async () => {
+        if (newPassword !== confirmation) {
+          throw new Error('两次新密码输入不一致。');
+        }
+        await this.call('account.changePassword', { password, newPassword });
+        this.setData({ passwordOpen: false });
+        if (!this.hidden) {
+          wx.showToast?.({ title: '密码已修改', icon: 'success' });
+        }
+      });
+    },
+    editProfile() {
+      const { profile, avatarEditor } = this.data;
+      this.setData({
+        avatarEditor: avatarEditor
+          ? null
+          : {
+              nickname: Math.max(0, NICKNAMES.indexOf(profile.nicknameKey || profile.name)),
+              avatar: 1 + WEATHER_TYPES.findIndex(({ code }) => code === profile.avatarWeather),
+            },
+      });
+    },
+    chooseProfileOption(event) {
+      const { field } = event.currentTarget.dataset;
+      if (['nickname', 'avatar'].includes(field)) {
+        this.setData({ ['avatarEditor.' + field]: Number(event.detail.value) });
+      }
+    },
+    saveProfile() {
+      return this.perform(async () => {
+        const { nickname, avatar } = this.data.avatarEditor;
+        await this.call('profile.update', {
+          nicknameKey: NICKNAMES[nickname],
+          avatarWeather: WEATHER_TYPES[avatar - 1]?.code || '',
+        });
+        this.setData({ avatarEditor: null });
+        await this.refresh();
+      });
+    },
+    rotateFriendCode() {
+      const revision = this.actorRevision;
+      wx.showModal({
+        title: '更换好友码？',
+        content: '更换后，旧好友码将失效。',
+        success: ({ confirm }) => {
+          if (confirm && revision === this.actorRevision) {
+            this.perform(async () => {
+              await this.call('account.rotateFriendCode');
+              await this.refresh();
+            });
+          }
+        },
+      });
+    },
+    showPrivacy() {
+      if (!this.hidden) {
+        openPrivacyContract(wx, this);
+      }
+    },
     selectProfileSection(event) {
       const section = event.currentTarget.dataset.section;
-      if (this.data.busy || !['friends', 'account'].includes(section)) {
+      if (
+        this.data.busy ||
+        this.data.rotatedRecoveryCode ||
+        this.data.closeUnconfirmed ||
+        !['friends', 'account', 'help'].includes(section)
+      ) {
         return;
       }
       this.showProfileSection(this.data.profileSection === section ? '' : section);
@@ -735,14 +879,44 @@ Component({
     },
     saveEntry() {
       return this.perform(async () => {
+        const { weather, text } = this.entryInput();
+        const edited = this.data.entries.find(({ id }) => id === this.data.editId);
         await this.call(this.entrySaveAction(), this.entryInput());
         this.clearEntry();
         await this.refresh();
-        wx.showToast?.({ title: '已保存', icon: 'success' });
+        if (
+          !this.hidden &&
+          this.data.scope === 'today' &&
+          this.data.date === this.data.today &&
+          !text
+        ) {
+          const choice = {
+            SUNNY: 'walk',
+            PARTLY_CLOUDY: 'route',
+            CLOUDY: 'read',
+            RAINY: 'read',
+            STORMY: 'read',
+            TYPHOON: 'read',
+            CUSTOM: 'rest',
+          }[weather];
+          this.setData({ recommendation: TEMPLATES.find(({ id }) => choice === id) });
+        }
+        if (!this.hidden) {
+          wx.showToast?.({
+            title: edited && edited.weather !== weather ? '已保存，相关天气卡可能已收回' : '已保存',
+            icon: 'none',
+          });
+        }
         if (this.data.context?.fromTask) {
           backOrHome(wx);
         }
       });
+    },
+    dismissRecommendation() {
+      this.setData({ recommendation: null });
+    },
+    openRecommendedCampus() {
+      navigateOnce(this, wx, '/pages/tasks/index', 'switchTab');
     },
     deleteEntry(event) {
       const { id, version } = event.currentTarget.dataset;
@@ -819,7 +993,7 @@ Component({
       const audienceIndex = Number(event.detail.value);
       this.setData({
         'card.audienceIndex': audienceIndex,
-        ...(this.data.cloud && audienceIndex !== 0 ? { 'card.note': '' } : {}),
+        ...(audienceIndex !== 0 ? { 'card.note': '' } : {}),
         cardPreview: null,
       });
     },
@@ -860,6 +1034,22 @@ Component({
         if (!this.hidden) {
           wx.showToast?.({ title: '已存到我的天气卡', icon: 'none' });
         }
+      });
+    },
+    deleteCard(event) {
+      const { id, version } = event.currentTarget.dataset;
+      const revision = this.actorRevision;
+      wx.showModal({
+        title: '删除这张天气卡？',
+        content: '原日记会保留。',
+        success: ({ confirm }) => {
+          if (confirm && revision === this.actorRevision) {
+            this.perform(async () => {
+              await this.call('weatherCard.delete', { cardId: id, expectedVersion: version });
+              await this.refresh();
+            });
+          }
+        },
       });
     },
     publishCard(event) {
@@ -926,10 +1116,28 @@ Component({
         await this.refresh();
       });
     },
+    manageFriend(event) {
+      const { id } = event.currentTarget.dataset;
+      const revision = this.actorRevision;
+      wx.showActionSheet({
+        itemList: ['解除好友', '屏蔽此人'],
+        success: ({ tapIndex }) => {
+          if (revision === this.actorRevision) {
+            this.endFriendship({ currentTarget: { dataset: { id, block: tapIndex === 1 } } });
+          }
+        },
+      });
+    },
+    unblockFriend(event) {
+      return this.perform(async () => {
+        await this.call('friend.unblock', { friendId: event.currentTarget.dataset.id });
+        await this.refresh();
+      });
+    },
     endFriendship(event) {
       const { id, block } = event.currentTarget.dataset;
       return this.perform(async () => {
-        await this.call('friend.end', { friendId: id, block: block === true });
+        await this.call(block === true ? 'friend.block' : 'friend.end', { friendId: id });
         this.setData({ openCard: null, cardPreview: null });
         await this.refresh();
       });
@@ -961,10 +1169,13 @@ Component({
         if (!soloId && (!friends[friendIndex] || !templates[templateIndex])) {
           throw new Error('请先添加一位好友。');
         }
-        const days = soloId ? 0 : [0, 1, 2][taskDaysIndex];
+        const midnight = Date.parse(today + 'T00:00:00+08:00') + DAY;
+        const days = soloId
+          ? Number(midnight - Date.now() < 6 * 3600000)
+          : [0, 1, 2][taskDaysIndex];
         await this.call('activity.start', {
           templateId: soloId || templates[templateIndex].id,
-          deadline: Date.parse(today + 'T00:00:00+08:00') + (days + 1) * DAY,
+          deadline: midnight + days * DAY,
           ...(!soloId ? { friendId: friends[friendIndex]?.id } : {}),
         });
         await this.refresh();
@@ -1015,6 +1226,16 @@ Component({
           '&nodeId=' +
           encodeURIComponent(node),
       );
+    },
+    unlinkVisit(event) {
+      const { id, version } = event.currentTarget.dataset;
+      return this.perform(async () => {
+        await this.call('journal.unlinkVisit', { entryId: id, expectedVersion: version });
+        await this.refresh();
+        if (!this.hidden) {
+          wx.showToast?.({ title: '地点已移除，相关天气卡可能已收回', icon: 'none' });
+        }
+      });
     },
     linkVisit(event) {
       const { id, version } = event.currentTarget.dataset;

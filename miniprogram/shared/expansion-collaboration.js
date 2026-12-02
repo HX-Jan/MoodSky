@@ -12,6 +12,7 @@ function createCollaboration({
   readProfile,
   templates = [],
   canCheckIn,
+  onFriendshipEnded,
   state = {},
 }) {
   const catalog = new Map(
@@ -31,6 +32,18 @@ function createCollaboration({
   const pair = (a, b) => JSON.stringify([a, b].sort());
   const isFriend = (a, b) =>
     a !== b && relationships.get(pair(a, b))?.status === 'accepted' && !!readProfile(b);
+  const isBlocked = (a, b) => relationships.get(pair(a, b))?.status === 'blocked';
+  // Older rows use the original sender as the blocker.
+  const blocker = (item) => item.blockedBy || item.from;
+  const ongoing = (activity) =>
+    ['pending', 'active'].includes(activity.status) && activity.deadline > clock();
+  function pruneExpired() {
+    for (const activity of activities.values()) {
+      if (['pending', 'active'].includes(activity.status) && activity.deadline <= clock()) {
+        activity.status = 'expired';
+      }
+    }
+  }
   const targetProfile = (self, id) => {
     const profile = readProfile(id);
     notFoundUnless(profile);
@@ -40,6 +53,10 @@ function createCollaboration({
   const listFriends = (self) =>
     Array.from(relationships.values())
       .filter((item) => item.from === self || item.to === self)
+      .filter(
+        (item) =>
+          item.status !== 'declined' && (item.status !== 'blocked' || blocker(item) === self),
+      )
       .flatMap((item) => {
         const other = readProfile(item.from === self ? item.to : item.from);
         return other
@@ -51,8 +68,18 @@ function createCollaboration({
     targetProfile(self, friendId);
     const key = pair(self, friendId);
     const relation = relationships.get(key);
-    conflictUnless(relation?.status !== 'blocked', '当前无法申请好友。');
-    if (!relation || !['pending', 'accepted'].includes(relation.status)) {
+    conflictUnless(
+      relation?.status !== 'blocked' &&
+        !(relation?.status === 'declined' && relation.until > clock()),
+      '暂时无法发送申请，请稍后再试。',
+    );
+    if (relation?.status === 'pending' && relation.to === self) {
+      relation.status = 'accepted';
+    } else if (!relation || !['pending', 'accepted'].includes(relation.status)) {
+      const outgoing = [...relationships.values()].filter(
+        (item) => item.from === self && item.status === 'pending',
+      ).length;
+      requireCondition(outgoing < 20, 'FORBIDDEN', '待回复的好友申请已达 20 条。');
       relationships.set(key, { from: self, to: friendId, status: 'pending' });
     }
     return listFriends(self);
@@ -70,30 +97,47 @@ function createCollaboration({
     if (accept) {
       relation.status = 'accepted';
     } else {
-      relationships.delete(key);
+      relation.status = 'declined';
+      relation.until = clock() + 7 * 86400000;
     }
     return listFriends(self);
   }
 
-  function endFriendship(self, { friendId, block = false }) {
+  function endFriendship(self, { friendId, block = false }, forceBlock = false) {
     targetProfile(self, friendId);
     const key = pair(self, friendId);
     const relation = relationships.get(key);
-    if (block) {
-      relationships.set(key, { from: self, to: friendId, status: 'blocked' });
-    } else {
-      conflictUnless(relation?.status !== 'blocked', '这段关系已屏蔽。');
-      relationships.delete(key);
+    if (relation?.status === 'blocked') {
+      return listFriends(self);
     }
+    if (block || forceBlock) {
+      relationships.set(key, { from: self, to: friendId, status: 'blocked', blockedBy: self });
+    } else if (
+      relation?.status === 'accepted' ||
+      (relation?.status === 'pending' && relation.from === self)
+    ) {
+      relationships.delete(key);
+    } else {
+      return listFriends(self);
+    }
+    onFriendshipEnded(self, friendId);
     for (const activity of activities.values()) {
       if (
         activity.memberIds.length === 2 &&
         pair(...activity.memberIds) === key &&
-        ['pending', 'active'].includes(activity.status)
+        ongoing(activity)
       ) {
         activity.status = 'ended';
       }
     }
+    return listFriends(self);
+  }
+
+  function unblock(self, { friendId }) {
+    const key = pair(self, friendId);
+    const relation = relationships.get(key);
+    notFoundUnless(relation?.status === 'blocked' && blocker(relation) === self);
+    relationships.delete(key);
     return listFriends(self);
   }
 
@@ -124,6 +168,13 @@ function createCollaboration({
     return activity;
   }
 
+  const runningCount = (id) =>
+    [...activities.values()].filter(
+      (activity) =>
+        ongoing(activity) &&
+        (activity.from === id || (activity.status === 'active' && activity.memberIds.includes(id))),
+    ).length;
+
   function start(self, { templateId, friendId, deadline }) {
     const template = catalog.get(templateId);
     notFoundUnless(template);
@@ -141,6 +192,7 @@ function createCollaboration({
       '这项行动有地点暂停打卡，请重新选择。',
     );
     const memberIds = friendId === undefined ? [self] : [self, friendId];
+    requireCondition(runningCount(self) < 10, 'FORBIDDEN', '进行中的行动已达 10 项。');
     const activity = {
       id: nextId(),
       templateId,
@@ -148,7 +200,7 @@ function createCollaboration({
       nodes: template.nodes.map((node) => ({ ...node })),
       memberIds,
       from: self,
-      deadline,
+      deadline: friendId === undefined ? Math.max(deadline, now + 6 * 3600000) : deadline,
       status: friendId === undefined ? 'active' : 'pending',
       notes: new Map(memberIds.map((id) => [id, new Map()])),
     };
@@ -166,6 +218,9 @@ function createCollaboration({
         isFriend(self, activity.from),
       '这条邀请目前无法处理。',
     );
+    if (accept) {
+      requireCondition(runningCount(self) < 10, 'FORBIDDEN', '进行中的行动已达 10 项。');
+    }
     activity.status = accept ? 'active' : 'declined';
     return viewActivity(activity, self);
   }
@@ -207,6 +262,8 @@ function createCollaboration({
 
   return {
     isFriend,
+    isBlocked,
+    pruneExpired,
     visited,
     listActivities(self) {
       return Array.from(activities.values())
@@ -251,6 +308,8 @@ function createCollaboration({
       'friend.request': sendFriendRequest,
       'friend.decide': decideFriendRequest,
       'friend.end': endFriendship,
+      'friend.block': (self, payload) => endFriendship(self, payload, true),
+      'friend.unblock': unblock,
       'campus.browse': () =>
         Array.from(catalog.values(), (item) => ({
           ...item,

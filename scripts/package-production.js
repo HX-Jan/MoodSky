@@ -227,8 +227,7 @@ function buildProduction({
       'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED=' +
       campusCheckinWritesPaused +
       '\nMOODSKY_PHONE_LOGIN_ENABLED=false\n' +
-      'MOODSKY_EXPANSION_PILOT=false\nMOODSKY_EXPANSION_STRUCTURED_SHARING=false\n' +
-      'MOODSKY_EXPANSION_REGISTRATION_CODE=\n',
+      'MOODSKY_EXPANSION_PILOT=false\nMOODSKY_EXPANSION_STRUCTURED_SHARING=false\n',
   );
   return { outputRoot, clientFiles: clientFiles.length, version: APP_VERSION, manifest };
 }

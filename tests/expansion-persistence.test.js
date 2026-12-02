@@ -10,7 +10,6 @@ const { createExpansionApi } = require('../miniprogram/services/expansion-api');
 const clock = () => new Date('2026-12-01T04:00:00.000Z');
 const date = '2026-12-01';
 const password = 'local synthetic password only';
-const invitationCode = 'synthetic_pilot_registration_code';
 const fixture = () => databaseFixture();
 
 test('independent accounts and business data survive every fresh production handler', async () => {
@@ -29,7 +28,10 @@ test('independent accounts and business data survive every fresh production hand
             assert.equal(name, 'moodsky-release');
             assert.equal(target.env, ENV_ID);
             const handle = createProductionEntry({
-              readConfig: () => ({ campusCheckinWritesPaused: false }),
+              readConfig: () => ({
+                campusCheckinWritesPaused: false,
+                identityKey: 'synthetic identity key for test only',
+              }),
               readIdentity: () => ({
                 identityFromCurrentInvocation: true,
                 APPID: APP_ID,
@@ -41,7 +43,6 @@ test('independent accounts and business data survive every fresh production hand
               now: clock,
               expansionEnabled: true,
               expansionSharingEnabled: true,
-              expansionRegistrationCode: invitationCode,
               ...overrides,
             });
             const result = await handle(data);
@@ -64,14 +65,10 @@ test('independent accounts and business data survive every fresh production hand
   await assert.rejects(guest.call('account.me'), { code: 'UNAUTHENTICATED' });
 
   async function credentials(device, action, username, fields = {}) {
-    return device.call(
-      action,
-      { username, password, ...(action === 'auth.register' ? { invitationCode } : {}), ...fields },
-      { credentials: true },
-    );
+    return device.call(action, { username, password, ...fields }, { credentials: true });
   }
-  await assert.rejects(credentials(a, 'auth.register', 'synthetic_a', { invitationCode: '' }), {
-    code: 'FORBIDDEN',
+  await assert.rejects(credentials(unauthorised, 'auth.register', 'synthetic_a'), {
+    code: 'NOT_IMPLEMENTED',
   });
   const registration = await credentials(a, 'auth.register', 'synthetic_a');
   a.accept(registration);
@@ -122,17 +119,13 @@ test('independent accounts and business data survive every fresh production hand
   });
   await a.call('friend.end', { friendId: bProfile.id });
   await assert.rejects(b.call('weatherCard.get', { cardId: card.id }), { code: 'NOT_FOUND' });
-  const unmoderated = await a.call('weatherCard.save', {
-    ...draftCard,
-    audience: 'PUBLIC',
-    note: '合成公开短句',
-  });
   await assert.rejects(
-    a.call('weatherCard.publish', {
-      cardId: unmoderated.id,
-      expectedVersion: unmoderated.version,
+    a.call('weatherCard.save', {
+      ...draftCard,
+      audience: 'PUBLIC',
+      note: '合成公开短句',
     }),
-    { code: 'FORBIDDEN' },
+    { code: 'INVALID_INPUT' },
   );
 
   const state = JSON.parse(inspect()['expansion_pilot_state:workspace_v1'].body);
@@ -205,7 +198,7 @@ test('campus pilot refreshes availability and preserves progress and original re
     assert.equal(response.ok, true);
     return response.data.find(({ id }) => id === 'route').nodes;
   };
-  const [first, second] = await browse();
+  const [first, second, third] = await browse();
   assert.equal(first.available, true);
   assert.equal(second.available, true);
   assert.ok((await browse(paused)).every(({ available }) => !available));
@@ -231,7 +224,7 @@ test('campus pilot refreshes availability and preserves progress and original re
   const history = await list();
   assert.deepEqual(
     history.nodes.map(({ available }) => available),
-    [false, false],
+    [false, false, true],
   );
   assert.equal(history.nodes[0].checkedInDate, '2026-12-01');
   assert.equal((await call('activity.checkIn', secondVisit)).error.code, 'FORBIDDEN');
@@ -250,6 +243,7 @@ test('campus pilot refreshes availability and preserves progress and original re
     'FORBIDDEN',
   );
   assert.equal((await call('activity.checkIn', secondVisit)).ok, true);
+  assert.equal((await call('activity.checkIn', { activityId, nodeId: third.id })).ok, true);
   assert.equal((await list()).status, 'completed');
   assert.equal((await list()).nodes[1].checkedInDate, '2026-12-02');
   assert.ok(
@@ -261,4 +255,240 @@ test('campus pilot refreshes availability and preserves progress and original re
         transactional,
     ),
   );
+});
+
+const stateId = 'workspace_v1';
+const stateCollection = 'expansion_pilot_state';
+
+function localPilot(db, clockMs = () => clock().getTime()) {
+  let sequence = 0;
+  return (action, payload, token, callerDigest) =>
+    createExpansionEntry({
+      db,
+      clock: clockMs,
+      allowExternalCards: true,
+      callerDigest,
+    })({
+      apiVersion: API_VERSION,
+      requestId: 'regression-' + ++sequence,
+      expansionAction: action,
+      payload,
+      expansionToken: token,
+    });
+}
+
+test('failed credentials are limited by caller and username without charging successful logins', async () => {
+  const { db, inspect } = fixture();
+  const call = localPilot(db);
+  const credentials = { username: 'test_person', password };
+  assert.equal((await call('auth.register', credentials)).ok, true);
+  const other = { username: 'another_person', password };
+  assert.equal((await call('auth.register', other)).ok, true);
+  for (let i = 0; i < 30; i += 1) {
+    const wrong = { username: 'local_missing_' + Math.floor(i / 7), password };
+    assert.equal(
+      (await call('auth.login', wrong, undefined, 'synthetic-caller-one')).error.code,
+      'UNAUTHENTICATED',
+    );
+  }
+  assert.equal(
+    (await call('auth.login', credentials, undefined, 'synthetic-caller-one')).error.code,
+    'FORBIDDEN',
+  );
+  assert.equal((await call('auth.login', credentials, undefined, 'synthetic-caller-two')).ok, true);
+  const bad = { ...credentials, password: 'wrong synthetic password' };
+  assert.equal(
+    (await call('auth.login', bad, undefined, 'synthetic-caller-two')).error.code,
+    'UNAUTHENTICATED',
+  );
+  assert.equal((await call('auth.login', credentials, undefined, 'synthetic-caller-two')).ok, true);
+  for (let i = 0; i < 8; i += 1) {
+    assert.equal(
+      (
+        await call(
+          'auth.login',
+          { ...bad, username: 'TEST_PERSON' },
+          undefined,
+          'synthetic-caller-two',
+        )
+      ).error.code,
+      'UNAUTHENTICATED',
+    );
+  }
+  assert.equal(
+    (await call('auth.login', credentials, undefined, 'synthetic-caller-three')).error.code,
+    'FORBIDDEN',
+  );
+  assert.equal((await call('auth.login', other, undefined, 'synthetic-caller-three')).ok, true);
+  const attempts = new Map(JSON.parse(inspect()[stateCollection + ':' + stateId].body).attempts);
+  assert.equal(attempts.get('global').count, 39);
+  assert.equal(attempts.get('username:test_person').count, 8);
+  assert.equal(attempts.has('username:another_person'), false);
+});
+
+test('concurrent credentials compare the committed state and close retries clean other profiles references', async () => {
+  const { db, inspect } = fixture();
+  const call = localPilot(db);
+  const credentials = { username: 'change_person', password };
+  const [initial, duplicate] = await Promise.all([
+    call('auth.register', credentials),
+    call('auth.register', credentials),
+  ]);
+  const first = [initial, duplicate].find(({ ok }) => ok).data;
+  assert.equal([initial, duplicate].find(({ ok }) => !ok).error.code, 'CONFLICT');
+  const second = (await call('auth.login', credentials)).data;
+  const other = (await call('auth.register', { username: 'other_friend', password })).data;
+  await call('friend.request', { friendId: other.accountId }, first.token);
+  await call('friend.request', { friendId: first.accountId }, other.token);
+  const entry = (await call('journal.createEntry', { date, weather: 'SUNNY' }, other.token)).data;
+  const card = (
+    await call(
+      'weatherCard.save',
+      {
+        sourceId: entry.id,
+        audience: 'FRIENDS_INCLUDE',
+        friends: [first.accountId],
+        includeDate: true,
+      },
+      other.token,
+    )
+  ).data;
+  await call('weatherCard.publish', { cardId: card.id, expectedVersion: 1 }, other.token);
+  const { data: profile } = await call('account.me', {}, first.token);
+  await call('account.rotateFriendCode', {}, first.token);
+  assert.equal(
+    (await call('friend.lookup', { code: profile.friendCode }, other.token)).error.code,
+    'NOT_FOUND',
+  );
+  const replacement = 'a different synthetic password';
+  assert.equal(
+    (
+      await call(
+        'account.changePassword',
+        { password: replacement, newPassword: replacement },
+        first.token,
+      )
+    ).error.code,
+    'FORBIDDEN',
+  );
+  assert.equal(
+    (await call('account.changePassword', { password, newPassword: replacement }, first.token)).ok,
+    true,
+  );
+  assert.equal((await call('account.me', {}, second.token)).error.code, 'UNAUTHENTICATED');
+  assert.equal((await call('account.me', {}, first.token)).ok, true);
+  const closure = { confirm: 'CLOSE', password: replacement };
+  const results = await Promise.all([
+    call('account.close', closure, first.token),
+    call('account.close', closure, first.token),
+  ]);
+  for (const outcome of results) {
+    assert.deepEqual(outcome.data, { closed: true });
+  }
+  const exported = (await call('account.export', {}, other.token)).data;
+  assert.deepEqual(exported.friends, []);
+  assert.deepEqual(
+    [exported.cards[0].friends, exported.cards[0].published, exported.cards[0].version],
+    [[], false, 3],
+  );
+  const state = JSON.parse(inspect()[stateCollection + ':' + stateId].body);
+  assert.equal(state.closedTokens.length, 1);
+  assert.ok(!JSON.stringify(state).includes(first.token));
+});
+
+test('capacity reserves login space and lets shrinking writes through legacy-size documents', async () => {
+  const { db, inspect, put } = fixture();
+  const call = localPilot(db);
+  const credentials = { username: 'capacity_case', password };
+  const { data: auth } = await call('auth.register', credentials);
+  const { token } = auth;
+  const { data: entry } = await call('journal.createEntry', { date, weather: 'SUNNY' }, token);
+  const { data: card } = await call(
+    'weatherCard.save',
+    { sourceId: entry.id, audience: 'SELF', includeDate: true },
+    token,
+  );
+  const setSize = (bytes) => {
+    const state = JSON.parse(inspect()[stateCollection + ':' + stateId].body);
+    state.workspace.profiles[0][1].fixturePadding = '';
+    state.workspace.profiles[0][1].fixturePadding = 'x'.repeat(
+      bytes - Buffer.byteLength(JSON.stringify(state)),
+    );
+    put(stateCollection, { _id: stateId, schema: 1, body: JSON.stringify(state) });
+  };
+  setSize(768 * 1024 - 1500);
+  const refused = await call('journal.createEntry', { date, weather: 'SUNNY' }, token);
+  assert.equal(refused.error.code, 'FORBIDDEN');
+  assert.equal((await call('journal.listDay', { date }, token)).data.length, 1);
+  const { data: login } = await call('auth.login', credentials);
+  assert.ok(login.token);
+  setSize(768 * 1024);
+  const { data: atLimit } = await call('auth.login', credentials);
+  assert.ok(atLimit.token);
+  const cleanupToken = atLimit.token;
+  setSize(768 * 1024 + 100);
+  assert.equal(
+    (await call('weatherCard.delete', { cardId: card.id, expectedVersion: 1 }, cleanupToken)).ok,
+    true,
+  );
+  assert.equal(
+    (await call('journal.deleteEntry', { entryId: entry.id, expectedVersion: 1 }, cleanupToken)).ok,
+    true,
+  );
+  assert.equal((await call('auth.logout', {}, login.token)).ok, true);
+  assert.equal(
+    (await call('account.close', { confirm: 'CLOSE', password }, cleanupToken)).ok,
+    true,
+  );
+});
+
+test('cold storage restores an original mutation and keeps account and environment caches isolated', async () => {
+  const { db } = fixture();
+  const call = localPilot(db);
+  const { data: auth } = await call('auth.register', { username: 'client_storage', password });
+  const { data: other } = await call('auth.register', { username: 'client_other', password });
+  const storage = new Map();
+  const loseReplyFor = new Set(['journal.createEntry', 'account.close']);
+  const platform = {
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, globalThis.structuredClone(value)),
+    removeStorageSync: (key) => storage.delete(key),
+    cloud: {
+      async callFunction({ data }) {
+        const result = await createExpansionEntry({ db, clock: () => clock().getTime() })(data);
+        if (loseReplyFor.delete(data.expansionAction)) {
+          throw new Error('response lost');
+        }
+        return { result };
+      },
+    },
+  };
+  const config = { cloudFunctionName: 'test-function', cloudEnvId: 'test-a' };
+  const first = createExpansionApi(platform, config);
+  first.accept(auth);
+  await assert.rejects(first.call('journal.createEntry', { date, weather: 'SUNNY' }), {
+    code: 'INTERNAL_ERROR',
+  });
+  const restart = createExpansionApi(platform, config);
+  assert.equal(restart.capture().id, auth.accountId);
+  assert.equal(restart.hasPending(), true);
+  assert.equal(
+    createExpansionApi(platform, { ...config, cloudEnvId: 'test-b' }).capture(),
+    undefined,
+  );
+  await restart.retry();
+  assert.equal((await restart.call('journal.listDay', { date })).length, 1);
+  restart.accept(other);
+  assert.equal(restart.hasPending(), false);
+  assert.equal((await restart.call('journal.listDay', { date })).length, 0);
+  await call('auth.logout', {}, other.token);
+  await assert.rejects(restart.call('account.me'), { code: 'UNAUTHENTICATED' });
+  assert.equal(createExpansionApi(platform, config).capture(), undefined);
+  const { data: fresh } = await call('auth.login', { username: 'client_storage', password });
+  restart.accept(fresh);
+  const close = { confirm: 'CLOSE', password };
+  await assert.rejects(restart.call('account.close', close), { code: 'INTERNAL_ERROR' });
+  assert.equal(restart.capture().id, fresh.accountId);
+  assert.deepEqual(await restart.call('account.close', close), { closed: true });
+  assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });

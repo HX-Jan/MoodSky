@@ -10,7 +10,7 @@ const { createProductionAccounts } = require('./accounts');
 const { createPhoneLogin } = require('./phone-login');
 const { createExpansionEntry } = require('../expansion/entry');
 const { createCleanupReceiptSigner } = require('../identity');
-const { createHash } = require('node:crypto');
+const { createHash, createHmac } = require('node:crypto');
 const {
   APP_ID,
   ENV_ID,
@@ -29,7 +29,6 @@ function createProductionEntry({
   exchangePhone,
   expansionEnabled = false,
   expansionSharingEnabled = false,
-  expansionRegistrationCode,
 }) {
   return async (event) => {
     let requestId = null;
@@ -57,23 +56,21 @@ function createProductionEntry({
           caller?.identityFromCurrentInvocation !== true ||
           caller.APPID !== APP_ID ||
           caller.ENV !== ENV_ID ||
+          typeof caller.OPENID !== 'string' ||
+          !caller.OPENID ||
           !['wx_client', 'wx_devtools'].includes(caller.SOURCE)
         ) {
           return failure(requestId, 'FORBIDDEN', '请从 MoodSky 小程序打开。');
-        }
-        if (
-          request.expansionAction === 'auth.register' &&
-          (typeof expansionRegistrationCode !== 'string' ||
-            !/^[a-zA-Z0-9_-]{16,80}$/.test(expansionRegistrationCode) ||
-            !same(request.payload?.invitationCode, expansionRegistrationCode))
-        ) {
-          return failure(requestId, 'FORBIDDEN', '请填写有效的试用邀请码。');
         }
         return createExpansionEntry({
           db: openDatabase(),
           clock: () => now().getTime(),
           allowExternalCards: expansionSharingEnabled,
           writesPaused: config.campusCheckinWritesPaused === true,
+          callerDigest: createHmac('sha256', config.identityKey)
+            .update('expansion-attempt-v1\0')
+            .update(caller.OPENID)
+            .digest('hex'),
         })(request);
       }
       validateRequest(request);
@@ -233,7 +230,6 @@ exports.main = async (event, platformContext) => {
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
     expansionEnabled: config?.expansionEnabled === true,
     expansionSharingEnabled: config?.expansionSharingEnabled === true,
-    expansionRegistrationCode: config?.expansionRegistrationCode,
     openDatabase: () =>
       createProductionDatabase(require('@cloudbase/node-sdk').init({ env: ENV_ID }).database()),
   })(event);

@@ -519,3 +519,67 @@ test('a month calendar retains multiple records on one day and opens that day as
   calendar.onDayTap({ currentTarget: { dataset: { date: DATE, id: day.id } } });
   assert.deepEqual(events.navigation.pop(), ['navigateTo', '/pages/record/index?date=' + DATE]);
 });
+
+test('offline logout removes local storage and the active profile', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  const storage = new Map();
+  Object.assign(wx, {
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: (key) => storage.delete(key),
+  });
+  login.onLoad();
+  await authenticate('first');
+  record.data.scope = 'profile';
+  await record.lifetimes.attached.call(record);
+  assert.equal(storage.size, 1);
+  const call = wx.cloud.callFunction;
+  wx.cloud.callFunction = (request) => {
+    if (request.data.expansionAction === 'auth.logout') {
+      throw new Error('offline simulation');
+    }
+    return call(request);
+  };
+  await record.logout();
+  assert.equal(record.preview.currentActor(), '');
+  assert.equal(record.data.actor, '');
+  assert.equal(storage.size, 0);
+});
+
+test('a registration completed while hidden retains its recovery code until confirmation', async (t) => {
+  const { login } = fixture(t);
+  login.onLoad();
+  login.onPasswordMode({ currentTarget: { dataset: { mode: 'register' } } });
+  login.onAgreement({ detail: { value: ['agree'] } });
+  let finish;
+  wx.cloud.callFunction = ({ data }) =>
+    new Promise((resolve) => {
+      assert.equal(data.expansionAction, 'auth.register');
+      assert.deepEqual(data.payload, { username: 'first', password: 'synthetic password' });
+      finish = () =>
+        resolve({
+          result: {
+            apiVersion: data.apiVersion,
+            requestId: data.requestId,
+            ok: true,
+            data: { ...ACCOUNTS.first, recoveryCode: 'synthetic-code' },
+          },
+        });
+    });
+  const pending = login.onPasswordSubmit({
+    detail: {
+      value: {
+        username: 'first',
+        password: 'synthetic password',
+        confirmPassword: 'synthetic password',
+      },
+    },
+  });
+  login.onHide();
+  finish();
+  await pending;
+  login.onShow();
+  assert.equal(login.data.recoveryCode, 'synthetic-code');
+  login.onPasswordContinue();
+  assert.equal(login.data.recoveryCode, '');
+});

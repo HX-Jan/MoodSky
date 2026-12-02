@@ -1,19 +1,22 @@
 const { expansionCloudReady } = require('../system/capabilities');
-const { createExpansionApi } = require('../../services/expansion-api');
+const { createExpansionApi, expansionStoragePrefix } = require('../../services/expansion-api');
 const { businessDate } = require('../../shared/date');
 const { getPreview } = require('./preview');
 
-let pilot;
+const pilots = new WeakMap();
 function getWorkspace(config, platform) {
   if (!expansionCloudReady(config)) {
     return getPreview(config);
   }
-  if (pilot) {
-    return pilot;
+  const prefix = expansionStoragePrefix(config);
+  const states = pilots.get(platform) || new Map();
+  pilots.set(platform, states);
+  if (states.has(prefix)) {
+    return states.get(prefix);
   }
   const api = createExpansionApi(platform, config);
   let draft;
-  pilot = {
+  const pilot = {
     cloud: true,
     profiles: [],
     today: businessDate,
@@ -36,6 +39,7 @@ function getWorkspace(config, platform) {
       return staged?.binding === api.capture() && staged?.date === date ? staged.entry : undefined;
     },
   };
+  states.set(prefix, pilot);
   return pilot;
 }
 module.exports = { getWorkspace };

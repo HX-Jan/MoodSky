@@ -303,3 +303,64 @@
 .expansion-page .calendar-card {
   border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
+
+.expansion-page .calendar-signin {
+  text-align: center;
+  background: var(--color-brand-soft);
+  padding: 38rpx 28rpx 34rpx;
+}
+.calendar-signin image {
+  display: block;
+  height: 104rpx;
+  width: 104rpx;
+  margin: 0 auto 10rpx;
+}
+.calendar-signin-title,
+.emotion-title {
+  color: var(--color-text);
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.calendar-signin-copy {
+  margin: 7rpx 0 16rpx;
+  color: var(--color-muted);
+  font-size: 26rpx;
+}
+.expansion-page .calendar-signin .entry-button,
+.expansion-page .emotion-summary .entry-button {
+  width: fit-content;
+  min-height: 44px;
+  min-width: 200rpx;
+  padding: 0 24rpx;
+  border-radius: 99rpx;
+  color: #fff;
+  background: var(--color-primary);
+}
+.expansion-page .calendar-card .day-cell--recorded {
+  min-height: 44px;
+}
+.expansion-page .month-title {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.emotion-chips {
+  display: flex;
+  gap: 8rpx;
+  flex-wrap: wrap;
+}
+.emotion-chip {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  border-radius: 99rpx;
+  padding: 3rpx 11rpx;
+  background: var(--color-brand-soft);
+  color: var(--color-primary);
+  font-size: 24rpx;
+}
+.emotion-chip image {
+  width: 32rpx;
+  height: 32rpx;
+}
