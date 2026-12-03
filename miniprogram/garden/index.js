@@ -283,6 +283,7 @@ Page({
   },
   pickUpCloud(event) {
     this._carried = false;
+    this._dragEndedAt = 0;
     if (this.data.folding) {
       return;
     }
@@ -304,7 +305,7 @@ Page({
   carryCloud(event) {
     const grip = this._grip,
       touch = event.touches[0];
-    if (!grip?.rect || !touch) {
+    if (!grip || !touch) {
       return;
     }
     const dx = touch.clientX - grip.x,
@@ -312,18 +313,34 @@ Page({
     if (!this._carried && Math.hypot(dx, dy) < 5) {
       return;
     }
-    this._carried = true;
+    if (!this._carried) {
+      this.clearRoomGreeting();
+      this._carried = true;
+    }
+    if (!grip.rect) {
+      return;
+    }
     this.setData({
       petX: Math.max(1, Math.min(67, grip.left + (100 * dx) / grip.rect.width)),
       petY: Math.max(0, Math.min(34, grip.top + (100 * dy) / grip.rect.height)),
     });
   },
-  putDownCloud() {
+  putDownCloud(event) {
+    const end = event.changedTouches?.[0];
+    const grip = this._grip;
+    if (
+      this._carried ||
+      event.type === 'touchcancel' ||
+      (end && grip && Math.hypot(end.clientX - grip.x, end.clientY - grip.y) >= 5)
+    ) {
+      this._dragEndedAt = Date.now();
+    }
+    this._carried = false;
     this._grip = null;
   },
   interact(event) {
-    if (event.currentTarget.dataset.action === 'pet' && this._carried) {
-      this._carried = false;
+    if (event.currentTarget.dataset.action === 'pet' && Date.now() - this._dragEndedAt < 350) {
+      this._dragEndedAt = 0;
       return;
     }
     if (!this.current()) {
@@ -331,7 +348,7 @@ Page({
     }
     const action = event.currentTarget.dataset.action;
     if (action === 'pet' && this.data.screen === 'island') {
-      this.openStudio('sill');
+      this.greetInRoom();
       return;
     }
     const notes = {

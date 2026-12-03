@@ -206,3 +206,31 @@
   width: 10%;
   height: 15%;
 }
+
+.garden .mast {
+  min-height: 84rpx;
+}
+.garden .mast .room-closeup {
+  margin-left: auto;
+  padding: 0 4rpx;
+  min-height: 44px;
+  flex-shrink: 0;
+  font: 500 24rpx/1.4 var(--font-ui);
+  color: #392f54;
+  background: transparent;
+  box-shadow: none;
+}
+.room-closeup::after {
+  border: 0;
+}
+.room-greeting {
+  min-width: 0;
+  padding: 8rpx 15rpx;
+  border-radius: 18rpx 18rpx 18rpx 4rpx;
+  font: 500 25rpx/1.4 var(--font-ui);
+  color: #483851;
+  background: #fff4e6;
+}
+.garden.quiet .scene .pet .cloud-body {
+  transition: none;
+}

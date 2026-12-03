@@ -7,6 +7,7 @@ const rooms = [
 ];
 const initialRoom = {
   rooms,
+  greeting: null,
   roomIndex: 0,
   foldFrom: -1,
   folding: false,
@@ -17,7 +18,31 @@ function step(index, direction) {
   return (index + direction + rooms.length) % rooms.length;
 }
 const methods = {
+  greetInRoom() {
+    const { roomIndex, save, folding } = this.data;
+    if (folding) {
+      return;
+    }
+    const lines = [
+      [save.wear.head === 'boat' ? '我的小船歪了吗？' : '摸摸这边的云。', '嘿，另一边也要。'],
+      ['嘘，听见风铃了吗？', '叮。刚才那声是我。'],
+      ['我摆好啦，拍吧。', '刚才是不是眨眼了？'],
+      ['这儿软，坐我旁边。', '风把我吹蓬了。'],
+    ];
+    const turn = this._greetingTurn || 0;
+    this._greetingTurn = 1 - turn;
+    clearTimeout(this._greetingTimer);
+    this.setData({ greeting: { line: lines[roomIndex][turn], pose: turn ? 'laugh' : 'wink' } });
+    this._greetingTimer = setTimeout(() => this.clearRoomGreeting(), 3400);
+  },
+  clearRoomGreeting() {
+    clearTimeout(this._greetingTimer);
+    if (this.data.greeting) {
+      this.setData({ greeting: null });
+    }
+  },
   closeFold() {
+    this.clearRoomGreeting();
     this._foldTween?.kill();
     this._foldTween = null;
     this._roomTouch = null;
@@ -37,6 +62,8 @@ const methods = {
       return;
     }
     const animate = !this.data.save.quiet;
+    this.clearRoomGreeting();
+    this._greetingTurn = 0;
     this.setData({
       roomIndex: next,
       foldFrom: animate ? from : -1,

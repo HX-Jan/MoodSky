@@ -1,7 +1,7 @@
 <template name="cloud">
   <view class="cloud-body shape-{{shape}} pose-{{pose}} sky-{{scene}}">
     <image wx:if="{{shape === 'bunny'}}" class="ears" mode="aspectFit" src="/garden/assets/studio/ears.png" />
-    <image wx:if="{{pose === 'laugh' || pose === 'listen'}}" class="layer face-art" mode="aspectFit" src="/garden/assets/studio/{{pose}}-{{scene}}.png" />
+    <image wx:if="{{pose === 'laugh' || pose === 'listen' || pose === 'wink'}}" class="layer face-art" mode="aspectFit" src="/garden/assets/studio/{{pose}}-{{scene}}.png" />
     <image wx:else class="layer face-art" mode="aspectFit" src="{{wear.face && wear.face !== 'sit' ? '/garden/assets/studio/' + wear.face + '-' + scene : '/garden/assets/pet-' + scene}}.png" />
     <image wx:if="{{idle && (!wear.face || wear.face === 'sit') && !pose}}" class="layer clay-blink" mode="aspectFit" src="/garden/assets/studio/doze-{{scene}}.png"/>
     <image wx:if="{{wear.body}}" class="layer garment" mode="aspectFit" src="/garden/assets/studio/{{wear.body}}.png" />
@@ -64,14 +64,18 @@
     <button id="enter" class="primary" bindtap="enter">进花园</button><button bindtap="leave">下次再来</button></view>
   </block>
   <block wx:else>
-    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 返回</button><view wx:else class="heading">云岛温室</view><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 返回</button><block wx:else>
+        <text wx:if="{{greeting}}" id="room-greeting" class="room-greeting" role="status">{{greeting.line}}</text>
+        <view wx:else class="heading">云岛温室</view>
+        <button id="room-closeup" class="room-closeup" data-screen="sill" bindtap="studioNav" disabled="{{folding}}" aria-label="走近摸摸小云">走近看看 ›</button>
+      </block><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
     <block wx:if="{{screen === 'island'}}">
       <view class="scene fold-space sky-{{save.scene}} {{roomIndex===3 ? '' : 'room-scene'}}" bindtouchstart="startRoomSwipe" bindtouchend="finishRoomSwipe" bindtouchcancel="cancelRoomSwipe">
         <image wx:if="{{roomIndex !== 3}}" class="room-art" src="/garden/assets/studio/room-{{rooms[roomIndex].id}}.png"/>
         <image wx:elif="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
         <button id="sky-menu" class="forecast" bindtap="toggleSky"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/{{save.scene}}.png"/>{{sky.name}} ▾</button>
-        <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" bindtouchcancel="putDownCloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
-          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,idle:visible && !save.quiet,pose: effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
+        <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" bindtouchcancel="putDownCloud" id="room-cloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect || greeting ? 'greet' : ''}}" data-action="pet" bindtap="interact">
+          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,idle:visible && !save.quiet,pose: greeting ? greeting.pose : effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
         </button>
         <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' || effect === 'breeze' ? '〰 ♪' : effect === 'dew' ? '◈' : '✧ ✦'}}</text>
         <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{roomIndex===3 && item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>

@@ -60,3 +60,35 @@ test('fold navigation wraps, ignores repeat taps during a fold, and honors reduc
   view.roomDoor();
   assert.equal(view.data.roomIndex, 0);
 });
+
+test('room greetings alternate in place, expire from the latest tap, and clear on a room turn', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { initialRoom, methods } = require('../miniprogram/garden/fold-rooms');
+  const view = {
+    ...methods,
+    data: { ...initialRoom, screen: 'island', save: { quiet: true, wear: { head: 'boat' } } },
+    current: () => true,
+    setData(patch) {
+      Object.assign(this.data, patch);
+    },
+  };
+  view.greetInRoom();
+  assert.equal(view.data.greeting.pose, 'wink');
+  assert.match(view.data.greeting.line, /船/);
+  t.mock.timers.tick(2000);
+  view.greetInRoom();
+  t.mock.timers.tick(1500);
+  assert.equal(view.data.greeting.pose, 'laugh');
+  assert.equal(view.data.screen, 'island');
+  t.mock.timers.tick(1900);
+  assert.equal(view.data.greeting, null);
+  view.greetInRoom();
+  view.unfoldTo(1);
+  assert.equal(view.data.greeting, null);
+  view.greetInRoom();
+  assert.match(view.data.greeting.line, /风铃/);
+  view.closeFold();
+  view.data.folding = true;
+  view.greetInRoom();
+  assert.equal(view.data.greeting, null);
+});
