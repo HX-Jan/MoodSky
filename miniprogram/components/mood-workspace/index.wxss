@@ -686,16 +686,6 @@ button[disabled] {
   font-size: 27rpx;
 }
 
-.card-state {
-  flex: none;
-  padding: 6rpx 16rpx;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.78);
-  color: var(--color-brand-ink);
-  font-size: 23rpx;
-  font-weight: 600;
-}
-
 .weather-card .card-meta {
   color: var(--color-text);
   font-size: 31rpx;
@@ -931,6 +921,15 @@ button[disabled] {
 .tag-settings-group .heading {
   margin-bottom: 0;
 }
+.journal-audience {
+  margin: 16rpx 0 20rpx;
+}
+
+.journal-audience-empty,
+.cloud-version-row {
+  gap: 12rpx;
+}
+
 .centered-cancel {
   display: flex;
   align-items: center;
@@ -967,19 +966,6 @@ button[disabled] {
   font-size: 28rpx;
   line-height: 1.4;
   text-align: left;
-}
-.card-editor-actions {
-  flex-direction: column;
-  align-items: flex-start;
-}
-.make-card-action,
-.card-draft-save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72%;
-  margin: 14rpx auto 2rpx;
-  font-size: 32rpx;
 }
 .empty-copy-link {
   display: flex;

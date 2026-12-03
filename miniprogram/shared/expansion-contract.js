@@ -30,12 +30,14 @@ const NICKNAMES = Object.freeze([
   '森林收集者',
 ]);
 
-const AUDIENCES = Object.freeze([
-  { id: 'SELF', label: '仅自己' },
-  { id: 'PUBLIC', label: '公开' },
+const JOURNAL_CARD_AUDIENCES = Object.freeze([
+  { id: 'SELF', label: '仅自己可见' },
+  { id: 'FRIENDS_ALL', label: '全部好友可见' },
   { id: 'FRIENDS_INCLUDE', label: '指定好友可见' },
-  { id: 'FRIENDS_EXCLUDE', label: '指定好友不可见' },
+  { id: 'FRIENDS_EXCLUDE', label: '部分好友不可见' },
 ]);
+
+const AUDIENCES = Object.freeze([...JOURNAL_CARD_AUDIENCES, { id: 'PUBLIC', label: '公开' }]);
 
 const READ_ACTIONS = Object.freeze([
   'account.me',
@@ -158,7 +160,7 @@ function cardAudience(value, friendIds, isFriend) {
     AUDIENCES.some(({ id }) => id === value),
     '请选择可见范围。',
   );
-  if (value === 'SELF' || value === 'PUBLIC') {
+  if (value === 'SELF' || value === 'PUBLIC' || value === 'FRIENDS_ALL') {
     return [];
   }
   invalidUnless(
@@ -195,6 +197,7 @@ function validateExpansionRequest(request) {
 
 module.exports = {
   AUDIENCES,
+  JOURNAL_CARD_AUDIENCES,
   NICKNAMES,
   NICKNAME_LIMIT,
   checkedNickname,

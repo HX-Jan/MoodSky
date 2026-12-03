@@ -12,6 +12,8 @@ const workspacePath = require.resolve('../miniprogram/modules/expansion/workspac
 const loginPath = require.resolve('../miniprogram/pages/login/index');
 const recordPath = require.resolve('../miniprogram/components/mood-workspace/index');
 const calendarPath = require.resolve('../miniprogram/pages/universe/index');
+const apiPath = require.resolve('../miniprogram/services/api');
+const healthPath = require.resolve('../miniprogram/modules/system/health');
 
 const DATE = businessDate();
 const ENTRY_ID = 'synthetic-record';
@@ -25,7 +27,15 @@ const FLOW = {
 };
 
 function fixture(t, config) {
-  const paths = [configPath, workspacePath, loginPath, recordPath, calendarPath];
+  const paths = [
+    configPath,
+    workspacePath,
+    loginPath,
+    recordPath,
+    calendarPath,
+    apiPath,
+    healthPath,
+  ];
   const before = new Map(paths.map((path) => [path, require.cache[path]]));
   const globals = { wx: globalThis.wx, Page: globalThis.Page, Component: globalThis.Component };
   const originalPages = globalThis.getCurrentPages;
@@ -670,4 +680,118 @@ test('the profile editor allows free-text nicknames and excludes custom weather 
   assert.equal(record.data.profile.name, 'Tea#5 🍵 中文');
   assert.equal(record.data.profileAvatarIcon, 'TYPHOON');
   assert.equal(record.data.avatarEditor, null);
+});
+
+test('diary permission edits prefill the saved audience, mark the form dirty, and send the selected friends', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad();
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const warnings = [];
+  const friend = 'synthetic-current-friend';
+  const saved = [];
+  globalThis.wx.enableAlertBeforeUnload = ({ message, success }) => {
+    warnings.push(message);
+    success?.();
+  };
+  globalThis.wx.disableAlertBeforeUnload = ({ success }) => success?.();
+  globalThis.wx.cloud.callFunction = async (options) => {
+    const { apiVersion, requestId, expansionAction, payload } = options.data;
+    if (expansionAction === 'journal.updateEntry') {
+      saved.push(payload);
+      return { result: { apiVersion, requestId, ok: true, data: { id: ENTRY_ID } } };
+    }
+    const response = await call(options);
+    if (expansionAction === 'journal.listDay') {
+      Object.assign(response.result.data[0], {
+        version: 2,
+        tags: [],
+        card: {
+          id: 'synthetic-card',
+          audience: 'FRIENDS_ALL',
+          friends: [],
+          published: true,
+          version: 1,
+        },
+      });
+    } else if (expansionAction === 'friend.list') {
+      response.result.data = [{ id: friend, name: '合成好友', status: 'accepted' }];
+    }
+    return response;
+  };
+  Object.assign(record.data, {
+    scope: 'record',
+    context: { date: DATE, entryId: ENTRY_ID, edit: '1' },
+  });
+  await record.lifetimes.attached.call(record);
+  assert.equal(record.data.editId, ENTRY_ID);
+  assert.equal(record.data.entry.cardAudience, 'FRIENDS_ALL');
+  assert.deepEqual(warnings, []);
+  record.selectAudience({ detail: { value: '2' } });
+  assert.equal(record.data.entry.cardAudience, 'FRIENDS_INCLUDE');
+  assert.ok(warnings.some((message) => /未保存/.test(message)));
+  record.changeAudienceFriends({ detail: { value: [friend] } });
+  await record.saveEntry();
+  assert.deepEqual(saved[0], {
+    date: DATE,
+    weather: 'SUNNY',
+    text: '合成日记正文',
+    tags: [],
+    cardAudience: 'FRIENDS_INCLUDE',
+    cardFriends: [friend],
+    entryId: ENTRY_ID,
+    expectedVersion: 2,
+  });
+});
+
+test('expanded settings compare full cloud build identifiers via the public health action', async (t) => {
+  const buildCommit = 'a'.repeat(40);
+  const { login, record, authenticate } = fixture(t, {
+    cloudEnabled: true,
+    cloudEnvId: 'synthetic-only',
+    cloudFunctionName: 'moodsky-release',
+    trustedSessionEnabled: true,
+    releaseProfile: 'production',
+    expansionPilot: true,
+    buildCommit,
+  });
+  login.onLoad();
+  await authenticate('first');
+  const call = globalThis.wx.cloud.callFunction;
+  const requests = [];
+  let cloudBuild = buildCommit;
+  globalThis.wx.cloud.callFunction = async (options) => {
+    if (options.data.action === 'system.health') {
+      const { apiVersion, requestId, payload } = options.data;
+      assert.deepEqual(payload, {});
+      assert.equal(options.name, 'moodsky-release');
+      assert.equal('expansionToken' in options.data || 'phoneSession' in options.data, false);
+      requests.push(options.data.action);
+      return {
+        result: {
+          apiVersion,
+          requestId,
+          ok: true,
+          data: { releaseVersion: '0.6.0', buildCommit: cloudBuild },
+        },
+      };
+    }
+    return call(options);
+  };
+  Object.assign(record.data, { scope: 'profile', context: {} });
+  await record.lifetimes.attached.call(record);
+  record.showProfileSection('account');
+  assert.equal(record.data.clientVersion, 'MoodSky 0.6.0 (aaaaaaa)');
+  await record.checkCloudVersion();
+  assert.deepEqual(record.data.cloudHealth, {
+    version: '0.6.0 (aaaaaaa)',
+    summary: '与客户端同一构建',
+  });
+  cloudBuild = buildCommit.slice(0, -1) + 'b';
+  await record.checkCloudVersion();
+  assert.deepEqual(record.data.cloudHealth, {
+    version: '0.6.0 (aaaaaaa)',
+    summary: '与客户端构建不一致',
+  });
+  assert.deepEqual(requests, ['system.health', 'system.health']);
 });

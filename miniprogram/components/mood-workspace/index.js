@@ -10,7 +10,8 @@ const {
 } = require('../../modules/system/page-navigation');
 const { backOrHome } = require('../../modules/system/navigation');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
-const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS } = require('../../shared/constants');
+const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS, APP_VERSION } = require('../../shared/constants');
+const { checkHealth } = require('../../modules/system/health');
 const { AppError } = require('../../shared/result');
 const { isObject } = require('../../shared/validation');
 const { openPrivacyContract } = require('../../modules/system/privacy');
@@ -21,6 +22,7 @@ const {
 } = require('../../shared/expansion-campus');
 const {
   AUDIENCES,
+  JOURNAL_CARD_AUDIENCES,
   checkedNickname,
   NICKNAME_LIMIT,
   CAMPUS_PUBLICATION_TAGS,
@@ -46,20 +48,17 @@ const STATUS = {
 const DAY = 24 * 60 * 60 * 1000;
 const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
 const addFriendIntents = new WeakMap();
+const CLIENT_BUILD = /^[a-f0-9]{40}$/.test(environment.buildCommit) ? environment.buildCommit : '';
 
 // The Mini Program runtime applies dotted setData paths in place.
 function newEntryDraft() {
-  return { weather: '', weatherName: '', text: '', tags: [] };
-}
-
-function newCardDraft() {
   return {
-    audienceIndex: 0,
-    friends: [],
-    note: '',
-    includeWeather: true,
-    includeDate: true,
-    includePlace: false,
+    weather: '',
+    weatherName: '',
+    text: '',
+    tags: [],
+    cardAudience: 'SELF',
+    cardFriends: [],
   };
 }
 
@@ -85,12 +84,25 @@ function campusPublicationInput({ duration, ...draft }) {
   });
 }
 
+function cardVisibilityLabel(card) {
+  if (!card.published || card.audience === 'SELF') {
+    return '仅自己可见';
+  }
+  return AUDIENCES.find(({ id }) => id === card.audience)?.label || '';
+}
+
 function presentEntry(entry) {
   const label = weatherLabel(entry.weather, entry.weatherName);
   const tagLabels = (entry.tags || [])
     .map((id) => JOURNAL_TAGS.find((tag) => tag.id === id)?.label || customJournalTagLabel(id))
     .filter(Boolean);
-  const display = { ...entry, label, tagLabels, shortTags: tagLabels.slice(0, 2) };
+  const display = {
+    ...entry,
+    label,
+    tagLabels,
+    shortTags: tagLabels.slice(0, 2),
+    cardLabel: entry.card ? cardVisibilityLabel(entry.card) : '',
+  };
   const created = new Date(
     Number.isFinite(entry.createdAt) ? entry.createdAt + BUSINESS_TIME_OFFSET_MS : NaN,
   );
@@ -137,10 +149,9 @@ function presentActivity(activity, self, today) {
 }
 
 function presentCard(card) {
-  const audience = AUDIENCES.find(({ id }) => id === card.audience);
   return {
     ...card,
-    audienceLabel: audience?.label || '',
+    audienceLabel: card.mine ? cardVisibilityLabel(card) : '',
     weather: weatherLabel(card.fields.weather),
   };
 }
@@ -164,7 +175,11 @@ Component({
     tags: JOURNAL_TAGS,
     tagKinds: TAG_KINDS,
     customTags: { journal: [], campus: [] },
-    labels: AUDIENCES.map(({ label }) => label),
+    audienceLabels: JOURNAL_CARD_AUDIENCES.map(({ label }) => label),
+    entryAudienceIndex: 0,
+    clientVersion:
+      'MoodSky ' + APP_VERSION + (CLIENT_BUILD ? ' (' + CLIENT_BUILD.slice(0, 7) + ')' : ''),
+    cloudHealth: null,
     templates: [],
     profiles: [],
     friends: [],
@@ -178,7 +193,6 @@ Component({
     activities: [],
     actor: '',
     actorIndex: 0,
-    sourceId: '',
     editId: '',
     focusedEntryId: '',
     writing: false,
@@ -208,7 +222,6 @@ Component({
     inviteOpen: false,
     entry: newEntryDraft(),
     selectedTags: {},
-    card: newCardDraft(),
     selectedFriends: {},
     templateIndex: 0,
     friendIndex: 0,
@@ -266,7 +279,6 @@ Component({
       this.actorRevision = (this.actorRevision || 0) + 1;
       this.setData({
         openCard: null,
-        cardPreview: null,
         exportView: null,
         exportRawOpen: false,
         ...(!this.data.closeUnconfirmed ? { closePassword: '', closeOpen: false } : {}),
@@ -300,15 +312,20 @@ Component({
     },
     openInitialRecord(query, date) {
       const draft = this.preview.takeRecordDraft(date);
-      const entry = this.data.entries.find(({ id }) => id === query.entryId);
-      if (query.cardId) {
-        this.editCard({ currentTarget: { dataset: { id: query.cardId } } });
-      } else if (entry && query.card === '1') {
-        this.makeCard({ currentTarget: { dataset: { id: entry.id } } });
+      const legacyCard = query.cardId && this.data.cards.find(({ id }) => id === query.cardId);
+      const entryId = legacyCard ? legacyCard.sourceId : query.entryId;
+      const entry = this.data.entries.find(({ id }) => id === entryId);
+      if (entry && (legacyCard || query.card === '1' || query.edit === '1')) {
+        this.loadEntry(entry);
       } else if (entry) {
         this.setData({ focusedEntryId: entry.id });
+      } else if (entryId) {
+        this.setData({ message: '暂时找不到这条日记。' });
       } else if (draft || query.write === '1') {
-        this.setData({ writing: true, ...(draft ? { entry: draft } : {}) });
+        this.setData({
+          writing: true,
+          ...(draft ? { entry: { ...newEntryDraft(), ...draft } } : {}),
+        });
       }
       if (!entry && query.activityId && query.nodeId) {
         this.setData({ visit: { activityId: query.activityId, nodeId: query.nodeId } });
@@ -362,7 +379,7 @@ Component({
       const journal = scope === 'today' || scope === 'record';
       const activity = scope === 'tasks' || scope === 'campus';
       const contact = ['record', 'tasks', 'profile'].includes(scope);
-      const readsCards = scope === 'record' || scope === 'cards';
+      const readsCards = scope === 'cards' || (scope === 'record' && this.data.context?.cardId);
       const [
         templates,
         contacts,
@@ -501,11 +518,11 @@ Component({
         closeUnconfirmed: false,
         actorIndex: this.data.profiles.findIndex(({ id }) => id === actor),
         entry: newEntryDraft(),
-        card: newCardDraft(),
+        entryAudienceIndex: 0,
+        cloudHealth: null,
         editId: '',
         focusedEntryId: '',
         writing: false,
-        sourceId: '',
         visit: null,
         entries: [],
         cards: [],
@@ -538,7 +555,6 @@ Component({
         profile: null,
         profileSection: '',
         openCard: null,
-        cardPreview: null,
         selectedTags: {},
         selectedFriends: {},
         cardQuery: '',
@@ -587,7 +603,7 @@ Component({
       });
     },
     applyRetriedEdit({ action, payload }) {
-      const { scope, sourceId, editId, focusedEntryId } = this.data;
+      const { scope, editId, focusedEntryId } = this.data;
       if (
         (scope === 'today' || scope === 'record') &&
         action === this.entrySaveAction() &&
@@ -601,12 +617,6 @@ Component({
         if (focusedEntryId && focusedEntryId === payload.entryId) {
           this.showDayEntries();
         }
-      } else if (
-        action === 'weatherCard.save' &&
-        sourceId &&
-        sameInput(payload, this.cardInput())
-      ) {
-        this.closeCard();
       } else if (action === 'campus.publishPlace' && this.data.campusDraft) {
         try {
           if (sameInput(payload, campusPublicationInput(this.data.campusDraft))) {
@@ -935,7 +945,7 @@ Component({
       });
     },
     openDay(event) {
-      const { id, card } = event.currentTarget.dataset;
+      const { id } = event.currentTarget.dataset;
       const { date, entry } = this.data;
       if (isPageNavigationBlocked(this)) {
         return;
@@ -948,15 +958,14 @@ Component({
         wx,
         '/pages/record/index?date=' +
           date +
-          (id ? '&entryId=' + encodeURIComponent(id) : '&write=1') +
-          (card ? '&card=1' : ''),
+          (id ? '&entryId=' + encodeURIComponent(id) : '&write=1'),
         'navigateTo',
         undefined,
         () => this.preview.takeRecordDraft(date),
       );
     },
     openJournalFromCards() {
-      navigateOnce(this, wx, '/pages/record/index?date=' + this.preview.today());
+      navigateOnce(this, wx, '/pages/record/index?date=' + this.preview.today() + '&write=1');
     },
     selectWeather(event) {
       this.setData({ 'entry.weather': event.currentTarget.dataset.id, message: '' });
@@ -1043,25 +1052,31 @@ Component({
       }
     },
     loadEntry(entry) {
-      this.entryBaseline = JSON.stringify([
-        entry.weather,
-        entry.weatherName || '',
-        entry.text,
-        entry.tags,
-      ]);
+      let audience = entry.card?.published ? entry.card.audience : 'SELF';
+      const friends = entry.card?.friends || [];
+      if (audience === 'PUBLIC' || (audience === 'FRIENDS_EXCLUDE' && !friends.length)) {
+        audience = 'FRIENDS_ALL';
+      }
+      const audienceIndex = JOURNAL_CARD_AUDIENCES.findIndex(({ id }) => id === audience);
+      const draft = {
+        weather: entry.weather,
+        weatherName: entry.weatherName || '',
+        text: entry.text,
+        tags: [...entry.tags],
+        cardAudience: audienceIndex < 0 ? 'SELF' : audience,
+        cardFriends:
+          audience === 'FRIENDS_INCLUDE' || audience === 'FRIENDS_EXCLUDE' ? [...friends] : [],
+      };
+      this.entryBaseline = JSON.stringify(draft);
       this.setData({
         editId: entry.id,
         editVersion: entry.version,
-        entry: {
-          weather: entry.weather,
-          weatherName: entry.weatherName || '',
-          text: entry.text,
-          tags: [...entry.tags],
-        },
+        entry: draft,
+        entryAudienceIndex: Math.max(0, audienceIndex),
+        selectedFriends: selectedIds(draft.cardFriends),
         selectedTags: selectedIds(entry.tags),
         tags: journalTagOptions(this.data.customTags, entry.tags),
         visit: null,
-        sourceId: '',
         message: '',
       });
       this.updateLeaveGuard();
@@ -1076,6 +1091,8 @@ Component({
       this.entryBaseline = '';
       this.setData({
         entry: newEntryDraft(),
+        entryAudienceIndex: 0,
+        selectedFriends: {},
         editId: '',
         writing: false,
         visit: null,
@@ -1089,25 +1106,51 @@ Component({
       if (this.data.scope !== 'record') {
         return;
       }
-      const { entry, sourceId } = this.data;
-      const { weather, weatherName, text, tags } = entry;
+      const { entry } = this.data;
+      const { weather, weatherName, text, tags, cardAudience, cardFriends } = entry;
       const dirty = this.entryBaseline
-        ? JSON.stringify([weather, weatherName, text, tags]) !== this.entryBaseline
-        : Boolean(weather || weatherName || text || tags.length);
-      syncLeaveGuard(this, wx, dirty || sourceId ? '有未保存的内容，确定离开吗？' : '');
+        ? JSON.stringify(entry) !== this.entryBaseline
+        : Boolean(
+            weather ||
+            weatherName ||
+            text ||
+            tags.length ||
+            cardAudience !== 'SELF' ||
+            cardFriends.length,
+          );
+      syncLeaveGuard(this, wx, dirty ? '有未保存的内容，确定离开吗？' : '');
+    },
+    selectAudience(event) {
+      const index = Number(event.detail.value);
+      const choice = JOURNAL_CARD_AUDIENCES[index];
+      if (choice && choice.id !== this.data.entry.cardAudience) {
+        this.setData({
+          entryAudienceIndex: index,
+          'entry.cardAudience': choice.id,
+          'entry.cardFriends': [],
+          selectedFriends: {},
+        });
+        this.updateLeaveGuard();
+      }
+    },
+    changeAudienceFriends(event) {
+      const friends = event.detail.value;
+      this.setData({ 'entry.cardFriends': friends, selectedFriends: selectedIds(friends) });
+      this.updateLeaveGuard();
     },
     entrySaveAction() {
       return this.data.editId ? 'journal.updateEntry' : 'journal.createEntry';
     },
     entryInput() {
-      const { date, entry, editId, editVersion, visit } = this.data;
-      const { weather, weatherName, text, tags } = entry;
+      const { date, entry, editId, editVersion, visit, scope } = this.data;
+      const { weather, weatherName, text, tags, cardAudience, cardFriends } = entry;
       return {
         date,
         weather,
         text,
         tags,
         ...(weather === 'CUSTOM' ? { weatherName } : {}),
+        ...(scope === 'record' ? { cardAudience, cardFriends } : {}),
         ...(editId ? { entryId: editId, expectedVersion: editVersion } : visit ? { visit } : {}),
       };
     },
@@ -1115,7 +1158,6 @@ Component({
       return this.perform(async () => {
         const input = this.entryInput();
         const { weather, text } = input;
-        const edited = this.data.entries.find(({ id }) => id === this.data.editId);
         const saved = await this.call(this.entrySaveAction(), input);
         if (!isObject(saved) || Object.keys(saved).length === 0) {
           throw new AppError('INTERNAL_ERROR', '保存结果还没确认，请重试。');
@@ -1141,7 +1183,7 @@ Component({
         }
         if (!this.hidden) {
           wx.showToast?.({
-            title: edited && edited.weather !== weather ? '已保存，相关天气卡可能已收回' : '已保存',
+            title: this.data.scope === 'record' ? '日记和天气卡已保存' : '心情已保存',
             icon: 'none',
           });
         }
@@ -1161,7 +1203,7 @@ Component({
       const revision = this.actorRevision;
       wx.showModal({
         title: '删除这条日记？',
-        content: '由它制作的天气卡也会被收回。',
+        content: '关联的天气卡也会一并删除。',
         success: ({ confirm }) => {
           if (confirm && revision === this.actorRevision) {
             return this.perform(async () => {
@@ -1177,101 +1219,54 @@ Component({
         },
       });
     },
-    makeCard(event) {
-      const sourceId = event.currentTarget.dataset.id;
-      this.setData({
-        sourceId,
-        cardSourceHasPlace: this.data.entries.some(({ id, visit }) => id === sourceId && !!visit),
-        cardId: '',
-        card: newCardDraft(),
-        selectedFriends: {},
-        cardPreview: null,
-        message: '',
-      });
-      this.updateLeaveGuard();
-    },
-    closeCard() {
-      this.setData({ sourceId: '', cardPreview: null, message: '' });
-      this.updateLeaveGuard();
-    },
     editCard(event) {
       const card = this.data.cards.find(({ id }) => id === event.currentTarget.dataset.id);
-      if (card?.mine && this.data.scope === 'cards') {
+      if (card?.mine && card.sourceDate && card.sourceId) {
         navigateOnce(
           this,
           wx,
-          '/pages/record/index?date=' + card.sourceDate + '&cardId=' + encodeURIComponent(card.id),
+          '/pages/record/index?date=' +
+            card.sourceDate +
+            '&entryId=' +
+            encodeURIComponent(card.sourceId) +
+            '&edit=1',
         );
+      }
+    },
+    checkCloudVersion() {
+      if (!this.data.cloud) {
         return;
       }
-      if (card?.mine) {
-        const { fields } = card;
+      const revision = this.actorRevision;
+      const actor = this.data.actor;
+      return this.perform(async () => {
+        const health = await checkHealth('cloud');
+        if (
+          this.hidden ||
+          revision !== this.actorRevision ||
+          actor !== this.preview.currentActor()
+        ) {
+          return;
+        }
+        if (!health.ok) {
+          this.setData({ cloudHealth: { summary: health.message || '暂时无法读取云端版本。' } });
+          return;
+        }
+        const comparable = Boolean(CLIENT_BUILD && health.buildCommit && health.version);
+        const sameBuild =
+          comparable && CLIENT_BUILD === health.buildCommit && APP_VERSION === health.version;
         this.setData({
-          cardId: card.id,
-          cardVersion: card.version,
-          sourceId: card.sourceId,
-          cardSourceHasPlace: this.data.entries.some(
-            ({ id, visit }) => id === card.sourceId && !!visit,
-          ),
-          cardPreview: null,
-          selectedFriends: selectedIds(card.friends),
-          card: {
-            audienceIndex: AUDIENCES.findIndex(({ id }) => id === card.audience),
-            friends: card.friends,
-            note: fields.note || '',
-            includeWeather: !!fields.weather,
-            includeDate: !!fields.date,
-            includePlace: !!fields.place,
+          cloudHealth: {
+            version:
+              (health.version || '未知') +
+              (health.buildCommit ? ' (' + health.buildCommit.slice(0, 7) + ')' : ''),
+            summary: comparable
+              ? sameBuild
+                ? '与客户端同一构建'
+                : '与客户端构建不一致'
+              : '构建号缺失，无法比较',
           },
         });
-        this.updateLeaveGuard();
-      }
-    },
-    selectAudience(event) {
-      const audienceIndex = Number(event.detail.value);
-      this.setData({
-        'card.audienceIndex': audienceIndex,
-        ...(audienceIndex !== 0 ? { 'card.note': '' } : {}),
-        cardPreview: null,
-      });
-    },
-    changeAudienceFriends(event) {
-      this.setData({
-        'card.friends': event.detail.value,
-        selectedFriends: selectedIds(event.detail.value),
-        cardPreview: null,
-      });
-    },
-    setCardField(event) {
-      const field = event.currentTarget.dataset.field;
-      if (['note', 'includeWeather', 'includeDate', 'includePlace'].includes(field)) {
-        this.setData({ ['card.' + field]: event.detail.value, cardPreview: null });
-      }
-    },
-    cardInput() {
-      const { card, sourceId, cardId, cardVersion } = this.data;
-      const { audienceIndex, ...fields } = card;
-      return {
-        ...fields,
-        audience: AUDIENCES[audienceIndex].id,
-        sourceId,
-        ...(cardId ? { cardId, expectedVersion: cardVersion } : {}),
-      };
-    },
-    previewCard() {
-      return this.perform(async () => {
-        const result = await this.call('weatherCard.preview', this.cardInput());
-        this.setData({ cardPreview: presentCard(result) });
-      });
-    },
-    saveCard() {
-      return this.perform(async () => {
-        await this.call('weatherCard.save', this.cardInput());
-        this.closeCard();
-        await this.refresh();
-        if (!this.hidden) {
-          wx.showToast?.({ title: '已存到我的天气卡', icon: 'none' });
-        }
       });
     },
     deleteCard(event) {
@@ -1288,34 +1283,6 @@ Component({
             });
           }
         },
-      });
-    },
-    publishCard(event) {
-      const { id, version, revoke } = event.currentTarget.dataset;
-      const card = this.data.cards.find((item) => item.id === id);
-      if (this.data.cloud && !revoke && card?.audience !== 'SELF') {
-        const revision = this.actorRevision;
-        wx.showModal({
-          title: '发布天气卡？',
-          content: '可见范围为「' + card.audienceLabel + '」。发布后，有权限的人可以看到所选字段。',
-          success: ({ confirm }) => {
-            if (confirm && revision === this.actorRevision) {
-              this.writePublication(id, version, revoke);
-            }
-          },
-        });
-        return;
-      }
-      return this.writePublication(id, version, revoke);
-    },
-    writePublication(id, version, revoke) {
-      return this.perform(async () => {
-        await this.call(revoke ? 'weatherCard.revoke' : 'weatherCard.publish', {
-          cardId: id,
-          expectedVersion: version,
-        });
-        this.setData({ openCard: null });
-        await this.refresh();
       });
     },
     setCardQuery(event) {
@@ -1376,7 +1343,7 @@ Component({
       const { id, block } = event.currentTarget.dataset;
       return this.perform(async () => {
         await this.call(block === true ? 'friend.block' : 'friend.end', { friendId: id });
-        this.setData({ openCard: null, cardPreview: null });
+        this.setData({ openCard: null });
         await this.refresh();
       });
     },
@@ -1571,7 +1538,7 @@ Component({
         wx,
         '/pages/record/index?date=' +
           date +
-          '&activityId=' +
+          '&write=1&activityId=' +
           encodeURIComponent(activity) +
           '&nodeId=' +
           encodeURIComponent(node),
@@ -1583,7 +1550,7 @@ Component({
         await this.call('journal.unlinkVisit', { entryId: id, expectedVersion: version });
         await this.refresh();
         if (!this.hidden) {
-          wx.showToast?.({ title: '地点已移除，相关天气卡可能已收回', icon: 'none' });
+          wx.showToast?.({ title: '已移除打卡地点', icon: 'none' });
         }
       });
     },

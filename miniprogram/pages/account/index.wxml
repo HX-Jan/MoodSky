@@ -134,8 +134,8 @@
       bindanimationend="onButtonPressAnimationEnd"
     ><text>显示设置</text><text class="settings-chevron">{{preferencesExpanded ? '⌃' : '⌄'}}</text></button>
     <view class="settings-details" wx:if="{{preferencesExpanded}}">
-      <view class="pref-row"><view><view class="pref-title">卡片正文预览</view><view class="pref-help">设置会保存。当前卡片只显示日期和天气。</view></view><switch data-key="cardTextPreview" checked="{{preferences.cardTextPreview}}" color="#386e61" disabled="{{busy || pendingKind}}" bindchange="onPreference" aria-label="卡片正文预览" /></view>
-      <view class="pref-row"><view><view class="pref-title">天气装饰</view><view class="pref-help">装饰暂未开放，设置会保存。</view></view><switch data-key="decorationsEnabled" checked="{{preferences.decorationsEnabled}}" color="#386e61" disabled="{{busy || pendingKind}}" bindchange="onPreference" aria-label="天气装饰" /></view>
+      <view class="pref-row"><view><view class="pref-title">卡片正文预览</view><view class="pref-help">设置会保存。当前卡片只显示日期和天气。</view></view><switch data-key="cardTextPreview" checked="{{preferences.cardTextPreview}}" color="#645ed4" disabled="{{busy || pendingKind}}" bindchange="onPreference" aria-label="卡片正文预览" /></view>
+      <view class="pref-row"><view><view class="pref-title">天气装饰</view><view class="pref-help">装饰暂未开放，设置会保存。</view></view><switch data-key="decorationsEnabled" checked="{{preferences.decorationsEnabled}}" color="#645ed4" disabled="{{busy || pendingKind}}" bindchange="onPreference" aria-label="天气装饰" /></view>
     </view>
     <view class="section-title">注销账号</view><view class="help">注销后无法再访问账号，数据将继续清理。已保存到本机的导出文件需自行删除。</view>
     <button class="danger button-motion {{buttonMotionStates['b15']}} {{((busy || pendingKind)) ? 'button-motion-disabled' : ''}}" bindtap="onClose" disabled="{{busy || pendingKind}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
