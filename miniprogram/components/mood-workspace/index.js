@@ -10,6 +10,7 @@ const {
 } = require('../../modules/system/page-navigation');
 const { backOrHome } = require('../../modules/system/navigation');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
+const { openSillShortcut } = require('../../modules/garden/sill-navigation');
 const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS, APP_VERSION } = require('../../shared/constants');
 const { checkHealth } = require('../../modules/system/health');
 const { AppError } = require('../../shared/result');
@@ -1026,8 +1027,13 @@ Component({
         }
       });
     },
+    openSillRoom(event) {
+      if (this.data.scope === 'today' && this.data.actor && !this.hidden && !this.data.busy) {
+        return openSillShortcut(this, wx, event.detail.room, () => this.openDay());
+      }
+    },
     openDay(event) {
-      const { id } = event.currentTarget.dataset;
+      const id = event?.currentTarget?.dataset?.id;
       const { date, entry } = this.data;
       if (isPageNavigationBlocked(this)) {
         return;

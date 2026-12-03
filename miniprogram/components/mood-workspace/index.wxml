@@ -98,7 +98,7 @@
     <button class="primary-button" bindtap="openLogin">登录 / 注册</button>
   </view>
   <block wx:if="{{(actor || !cloud) && scope === 'today'}}">
-    <cloud-sill id="cloud-sill" weather="{{entry.weather || entries[0].weather}}" bind:journal="openDay"/>
+    <cloud-sill id="cloud-sill" weather="{{entry.weather || entries[0].weather}}" bind:openroom="openSillRoom"/>
     <view class="date-row today-date">
       <picker class="date-picker" mode="date" value="{{date}}" end="{{today}}" bindchange="selectDate" aria-label="{{'选择日期，当前为' + date}}">
         <view class="date-chip">
@@ -123,7 +123,7 @@
       </view>
       <template is="weatherChoices" data="{{weatherTypes, entry}}" />
       <view class="today-actions">
-        <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">盖个章</button>
+        <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">保存心情</button>
         <button class="choice" bindtap="openDay">写日记</button>
       </view>
       <view class="muted hint-line">保存心情仅自己可见。写日记可以添加标签和正文，并生成天气卡。</view>

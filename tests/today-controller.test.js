@@ -753,6 +753,9 @@ test('the page selects the demo adapter only with an explicit flag and disabled 
         if (name === '../../modules/presentation/jiaqi-design') {
           return require('../miniprogram/modules/presentation/jiaqi-design');
         }
+        if (name === '../../modules/garden/sill-navigation') {
+          return require('../miniprogram/modules/garden/sill-navigation');
+        }
         throw new Error('Unexpected page dependency.');
       },
     });

@@ -17,6 +17,7 @@ const {
   resetPageNavigation,
   pausePageNavigation,
 } = require('../../modules/system/page-navigation');
+const { openSillShortcut } = require('../../modules/garden/sill-navigation');
 const { isBusinessDate } = require('../../shared/date');
 const { isExperience } = require('../../config/experience');
 const { WEATHER_TYPES, JOURNAL_TAGS } = require('../../shared/constants');
@@ -320,6 +321,18 @@ const pageDefinition = {
     return this._journal.moveDate('today');
   },
   // 想写几句？→ 私人记录页（带当前选中天气）
+  onSillRoom(event) {
+    const state = this._journal?.getState();
+    if (
+      state?.loaded &&
+      !state.inputLocked &&
+      !this._hidden &&
+      !this._disposed &&
+      !this.data.isGuest
+    ) {
+      return openSillShortcut(this, wx, event.detail.room, () => this.onWrite());
+    }
+  },
   onWrite() {
     const state = this._journal.getState();
     if (state.inputLocked || !state.loaded) {
