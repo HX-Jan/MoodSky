@@ -57,6 +57,7 @@ async function run() {
     await tap('#enter');
     assert.equal(await mini.evaluate((key) => wx.getStorageSync(key)?.welcome, guest), false);
     created = true;
+    await require('./room-touch.cjs')(mini, shot);
     await tap('#sky-menu');
     await tap('#sky-dusk');
     assert.equal((await state()).save.scene, 'dusk');

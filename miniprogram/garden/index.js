@@ -19,6 +19,8 @@ const {
   nurtureCloud,
 } = require('./game');
 const studio = require('./studio-page');
+const fold = require('./fold-rooms');
+const cloudDragThreshold = 9;
 const { initial, createStore, settle } = require('./store');
 
 const corners = ['左上', '右上', '左下', '右下'];
@@ -67,6 +69,7 @@ function present(save) {
 const freshView = {
   ...studio.initialView,
   screen: 'island',
+  ...fold.initialRoom,
   selected: -1,
   hint: -1,
   result: null,
@@ -80,6 +83,7 @@ const freshView = {
 };
 Page({
   ...studio.methods,
+  ...fold.methods,
   data: {
     ...freshView,
     ...present(initial()),
@@ -89,6 +93,10 @@ Page({
     busyError: '',
     visible: false,
     kind: 'puzzle',
+  },
+  onLoad(options = {}) {
+    this._fromRack = options.from === 'sill' && options.room === 'wardrobe';
+    this._openedFromRack = this._fromRack;
   },
   onShow() {
     if (isTimelinePreview(wx)) {
@@ -100,6 +108,10 @@ Page({
     this._unsubscribe?.();
     this._unsubscribe = cloudSessionState.subscribe(() => this.read());
     this.read();
+    if (this._openedFromRack && !this.data.busyError && !this.data.save.welcome) {
+      this._openedFromRack = false;
+      this.openStudio('wardrobe');
+    }
     this.scheduleGardenDay();
   },
   onHide() {
@@ -109,6 +121,9 @@ Page({
     this.release();
   },
   release() {
+    this.closeFold();
+    this._grip = null;
+    this._carried = false;
     this._unsubscribe?.();
     this._unsubscribe = null;
     this.stopStudio();
@@ -192,9 +207,15 @@ Page({
     }
   },
   enter() {
-    this.change((s) => {
-      s.welcome = false;
-    });
+    if (
+      this.change((s) => {
+        s.welcome = false;
+      }) &&
+      this._openedFromRack
+    ) {
+      this._openedFromRack = false;
+      this.openStudio('wardrobe');
+    }
   },
   leave() {
     wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/universe/index' }) });
@@ -258,11 +279,82 @@ Page({
       this.showEffect({ effect: action });
     }
   },
+  pickUpCloud(event) {
+    this._carried = false;
+    this._cloudTouchEndedAt = 0;
+    if (event.touches.length !== 1 || this.data.folding) {
+      this._grip = null;
+      return;
+    }
+    const touch = event.touches[0];
+    if (!touch || !this.current()) {
+      return;
+    }
+    const grip = { x: touch.clientX, y: touch.clientY, left: this.data.petX, top: this.data.petY };
+    this._grip = grip;
+    this.createSelectorQuery()
+      .select('.scene')
+      .boundingClientRect((rect) => {
+        if (this._grip === grip && rect?.width && rect?.height) {
+          grip.rect = rect;
+        }
+      })
+      .exec();
+  },
+  carryCloud(event) {
+    const grip = this._grip,
+      touch = event.touches[0];
+    if (!grip || !touch) {
+      return;
+    }
+    const dx = touch.clientX - grip.x,
+      dy = touch.clientY - grip.y;
+    if (!this._carried && Math.hypot(dx, dy) < cloudDragThreshold) {
+      return;
+    }
+    if (!this._carried) {
+      this.clearCloudGreeting();
+      this._carried = true;
+    }
+    if (!grip.rect) {
+      return;
+    }
+    this.setData({
+      petX: Math.max(1, Math.min(67, grip.left + (100 * dx) / grip.rect.width)),
+      petY: Math.max(0, Math.min(34, grip.top + (100 * dy) / grip.rect.height)),
+    });
+  },
+  putDownCloud(event) {
+    const end = event.changedTouches?.[0];
+    const grip = this._grip;
+    this._cloudTouchEndedAt = Date.now();
+    const tapped =
+      grip &&
+      event.type !== 'touchcancel' &&
+      !this._carried &&
+      (!end || Math.hypot(end.clientX - grip.x, end.clientY - grip.y) < cloudDragThreshold);
+    this._carried = false;
+    this._grip = null;
+    if (tapped && this.current() && this.data.screen === 'island') {
+      this.greetInRoom();
+    }
+  },
   interact(event) {
+    // Some clients also deliver tap after touchend. That gesture has already been handled.
+    if (
+      event.currentTarget.dataset.action === 'pet' &&
+      (this._grip || Date.now() - this._cloudTouchEndedAt < 400)
+    ) {
+      return;
+    }
     if (!this.current()) {
       return;
     }
     const action = event.currentTarget.dataset.action;
+    if (action === 'pet' && this.data.screen === 'island') {
+      this.greetInRoom();
+      return;
+    }
     const notes = {
       water: '咕嘟，开花啦！',
       wind: '呼——转了一圈！',
@@ -325,6 +417,7 @@ Page({
       return;
     }
     const open = () => {
+      this.stopStudio();
       this.change(
         (s) => {
           if (s.round?.id !== id) {

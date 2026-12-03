@@ -17,7 +17,7 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   await tap('#tab-face');
   await tap('#face-wink');
   assert.ok(
-    await (await mini.currentPage()).$('.mirror-cloud .layer'),
+    await (await (await mini.currentPage()).$('#fitting-mirror')).data('ready'),
     'dressed cloud renders in mirror',
   );
   await shot('studio-02-wardrobe');
@@ -75,9 +75,29 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   await shot('studio-04-umbrella');
   await back();
   await activity('music');
-  for (const i of [0, 1, 2]) {
-    await tap('#note-' + i);
+  const music = await mini.currentPage();
+  const input = mini.CDP();
+  async function touchInWindow(selector) {
+    const target = await music.$(selector);
+    const box = await target.offset();
+    const size = await target.size();
+    const point = {
+      x: Math.round(box.left + size.width / 2),
+      y: Math.round(box.top + size.height / 2 - (await music.scrollTop())),
+      id: 1,
+    };
+    for (const type of ['touchStart', 'touchEnd']) {
+      await input.sendCommand('Input', 'dispatchTouchEvent', { type, touchPoints: [point] });
+      await delay(60);
+    }
   }
+  await touchInWindow('.music-cloud');
+  assert.equal((await state()).greeting.motion, 'tilt');
+  assert.deepEqual((await state()).notes, []);
+  for (const i of [0, 1, 2]) {
+    await touchInWindow('#note-' + i);
+  }
+  assert.deepEqual((await state()).notes, [0, 1, 2]);
   await tap('#echo');
   await delay(3000);
   assert.deepEqual((await state()).replyNotes, [2, 1, 0]);

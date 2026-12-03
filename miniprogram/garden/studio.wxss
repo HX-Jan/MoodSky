@@ -481,7 +481,9 @@
   gap: 7rpx;
   margin: 20rpx 0;
 }
-.paper {
+.garden button.paper {
+  display: block;
+  line-height: 1.4;
   flex: 1;
   min-width: 0;
   padding: 6rpx;
@@ -496,9 +498,10 @@
   overflow: hidden;
   border-radius: 8rpx;
 }
-.garden .wall-stamp {
+.garden .workshop-wall {
+  margin: 12rpx 0 24rpx;
   width: 100%;
-  margin: 14rpx 0 12rpx;
+  background: rgba(250, 244, 255, 0.78);
   min-height: 44px;
   background: var(--surface-veil, rgba(250, 244, 255, 0.78));
   box-shadow: var(--shadow-veil-edge);
@@ -612,6 +615,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.rain-pet,
+.care-cloud {
+  pointer-events: auto;
+}
+.camera-pet {
+  position: absolute;
+  inset: 0;
 }
 .care-cloud .expression {
   display: none;

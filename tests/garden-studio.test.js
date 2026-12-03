@@ -20,6 +20,7 @@ function studioPage(t, platform = {}) {
   });
   globalThis.wx = platform;
   return {
+    ...require('../miniprogram/garden/fold-rooms').methods,
     ...methods,
     data: { ...initialView, save: initial(), screen: 'photo' },
     current: () => true,

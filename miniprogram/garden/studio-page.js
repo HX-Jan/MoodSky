@@ -109,7 +109,17 @@ function previewPlacement(save, pick, dest) {
   return slots;
 }
 const methods = {
+  greetInStudio() {
+    const { screen, found, shooting } = this.data;
+    if (!this.current() || this._studioDragged || shooting || (screen === 'hide' && !found)) {
+      return;
+    }
+    this.showCloudGreeting();
+  },
   stopStudio() {
+    this._greetingTurn = 0;
+    this._studioDragged = false;
+    this.closeFold?.();
     this._visit = (this._visit || 0) + 1;
     clearTimeout(this._dripTimer);
     clearTimeout(this._photoTimer);
@@ -160,6 +170,13 @@ const methods = {
       this.setData({ closetExit: true });
       return;
     }
+    this.exitStudio();
+  },
+  exitStudio() {
+    if (this._fromRack && this.data.screen === 'wardrobe') {
+      this.leave();
+      return;
+    }
     this.openStudio('island');
   },
   toggleSky() {
@@ -181,6 +198,7 @@ const methods = {
     }
   },
   previewWear(fitting, notice = '') {
+    this.clearCloudGreeting();
     this.setData({
       fitting,
       changedWear: Object.keys(fitting).some((k) => fitting[k] !== this.data.save.wear[k]),
@@ -214,7 +232,7 @@ const methods = {
         s.wear = { ...this.data.fitting };
       })
     ) {
-      this.openStudio('island');
+      this.exitStudio();
     }
   },
   toggleHangers() {
@@ -400,11 +418,12 @@ const methods = {
       drip(1);
     }
   },
-  rainStart() {
+  rainStart(e) {
     if (!this.current()) {
       return;
     }
-    const touch = { rect: null };
+    this._studioDragged = false;
+    const touch = { rect: null, startX: e.touches[0]?.clientX };
     this._rainTouch = touch;
     wx.createSelectorQuery()
       .in(this)
@@ -419,13 +438,17 @@ const methods = {
   rainMove(e) {
     const rect = this._rainTouch?.rect;
     const x = e.touches?.[0]?.clientX;
-    if (rect?.width && Number.isFinite(x) && this.current()) {
+    if (Math.abs(x - this._rainTouch?.startX) >= 6) {
+      this._studioDragged = true;
+    }
+    if (this._studioDragged && rect?.width && Number.isFinite(x) && this.current()) {
       this.setData({
         rainCursor: Math.max(17, Math.min(83, (100 * (x - rect.left)) / rect.width)),
       });
     }
   },
   rainCancel() {
+    this._studioDragged = true;
     this._rainTouch = null;
     this.setData({ rainCursor: 0 });
   },
@@ -434,9 +457,10 @@ const methods = {
       return;
     }
     const x = e.changedTouches?.[0]?.clientX;
+    this._studioDragged = this._studioDragged || Math.abs(x - this._rainTouch.startX) >= 6;
     this._rainTouch = null;
     this.setData({ rainCursor: 0 });
-    if (!Number.isFinite(x)) {
+    if (!this._studioDragged || !Number.isFinite(x)) {
       return;
     }
     const visit = this._visit;
@@ -555,10 +579,16 @@ const methods = {
     }
   },
   findCloud(e) {
-    if (!this.current() || this.data.found) {
+    if (!this.current()) {
       return;
     }
     const i = Number(e.currentTarget.dataset.i);
+    if (this.data.found) {
+      if (i === this.data.hideAt) {
+        this.greetInStudio();
+      }
+      return;
+    }
     if (i === this.data.hideAt) {
       this.setData({
         found: true,
@@ -581,6 +611,7 @@ const methods = {
       return;
     }
     const t = e.touches || [];
+    this._studioDragged = t.length > 1;
     if (t.length) {
       this._clayTouch = {
         x: t[0].clientX,
@@ -595,6 +626,9 @@ const methods = {
     if (!g || !this.current()) {
       return;
     }
+    if (t.length > 1 || (t[0] && Math.hypot(t[0].clientX - g.x, t[0].clientY - g.y) >= 6)) {
+      this._studioDragged = true;
+    }
     if (t.length > 1 && Math.abs(t[1].clientX - t[0].clientX) > g.span + 14) {
       this.setData({ clayShape: 'bread', pulls: 0, notice: '再拉，就要变法棍啦。' });
       this._clayTouch = null;
@@ -604,6 +638,9 @@ const methods = {
     const g = this._clayTouch,
       t = e.changedTouches?.[0];
     this._clayTouch = null;
+    if (g && t && Math.hypot(t.clientX - g.x, t.clientY - g.y) >= 6) {
+      this._studioDragged = true;
+    }
     if (!g || !t || !this.current() || g.y - t.clientY < 15) {
       return;
     }
@@ -615,6 +652,7 @@ const methods = {
     });
   },
   clayCancel() {
+    this._studioDragged = true;
     this._clayTouch = null;
   },
   keepShape() {
@@ -633,13 +671,15 @@ const methods = {
   },
   pose(e) {
     if (this.current() && poses.includes(e.currentTarget.dataset.pose)) {
+      this.clearCloudGreeting();
       this.setData({ photoPose: e.currentTarget.dataset.pose });
     }
   },
   startPhoto() {
-    if (!this.current() || this.data.shooting) {
+    if (!this.current() || this.data.screen !== 'photo' || this.data.shooting) {
       return;
     }
+    this.clearCloudGreeting();
     this.setData({
       frames: [],
       shooting: true,
@@ -663,17 +703,20 @@ const methods = {
       const { save, photoPose, photoSpot, frames } = this.data;
       const nextFrames = [...frames, frame(save, photoPose, photoSpot)];
       this.setData({ frames: nextFrames, countdown: 0, shutterFlash: true });
-      schedule(() => {
-        if (nextFrames.length < 3) {
-          count(3);
-        } else {
-          this.setData({
-            shooting: false,
-            shutterFlash: false,
-            notice: '拍好了。点任意照片可放大查看。',
-          });
-        }
-      }, shutterMs);
+      schedule(
+        () => {
+          if (nextFrames.length < 3) {
+            count(3);
+          } else {
+            this.setData({
+              shooting: false,
+              shutterFlash: false,
+              notice: '拍好了。点任意照片可放大查看。',
+            });
+          }
+        },
+        nextFrames.length < 3 && !save.quiet ? 1000 : shutterMs,
+      );
     };
     count(3);
   },
