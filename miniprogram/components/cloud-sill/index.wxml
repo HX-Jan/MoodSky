@@ -1,0 +1,27 @@
+<view class="sill-shell"><view class="sill-heading"><text>小云的窗台</text><button wx:if="{{near || closeup}}" class="back" bindtap="back">‹ {{closeup?'回小屋':'回窗边'}}</button></view>
+<text wx:if="{{near || closeup}}" class="bubble" role="status">{{said || '摸摸头，或者碰碰我的脚。'}}</text>
+<view class="sill {{near || closeup ? 'near' : ''}}">
+<image class="room" src="/assets/cloud-sill/dorm.jpg" mode="scaleToFill"/>
+<view class="pane weather-{{weather}}" aria-hidden="true"><text wx:if="{{weather === 'RAINY' || weather === 'STORMY'}}">╱　╱　╱</text></view>
+
+<image wx:if="{{windowProp}}" class="window-prop" mode="aspectFit" src="/assets/cloud-sill/{{windowProp}}.png" aria-label="窗边摆件"/>
+<view class="portrait">
+ <image wx:if="{{!ready}}" class="fallback" src="/assets/cloud-sill/cloud.png" mode="aspectFit"/>
+ <canvas type="2d" class="pet-canvas" aria-hidden="true"></canvas>
+ <button wx:if="{{!near && !closeup}}" class="whole" bindtap="comeCloser" id="sill-pet" aria-label="摸摸小云"></button>
+ <block wx:else>
+  <button class="hit head" id="touch-head" data-zone="head" bindtap="touchCloud" aria-label="摸摸头"></button>
+  <button class="hit cheek" id="touch-cheek" data-zone="cheek" bindtap="touchCloud" aria-label="戳脸颊"></button>
+  <button class="hit belly" id="touch-belly" data-zone="belly" bindtap="touchCloud" aria-label="点肚皮"></button>
+  <button class="hit foot-left" id="touch-left" data-zone="left" bindtap="touchCloud" aria-label="碰碰左边的小脚"></button>
+  <button class="hit foot-right" id="touch-right" data-zone="right" bindtap="touchCloud" aria-label="碰碰右边的小脚"></button>
+ </block>
+</view>
+<block wx:if="{{!near && !closeup}}"><button class="object cal" data-room="calendar" bindtap="openRoom" aria-label="墙历，翻月历"></button><button class="object journal" data-room="journal" bindtap="openRoom" aria-label="笔记本，写两句"></button></block>
+</view>
+<view wx:if="{{!near && !closeup}}" class="sill-links">
+ <button data-room="wardrobe" bindtap="openRoom">换衣服</button>
+ <button data-room="calendar" bindtap="openRoom">翻月历</button>
+ <button data-room="journal" bindtap="openRoom">写两句</button>
+ <button data-room="garden" bindtap="openRoom">进小屋　›</button>
+</view></view>

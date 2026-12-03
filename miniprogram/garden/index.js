@@ -93,6 +93,10 @@ Page({
     visible: false,
     kind: 'puzzle',
   },
+  onLoad(options = {}) {
+    this._fromRack = options.from === 'sill' && options.room === 'wardrobe';
+    this._openedFromRack = this._fromRack;
+  },
   onShow() {
     if (isTimelinePreview(wx)) {
       this.setData({ preview: true });
@@ -103,6 +107,10 @@ Page({
     this._unsubscribe?.();
     this._unsubscribe = cloudSessionState.subscribe(() => this.read());
     this.read();
+    if (this._openedFromRack && !this.data.busyError && !this.data.save.welcome) {
+      this._openedFromRack = false;
+      this.openStudio('wardrobe');
+    }
     this.scheduleGardenDay();
   },
   onHide() {
@@ -131,6 +139,8 @@ Page({
       drag: null,
       resetOpen: false,
       shooting: false,
+      countdown: 0,
+      enlargedPhoto: null,
       playing: false,
       beat: -1,
     });
@@ -199,9 +209,15 @@ Page({
     }
   },
   enter() {
-    this.change((s) => {
-      s.welcome = false;
-    });
+    if (
+      this.change((s) => {
+        s.welcome = false;
+      }) &&
+      this._openedFromRack
+    ) {
+      this._openedFromRack = false;
+      this.openStudio('wardrobe');
+    }
   },
   leave() {
     wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/universe/index' }) });
@@ -314,6 +330,10 @@ Page({
       return;
     }
     const action = event.currentTarget.dataset.action;
+    if (action === 'pet' && this.data.screen === 'island') {
+      this.openStudio('sill');
+      return;
+    }
     const notes = {
       water: '咕嘟，开花啦！',
       wind: '呼——转了一圈！',

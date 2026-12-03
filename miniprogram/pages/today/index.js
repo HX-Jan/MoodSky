@@ -198,6 +198,7 @@ const pageDefinition = {
           }
         : null,
       weatherOptions,
+      sillWeather: selected?.code || state.entry?.weather || '',
       selectedWeatherLabel: selected ? selected.label : '',
       saveButtonText:
         state.phase === 'saving'

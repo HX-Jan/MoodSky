@@ -44,7 +44,7 @@
   </view>
 </template>
 <template name="strip">
-  <view class="strip"><view wx:for="{{photos}}" wx:key="index" class="paper"><template is="portrait" data="{{...item}}"/><text>{{item.pose === 'laugh' ? '偷笑' : item.pose === 'listen' ? '听风' : '坐好啦'}}</text></view></view>
+  <view class="strip"><button wx:for="{{photos}}" wx:key="index" class="paper" data-index="{{index}}" id="photo-frame-{{index}}" bindtap="enlargePhoto" aria-label="放大第 {{index + 1}} 张照片"><template is="portrait" data="{{...item}}"/><text>{{item.pose === 'laugh' ? '偷笑' : item.pose === 'listen' ? '听风' : '坐好啦'}}</text></button></view>
 </template>
 <view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view class="garden {{save.quiet || !visible ? 'quiet' : ''}}">
@@ -55,7 +55,7 @@
     <view class="title">本机存档</view><view class="muted">{{busyError}}</view>
     <button bindtap="read">重新读取</button><button bindtap="resetGarden">重置花园</button>
   </view>
-  <view wx:elif="{{closetExit}}" class="panel"><view class="title">穿这身出门？</view><button bindtap="saveWear" class="primary">穿这身</button><button id="discard-wear" data-screen="island" bindtap="studioNav">放回衣柜</button></view>
+  <view wx:elif="{{closetExit}}" class="panel"><view class="title">穿这身出门？</view><button bindtap="saveWear" class="primary">穿这身</button><button id="discard-wear" bindtap="exitStudio">放回衣柜</button></view>
   <block wx:elif="{{save.welcome}}">
     <image class="cover" src="/assets/garden-preview.png" mode="aspectFill" />
     <view class="welcome"><view class="title">云岛上的小温室</view>
@@ -64,7 +64,7 @@
     <button id="enter" class="primary" bindtap="enter">进花园</button><button bindtap="leave">下次再来</button></view>
   </block>
   <block wx:else>
-    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 回花园</button><view wx:else class="heading">云岛温室</view><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 返回</button><view wx:else class="heading">云岛温室</view><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
     <block wx:if="{{screen === 'island'}}">
       <view class="scene fold-space sky-{{save.scene}} {{roomIndex===3 ? '' : 'room-scene'}}" bindtouchstart="startRoomSwipe" bindtouchend="finishRoomSwipe" bindtouchcancel="cancelRoomSwipe">
         <image wx:if="{{roomIndex !== 3}}" class="room-art" src="/garden/assets/studio/room-{{rooms[roomIndex].id}}.png"/>
@@ -75,7 +75,6 @@
         </button>
         <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' || effect === 'breeze' ? '〰 ♪' : effect === 'dew' ? '◈' : '✧ ✦'}}</text>
         <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{roomIndex===3 && item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>
-        <button wx:if="{{save.strip && roomIndex===3}}" class="wall-stamp" id="wall" bindtap="viewWall">▧ 照片墙</button>
         <button wx:if="{{roomIndex!==3}}" class="room-object {{rooms[roomIndex].id}}" id="room-object" bindtap="openRoomObject"><text>{{rooms[roomIndex].action}}</text></button>
         <button wx:if="{{roomIndex===0}}" class="peg-button" id="room-peg" data-action="peg" bindtap="openRoomObject"><image wx:if="{{save.wear.side!=='bag'}}" mode="aspectFit" src="/garden/assets/studio/card-bag.png"/><text>{{save.wear.side==='bag'?'挂包处':'试背小包'}}</text></button>
         <button wx:if="{{roomIndex!==3 && spots[2].item}}" aria-label="{{spots[2].item.name}}" class="room-souvenir" data-id="{{spots[2].item.id}}" bindtap="useProp"><image mode="aspectFit" src="/garden/assets/studio/{{spots[2].item.id}}.png"/></button>
@@ -119,6 +118,7 @@
         </button>
         <button id="friends" data-screen="friends" bindtap="studioNav"><image mode="aspectFit" src="/garden/assets/studio/watering-can.png"/><text>照顾小云</text></button>
       </view>
+      <button class="workshop-wall" id="wall" bindtap="viewWall">照片墙　›</button>
       <view class="section">小游戏</view>
       <button wx:if="{{save.round}}" id="resume" class="resume" data-id="{{save.round.id}}" bindtap="play">接着玩「{{level.name}}」</button>
       <view class="games">
@@ -286,16 +286,18 @@
   <view class="actions"><button id="bread" data-shape="bread" bindtap="shapePick">拉面包</button><button id="bunny" data-shape="bunny" bindtap="shapePick">揪兔耳</button><button data-shape="round" bindtap="shapePick">揉回一团</button></view>
   <view class="say">{{notice || (clayShape==='bunny'?'有一只耳朵歪了。':clayShape==='bread'?'再拉，就要变法棍啦。':'轻点捏，刚晒松软。')}}</view><button id="keep-shape" class="primary" bindtap="keepShape">就长这样</button>
 </block>
+<block wx:elif="{{screen === 'sill'}}"><cloud-sill id="cloud-sill" closeup="{{true}}" outfit="{{save}}" bind:back="gardenHome"/></block>
 <block wx:elif="{{screen === 'photo'}}">
-  <view class="title">小云照相馆</view><view class="muted">挑个位置。两次快门之间，敲敲铃或挠挠小云。</view>
-  <view class="camera-view"><template is="portrait" data="{{scene:save.scene,wear:save.wear,shape:save.shape,props:save.slots,pose:photoPose,spot:photoSpot}}"/></view>
+  <view class="title">小云照相馆</view><view class="muted">选好位置，点「开始连拍」。每张倒数 3 秒，拍摄中可以换表情。</view>
+  <view class="camera-view"><template is="portrait" data="{{scene:save.scene,wear:save.wear,shape:save.shape,props:save.slots,pose:photoPose,spot:photoSpot}}"/><view wx:if="{{shooting}}" class="shot-progress" role="status">第 {{frames.length + 1}} / 3 张</view><text wx:if="{{countdown}}" class="shot-count" id="shot-count">{{countdown}}</text></view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="photo-spot-{{index}}" data-i="{{index}}" bindtap="photoPosition" disabled="{{shooting}}" class="{{photoSpot===index?'active':''}}">{{item}}</button></view>
-  <view class="actions"><button id="sit" data-pose="sit" bindtap="pose">坐坐好</button><button id="listen" data-pose="listen" bindtap="pose">敲风铃</button><button id="laugh" data-pose="laugh" bindtap="pose">挠挠它</button></view>
-  <button class="primary" id="shutter" disabled="{{shooting}}" bindtap="startPhoto">{{shooting?'已拍 '+frames.length+' / 3':frames.length?'重新拍一条':'坐好，拍啦'}}</button>
-  <template wx:if="{{frames.length}}" is="strip" data="{{photos:frames}}"/>
+  <view class="actions"><button id="sit" data-pose="sit" bindtap="pose">微笑</button><button id="listen" data-pose="listen" bindtap="pose">侧耳听</button><button id="laugh" data-pose="laugh" bindtap="pose">笑一个</button></view>
+  <button class="primary" id="shutter" disabled="{{shooting}}" bindtap="startPhoto">{{shooting?'已拍 '+frames.length+' / 3':frames.length?'重新拍三张':'开始连拍'}}</button>
+  <template wx:if="{{frames.length === 3}}" is="strip" data="{{photos:frames}}"/>
   <view class="say" wx:if="{{notice}}">{{notice}}</view>
-  <button wx:if="{{frames.length===3}}" id="mount" bindtap="mountPhoto">{{replacing?'换上新照片':'挂到温室墙上'}}</button><button wx:if="{{replacing}}" bindtap="keepOldPhoto">保留旧照片</button>
+  <button wx:if="{{frames.length===3}}" id="mount" bindtap="mountPhoto">{{replacing?'换上新照片':'挂到照片墙'}}</button><button wx:if="{{replacing}}" bindtap="keepOldPhoto">保留旧照片</button>
 </block>
-<block wx:elif="{{screen === 'wall'}}"><view class="title">温室照片墙</view><template is="strip" data="{{photos:save.strip}}"/><button data-screen="photo" bindtap="studioNav">再去拍一条</button></block>
+<block wx:elif="{{screen === 'wall'}}"><view class="title">温室照片墙</view><template wx:if="{{save.strip}}" is="strip" data="{{photos:save.strip}}"/><view wx:else class="muted">照片墙还空着，去给小云拍三张吧。</view><button data-screen="photo" bindtap="studioNav">{{save.strip ? '再拍三张' : '去拍大头贴'}}</button></block>
   </block>
+  <view wx:if="{{enlargedPhoto}}" class="photo-overlay" bindtap="closePhoto"><view class="photo-sheet" role="dialog" aria-label="照片大图"><template is="portrait" data="{{...enlargedPhoto.frame}}"/><view class="photo-footer"><text>第 {{enlargedPhoto.number}} / 3 张</text><button id="close-photo" bindtap="closePhoto">收起大图</button></view></view></view>
 </view>

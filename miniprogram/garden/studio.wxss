@@ -481,7 +481,9 @@
   gap: 7rpx;
   margin: 20rpx 0;
 }
-.paper {
+.garden button.paper {
+  display: block;
+  line-height: 1.4;
   flex: 1;
   min-width: 0;
   padding: 6rpx;
@@ -496,10 +498,9 @@
   overflow: hidden;
   border-radius: 8rpx;
 }
-.garden .wall-stamp {
-  position: absolute;
-  right: 12rpx;
-  bottom: 12rpx;
+.garden .workshop-wall {
+  margin: 12rpx 0 24rpx;
+  width: 100%;
   background: rgba(250, 244, 255, 0.78);
   min-height: 44px;
 }
@@ -685,4 +686,59 @@
 .garden .closet-tabs .current {
   color: #3c3377;
   background: rgba(212, 203, 250, 0.85);
+}
+
+.shot-count,
+.shot-progress {
+  position: absolute;
+  z-index: 2;
+  color: white;
+  background: #453f50e8;
+  pointer-events: none;
+}
+.shot-count {
+  right: 18rpx;
+  top: 18rpx;
+  min-width: 78rpx;
+  height: 78rpx;
+  border-radius: 50%;
+  text-align: center;
+  font-size: 54rpx;
+  line-height: 78rpx;
+  font-weight: 700;
+}
+.shot-progress {
+  top: 18rpx;
+  left: 18rpx;
+  padding: 5rpx 14rpx;
+  border-radius: 18rpx;
+  font-size: 24rpx;
+}
+.photo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #25202be8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photo-sheet {
+  width: 92%;
+  padding: 12rpx;
+  box-sizing: border-box;
+  background: #fff8ec;
+  border-radius: 14rpx;
+}
+.photo-sheet .print {
+  height: 0;
+  padding-bottom: 70%;
+  overflow: hidden;
+}
+.photo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 0 0;
+  color: #493841;
 }

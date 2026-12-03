@@ -3,6 +3,7 @@
   "navigationBarBackgroundColor": "#636EA0",
   "navigationBarTextStyle": "white",
   "usingComponents": {
-    "clay-turntable": "./clay/turntable"
+    "clay-turntable": "./clay/turntable",
+    "cloud-sill": "/components/cloud-sill/index"
   }
 }

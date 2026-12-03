@@ -64,6 +64,8 @@ const initialView = {
   photoPose: 'sit',
   frames: [],
   shooting: false,
+  countdown: 0,
+  enlargedPhoto: null,
 };
 function options(save) {
   return {
@@ -135,6 +137,13 @@ const methods = {
       this.setData({ closetExit: true });
       return;
     }
+    this.exitStudio();
+  },
+  exitStudio() {
+    if (this._fromRack && this.data.screen === 'wardrobe') {
+      this.leave();
+      return;
+    }
     this.openStudio('island');
   },
   toggleSky() {
@@ -188,7 +197,7 @@ const methods = {
         s.wear = { ...this.data.fitting };
       })
     ) {
-      this.openStudio('island');
+      this.exitStudio();
     }
   },
   toggleHangers() {
@@ -269,7 +278,21 @@ const methods = {
       return;
     }
     if (!save.owned.includes(pick) && save.dew < selectedProp.cost) {
-      this.setData({ notice: '还差 ' + (selectedProp.cost - save.dew) + ' 颗露珠。' });
+      const notice = '还差 ' + (selectedProp.cost - save.dew) + ' 颗露珠。';
+      this.setData({ notice });
+      wx.showModal({
+        title: '露珠不够啦',
+        content:
+          selectedProp.name +
+          '需要 ' +
+          selectedProp.cost +
+          ' 颗，你有 ' +
+          save.dew +
+          ' 颗。' +
+          notice,
+        showCancel: false,
+        confirmText: '知道啦',
+      });
       return;
     }
     const slots = previewPlacement(save, pick, dest);
@@ -594,13 +617,25 @@ const methods = {
     }
   },
   startPhoto() {
-    if (!this.current() || this.data.shooting) {
+    if (!this.current() || this.data.screen !== 'photo' || this.data.shooting) {
       return;
     }
-    this.setData({ frames: [], shooting: true, notice: '看镜头。还可以敲风铃、挠挠它。' });
+    this.setData({
+      frames: [],
+      shooting: true,
+      countdown: 3,
+      replacing: false,
+      enlargedPhoto: null,
+      notice: '',
+    });
     const visit = this._visit;
-    const snap = () => {
+    const tick = () => {
       if (visit !== this._visit || !this.current() || this.data.screen !== 'photo') {
+        return;
+      }
+      if (this.data.countdown !== 1) {
+        this.setData({ countdown: this.data.countdown === 0 ? 3 : this.data.countdown - 1 });
+        this._photoTimer = setTimeout(tick, 1000);
         return;
       }
       const frames = [
@@ -610,13 +645,28 @@ const methods = {
       this.setData({
         frames,
         shooting: frames.length < 3,
-        notice: frames.length === 3 ? '三张都洗好了。' : '咔嚓。换个表情？',
+        countdown: 0,
+        notice: frames.length === 3 ? '拍好了，点照片可以看大图。' : '',
       });
       if (frames.length < 3) {
-        this._photoTimer = setTimeout(snap, 1600);
+        this._photoTimer = setTimeout(tick, 1000);
       }
     };
-    this._photoTimer = setTimeout(snap, 550);
+    this._photoTimer = setTimeout(tick, 1000);
+  },
+  enlargePhoto(e) {
+    if (!this.current()) {
+      return;
+    }
+    const { screen, frames, save } = this.data;
+    const photos = screen === 'wall' ? save.strip : frames;
+    const index = Number(e.currentTarget.dataset.index);
+    if (Number.isInteger(index) && photos?.[index]) {
+      this.setData({ enlargedPhoto: { frame: photos[index], number: index + 1 } });
+    }
+  },
+  closePhoto() {
+    this.setData({ enlargedPhoto: null });
   },
   mountPhoto() {
     if (!this.current() || this.data.frames.length !== 3) {
