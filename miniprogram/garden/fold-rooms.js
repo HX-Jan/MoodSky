@@ -29,20 +29,23 @@ const methods = {
       ['我摆好啦，拍吧。', '刚才是不是眨眼了？'],
       ['这儿软，坐我旁边。', '风把我吹蓬了。'],
     ];
+    this.showCloudGreeting(lines[roomIndex]);
+  },
+  showCloudGreeting(lines) {
     const turn = this._greetingTurn || 0;
     this._greetingTurn = 1 - turn;
     clearTimeout(this._greetingTimer);
-    this.setData({ greeting: { line: lines[roomIndex][turn], pose: turn ? 'laugh' : 'wink' } });
-    this._greetingTimer = setTimeout(() => this.clearRoomGreeting(), 3400);
+    this.setData({ greeting: { line: lines[turn], pose: turn ? 'laugh' : 'wink' } });
+    this._greetingTimer = setTimeout(() => this.clearCloudGreeting(), 3400);
   },
-  clearRoomGreeting() {
+  clearCloudGreeting() {
     clearTimeout(this._greetingTimer);
     if (this.data.greeting) {
       this.setData({ greeting: null });
     }
   },
   closeFold() {
-    this.clearRoomGreeting();
+    this.clearCloudGreeting();
     this._foldTween?.kill();
     this._foldTween = null;
     this._roomTouch = null;
@@ -62,7 +65,7 @@ const methods = {
       return;
     }
     const animate = !this.data.save.quiet;
-    this.clearRoomGreeting();
+    this.clearCloudGreeting();
     this._greetingTurn = 0;
     this.setData({
       roomIndex: next,

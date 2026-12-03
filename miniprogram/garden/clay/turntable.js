@@ -5,9 +5,10 @@ Component({
     scene: { type: String, value: 'sun' },
     wear: { type: Object, value: null },
     shape: { type: String, value: 'round' },
+    reaction: { type: String, value: '' },
   },
   observers: {
-    'scene, wear, shape': function () {
+    'scene, wear, shape, reaction': function () {
       this.requestFrame();
     },
   },
@@ -48,14 +49,10 @@ Component({
       if (!this._ctx || this._gone) {
         return;
       }
-      const { scene, wear, shape } = this.properties;
+      const { scene, wear, shape, reaction } = this.properties;
+      const outfit = reaction ? { ...wear, face: reaction } : wear || {};
       const options = { angle: ((this._angle || 0) * Math.PI) / 180, bread: shape === 'bread' };
-      const pixels = render(
-        model({ scene, wear: wear || {}, shape }),
-        this._size,
-        this._size,
-        options,
-      );
+      const pixels = render(model({ scene, wear: outfit, shape }), this._size, this._size, options);
       this._frame.data.set(pixels);
       this._ctx.putImageData(this._frame, 0, 0);
       if (!this.data.ready) {
@@ -76,19 +73,47 @@ Component({
       this.requestFrame();
     },
     grab(e) {
-      this._finger = e.touches[0]?.clientX;
+      this._turned = e.touches.length !== 1;
+      this._finger = e.touches[0];
       this._startAngle = this._angle || 0;
     },
     spin(e) {
-      if (this._finger !== undefined && e.touches.length === 1) {
-        this.turn(this._startAngle + (e.touches[0].clientX - this._finger) * 1.55);
+      const point = e.touches[0];
+      if (!this._finger || !point) {
+        return;
+      }
+      const dx = point.clientX - this._finger.clientX;
+      this._turned =
+        this._turned ||
+        e.touches.length > 1 ||
+        Math.hypot(dx, point.clientY - this._finger.clientY) >= 6;
+      if (this._turned && e.touches.length === 1) {
+        this.turn(this._startAngle + dx * 1.55);
       }
     },
-    release() {
+    pet() {
+      if (!this._turned || Date.now() - this._turnedAt >= 350) {
+        this.triggerEvent('pet');
+      }
+    },
+    release(e) {
+      const end = e?.changedTouches?.[0];
+      if (
+        e?.type === 'touchcancel' ||
+        (this._finger &&
+          end &&
+          Math.hypot(end.clientX - this._finger.clientX, end.clientY - this._finger.clientY) >= 6)
+      ) {
+        this._turned = true;
+      }
+      if (e && this._turned) {
+        this._turnedAt = Date.now();
+      }
       this._finger = undefined;
       this.setData({ angle: Math.round(this._angle || 0) % 360 });
     },
     flip() {
+      this._turned = false;
       this.turn(Math.cos(((this._angle || 0) * Math.PI) / 180) >= 0 ? 180 : 0);
       this.release();
     },

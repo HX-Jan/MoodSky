@@ -40,7 +40,7 @@
   <view class="print">
     <image class="backdrop" src="/garden/assets/scene-{{scene}}.png" />
     <image wx:for="{{props}}" wx:key="index" wx:if="{{item}}" class="print-prop pos-{{index}}" src="/garden/assets/studio/{{item}}.png"/>
-    <view class="photo-cloud pos-{{spot}}"><template is="cloud" data="{{scene:scene,wear:wear,shape:shape,pose:pose}}" /></view>
+    <view class="photo-cloud pos-{{spot}}"><template is="cloud" data="{{scene:scene,wear:wear,shape:shape,pose:pose}}" /><view wx:if="{{interactive}}" id="camera-pet" class="camera-pet" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"/></view>
   </view>
 </template>
 <template name="strip">
@@ -64,7 +64,7 @@
     <button id="enter" class="primary" bindtap="enter">进花园</button><button bindtap="leave">下次再来</button></view>
   </block>
   <block wx:else>
-    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 返回</button><block wx:else>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 返回</button><text wx:if="{{screen !== 'island' && greeting}}" id="studio-greeting" class="room-greeting" role="status">{{greeting.line}}</text><block wx:if="{{screen === 'island'}}">
         <text wx:if="{{greeting}}" id="room-greeting" class="room-greeting" role="status">{{greeting.line}}</text>
         <view wx:else class="heading">云岛温室</view>
         <button id="room-closeup" class="room-closeup" data-screen="sill" bindtap="studioNav" disabled="{{folding}}" aria-label="走近摸摸小云">走近看看 ›</button>
@@ -156,7 +156,7 @@
       <button id="hint" bindtap="hint">帮我找一步</button><button data-screen="island" bindtap="showScreen">保存进度并回花园</button>
     </block>
     <block wx:elif="{{screen === 'result'}}">
-      <view class="result"><view class="result-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
+      <view class="result"><view class="result-cloud" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/></view><view class="title">{{result.name}} · 完成</view><view class="copy">{{result.story}}</view><text>{{result.reward ? '图鉴已点亮　+3 露珠' : '已收藏过这段天气'}}</text></view>
       <button wx:if="{{ownsBell || save.dew >= 3}}" bindtap="quickBell">{{ownsBell?'去摆风铃':'去挑风铃'}}</button>
       <button class="primary" data-screen="island" bindtap="showScreen">回到花园</button><button data-id="{{result.id}}" bindtap="play">再玩一次</button>
     </block>
@@ -174,8 +174,8 @@
     </block>
 <block wx:if="{{screen === 'wardrobe'}}">
   <view class="title">小云的衣柜</view>
-  <clay-turntable id="fitting-mirror" scene="{{save.scene}}" wear="{{fitting}}" shape="{{save.shape}}">
-    <template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape}}"/>
+  <clay-turntable id="fitting-mirror" bind:pet="greetInStudio" reaction="{{greeting ? greeting.pose : ''}}" scene="{{save.scene}}" wear="{{fitting}}" shape="{{save.shape}}">
+    <template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/>
   </clay-turntable>
   <view class="closet-tabs"><button wx:for="{{closetTabs}}" wx:key="id" id="tab-{{item.id}}" data-id="{{item.id}}" bindtap="closetSection" class="{{closetTab === item.id ? 'current' : ''}}">{{item.name}}</button></view>
   <view wx:if="{{closetTab === 'face'}}" class="swatches">
@@ -197,7 +197,7 @@
 <block wx:elif="{{screen === 'shop'}}">
   <view class="title">布置花园</view>
   <view class="stage island-stage"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
-    <view class="stage-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+    <view class="stage-cloud" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/></view>
     <button wx:for="{{places}}" wx:key="*this" class="prop-target pos-{{index}} {{dest === index?'selected':''}}" data-i="{{index}}" bindtap="spot"><image wx:if="{{draftSlots[index]}}" src="/garden/assets/studio/{{draftSlots[index]}}.png"/><text>{{item}}</text></button>
   </view>
   <view class="actions"><button id="owned" data-tab="owned" bindtap="shopSection" class="{{shopTab==='owned'?'active':''}}">我的摆件</button><button id="market" data-tab="market" bindtap="shopSection" class="{{shopTab==='market'?'active':''}}">换点新东西</button></view>
@@ -211,7 +211,7 @@
   <view class="mirror care-stage">
     <image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
     <view wx:for="{{careTakes}}" wx:key="id" class="care-take care-{{item.action}}" id="care-take-{{item.id}}">
-      <view class="mirror-cloud care-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:item.action === 'water' ? 'listen' : item.action ? 'laugh' : 'sit'}}"/></view>
+      <view class="mirror-cloud care-cloud" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : item.action === 'water' ? 'listen' : item.action ? 'laugh' : 'sit'}}"/></view>
       <block wx:if="{{item.action === 'water'}}">
         <image class="care-prop care-can" mode="aspectFit" src="/garden/assets/studio/watering-can.png"/>
         <image class="care-prop care-plant" mode="aspectFit" src="/garden/assets/studio/sprout.png"/>
@@ -240,7 +240,7 @@
     <image class="rain-plant" src="/garden/assets/studio/{{save.sprouted?'flower':'sprout'}}.png"/>
     <view class="rain-pair pos-{{rainPos}}" style="{{rainCursor ? 'left:'+rainCursor+'%;transition:none' : ''}}">
       <image class="rain-parasol" mode="aspectFit" src="/garden/assets/studio/berry-parasol.png"/>
-      <view class="rain-pet"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+      <view class="rain-pet" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/></view>
     </view>
     <text wx:if="{{rainPos===2}}" class="ripple">{{drops===3?'◯ ◯ ◯':drops===2?'◯ ◯':'◯'}}</text>
   </view>
@@ -253,7 +253,7 @@
   <view class="muted">点三下风铃，让小云接下一句。</view>
   <view class="music-window">
     <image class="backdrop" src="/garden/assets/studio/music-window.png"/>
-    <view class="music-cloud {{playing && beat >= 3 ? 'answering' : ''}}"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:playing && beat >= 3 ? 'laugh' : 'sit'}}"/></view>
+    <view class="music-cloud {{playing && beat >= 3 ? 'answering' : ''}}" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : playing && beat >= 3 ? 'laugh' : 'sit'}}"/></view>
     <view class="bell-rail">
       <button wx:for="{{pitchNames}}" wx:for-index="pitch" wx:for-item="label" wx:key="*this" id="note-{{pitch}}" class="bell-key bell-{{pitch}} {{activePitch === pitch ? 'lit-bell' : ''}}" aria-label="敲{{label}}音风铃" data-i="{{pitch}}" bindtap="tapNote" disabled="{{playing || notes.length === 3}}">
         <image wx:for="{{bellStroke}}" wx:for-item="stroke" wx:key="*this" class="glass-bell" mode="aspectFit" src="/garden/assets/studio/music-bell-{{pitch}}.png"/>
@@ -275,7 +275,7 @@
   <view class="muted">{{found?'找到了。下回躲哪儿呢？':'找找看，哪儿露出了一点儿？'}}</view>
   <view class="stage hide-stage"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/>
     <button wx:for="{{hiding}}" wx:key="label" class="hide-object pos-{{index}}" id="seek-{{index}}" data-i="{{index}}" bindtap="findCloud" aria-label="{{item.label}}">
-      <view wx:if="{{index===hideAt && found}}" class="peek-found"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/></view>
+      <view wx:if="{{index===hideAt && found}}" class="peek-found"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/></view>
       <image wx:elif="{{index===hideAt}}" class="peek-tip" mode="aspectFit" src="/garden/assets/studio/{{hideClue.id==='tuft'?'tuft':'card-'+hideClue.id}}.png"/>
       <image class="hiding-art" src="/garden/assets/studio/{{item.icon}}.png"/><text>{{item.label}}</text>
     </button>
@@ -286,14 +286,14 @@
 <block wx:elif="{{screen === 'clay'}}">
   <view class="title">捏一只小云</view><view class="muted">两指向外拉，或朝上揪两下。也可以点下面的手势。</view>
   <view class="mirror clay-mat" id="clay-pad" bindtouchstart="clayStart" catchtouchmove="clayMove" bindtouchend="clayEnd" bindtouchcancel="clayCancel">
-    <view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:clayShape}}"/></view></view>
+    <view class="mirror-cloud" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:clayShape,pose:greeting ? greeting.pose : ''}}"/></view></view>
   <view class="actions"><button id="bread" data-shape="bread" bindtap="shapePick">拉面包</button><button id="bunny" data-shape="bunny" bindtap="shapePick">揪兔耳</button><button data-shape="round" bindtap="shapePick">揉回一团</button></view>
   <view class="say">{{notice || (clayShape==='bunny'?'有一只耳朵歪了。':clayShape==='bread'?'再拉，就要变法棍啦。':'轻点捏，刚晒松软。')}}</view><button id="keep-shape" class="primary" bindtap="keepShape">就长这样</button>
 </block>
 <block wx:elif="{{screen === 'sill'}}"><cloud-sill id="cloud-sill" closeup="{{true}}" outfit="{{save}}" bind:back="gardenHome"/></block>
 <block wx:elif="{{screen === 'photo'}}">
   <view class="title">小云照相馆</view><view class="muted">选好位置，点「开始连拍」。每张倒数 3 秒，拍摄中可以换表情。</view>
-  <view class="camera-view"><template is="portrait" data="{{scene:save.scene,wear:save.wear,shape:save.shape,props:save.slots,pose:photoPose,spot:photoSpot}}"/><view wx:if="{{shooting}}" class="shot-progress" role="status">第 {{frames.length + 1}} / 3 张</view><text wx:if="{{countdown}}" class="shot-count" id="shot-count">{{countdown}}</text></view>
+  <view class="camera-view"><template is="portrait" data="{{scene:save.scene,wear:save.wear,shape:save.shape,props:save.slots,pose:greeting ? greeting.pose : photoPose,spot:photoSpot,interactive:!shooting}}"/><view wx:if="{{shooting}}" class="shot-progress" role="status">第 {{frames.length + 1}} / 3 张</view><text wx:if="{{countdown}}" class="shot-count" id="shot-count">{{countdown}}</text></view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="photo-spot-{{index}}" data-i="{{index}}" bindtap="photoPosition" disabled="{{shooting}}" class="{{photoSpot===index?'active':''}}">{{item}}</button></view>
   <view class="actions"><button id="sit" data-pose="sit" bindtap="pose">微笑</button><button id="listen" data-pose="listen" bindtap="pose">侧耳听</button><button id="laugh" data-pose="laugh" bindtap="pose">笑一个</button></view>
   <button class="primary" id="shutter" disabled="{{shooting}}" bindtap="startPhoto">{{shooting?'已拍 '+frames.length+' / 3':frames.length?'重新拍三张':'开始连拍'}}</button>

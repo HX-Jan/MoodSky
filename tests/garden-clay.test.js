@@ -92,3 +92,45 @@ test('room greetings alternate in place, expire from the latest tap, and clear o
   view.greetInRoom();
   assert.equal(view.data.greeting, null);
 });
+
+test('a light touch greets the umbrella cloud without moving it, while a drag selects a destination', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { methods } = require('../miniprogram/garden/studio-page');
+  const { methods: rooms } = require('../miniprogram/garden/fold-rooms');
+  const rect = { left: 0, width: 300 };
+  const query = {
+    in: () => query,
+    select: () => query,
+    boundingClientRect(cb) {
+      cb(rect);
+      return query;
+    },
+    exec() {},
+  };
+  t.after(() => {
+    delete global.wx;
+  });
+  global.wx = { createSelectorQuery: () => query };
+  const page = {
+    ...rooms,
+    ...methods,
+    current: () => true,
+    data: { screen: 'umbrella', save: { sprouted: true }, rainPos: 1 },
+    setData(values) {
+      Object.assign(this.data, values);
+    },
+  };
+  const touch = (x) => ({ clientX: x });
+  page.rainStart({ touches: [touch(60)] });
+  page.rainDrag({ changedTouches: [touch(61)] });
+  page.greetInStudio();
+  assert.equal(page.data.rainPos, 1);
+  assert.match(page.data.greeting.line, /伞/);
+  page.clearCloudGreeting();
+  page.rainStart({ touches: [touch(150)] });
+  page.rainMove({ touches: [touch(60)] });
+  page.rainDrag({ changedTouches: [touch(60)] });
+  page.greetInStudio();
+  assert.equal(page.data.rainPos, 0);
+  assert.equal(page.data.greeting, null);
+});

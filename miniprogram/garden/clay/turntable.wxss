@@ -35,6 +35,14 @@
   left: 50%;
   margin-left: -160rpx;
 }
+.turn-pet {
+  position: absolute;
+  left: 50%;
+  top: 7%;
+  width: 220rpx;
+  height: 81%;
+  transform: translateX(-50%);
+}
 .turn-bar {
   display: flex;
   justify-content: center;

@@ -517,6 +517,14 @@
   inset: 0;
   pointer-events: none;
 }
+.rain-pet,
+.care-cloud {
+  pointer-events: auto;
+}
+.camera-pet {
+  position: absolute;
+  inset: 0;
+}
 .care-cloud .expression {
   display: none;
 }

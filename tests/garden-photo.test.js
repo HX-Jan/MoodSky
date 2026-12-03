@@ -3,8 +3,11 @@ const assert = require('node:assert/strict');
 const { initial } = require('../miniprogram/garden/store');
 const { methods, initialView } = require('../miniprogram/garden/studio-page');
 
+const { methods: roomMethods } = require('../miniprogram/garden/fold-rooms');
+
 function booth() {
   return {
+    ...roomMethods,
     ...methods,
     _visit: 1,
     data: { ...initialView, save: initial(), screen: 'photo' },

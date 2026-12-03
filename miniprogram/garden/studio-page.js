@@ -22,6 +22,17 @@ const features = [
   ['clay', '捏小云', 'clay'],
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
+const studioLines = {
+  wardrobe: ['这身合不合身？', '背后也帮我瞧瞧。'],
+  shop: ['窗边留个位置给我。', '我坐这儿刚刚好。'],
+  friends: ['再摸一小下。', '你手心暖暖的。'],
+  umbrella: ['往伞里挤一挤。', '听，雨落在伞上了。'],
+  music: ['叮，我也会。', '再敲一声给我听。'],
+  hide: ['嘘，下次替我保密。', '我的脚尖露出来了？'],
+  clay: ['轻点，怕痒。', '把我揉圆一点。'],
+  photo: ['这边脸上镜！', '我刚才眨眼了吗？'],
+  result: ['过啦！击个掌。', '手心都拍热啦。'],
+};
 const closetTabs = [
   ['body', '衣服'],
   ['head', '帽子'],
@@ -95,7 +106,22 @@ function previewPlacement(save, pick, dest) {
   return slots;
 }
 const methods = {
+  greetInStudio() {
+    const { screen, found, shooting } = this.data;
+    if (
+      !this.current() ||
+      !studioLines[screen] ||
+      this._studioDragged ||
+      shooting ||
+      (screen === 'hide' && !found)
+    ) {
+      return;
+    }
+    this.showCloudGreeting(studioLines[screen]);
+  },
   stopStudio() {
+    this._greetingTurn = 0;
+    this._studioDragged = false;
     this.closeFold?.();
     this._visit = (this._visit || 0) + 1;
     clearTimeout(this._dripTimer);
@@ -165,6 +191,7 @@ const methods = {
     }
   },
   previewWear(fitting, notice = '') {
+    this.clearCloudGreeting();
     this.setData({
       fitting,
       changedWear: Object.keys(fitting).some((k) => fitting[k] !== this.data.save.wear[k]),
@@ -381,11 +408,12 @@ const methods = {
       drip(1);
     }
   },
-  rainStart() {
+  rainStart(e) {
     if (!this.current()) {
       return;
     }
-    const touch = { rect: null };
+    this._studioDragged = false;
+    const touch = { rect: null, startX: e.touches[0]?.clientX };
     this._rainTouch = touch;
     wx.createSelectorQuery()
       .in(this)
@@ -400,13 +428,17 @@ const methods = {
   rainMove(e) {
     const rect = this._rainTouch?.rect;
     const x = e.touches?.[0]?.clientX;
-    if (rect?.width && Number.isFinite(x) && this.current()) {
+    if (Math.abs(x - this._rainTouch?.startX) >= 6) {
+      this._studioDragged = true;
+    }
+    if (this._studioDragged && rect?.width && Number.isFinite(x) && this.current()) {
       this.setData({
         rainCursor: Math.max(17, Math.min(83, (100 * (x - rect.left)) / rect.width)),
       });
     }
   },
   rainCancel() {
+    this._studioDragged = true;
     this._rainTouch = null;
     this.setData({ rainCursor: 0 });
   },
@@ -415,9 +447,10 @@ const methods = {
       return;
     }
     const x = e.changedTouches?.[0]?.clientX;
+    this._studioDragged = this._studioDragged || Math.abs(x - this._rainTouch.startX) >= 6;
     this._rainTouch = null;
     this.setData({ rainCursor: 0 });
-    if (!Number.isFinite(x)) {
+    if (!this._studioDragged || !Number.isFinite(x)) {
       return;
     }
     const visit = this._visit;
@@ -535,10 +568,16 @@ const methods = {
     }
   },
   findCloud(e) {
-    if (!this.current() || this.data.found) {
+    if (!this.current()) {
       return;
     }
     const i = Number(e.currentTarget.dataset.i);
+    if (this.data.found) {
+      if (i === this.data.hideAt) {
+        this.greetInStudio();
+      }
+      return;
+    }
     if (i === this.data.hideAt) {
       this.setData({
         found: true,
@@ -561,6 +600,7 @@ const methods = {
       return;
     }
     const t = e.touches || [];
+    this._studioDragged = t.length > 1;
     if (t.length) {
       this._clayTouch = {
         x: t[0].clientX,
@@ -575,6 +615,9 @@ const methods = {
     if (!g || !this.current()) {
       return;
     }
+    if (t.length > 1 || (t[0] && Math.hypot(t[0].clientX - g.x, t[0].clientY - g.y) >= 6)) {
+      this._studioDragged = true;
+    }
     if (t.length > 1 && Math.abs(t[1].clientX - t[0].clientX) > g.span + 14) {
       this.setData({ clayShape: 'bread', pulls: 0, notice: '再拉，就要变法棍啦。' });
       this._clayTouch = null;
@@ -584,6 +627,9 @@ const methods = {
     const g = this._clayTouch,
       t = e.changedTouches?.[0];
     this._clayTouch = null;
+    if (g && t && Math.hypot(t.clientX - g.x, t.clientY - g.y) >= 6) {
+      this._studioDragged = true;
+    }
     if (!g || !t || !this.current() || g.y - t.clientY < 15) {
       return;
     }
@@ -595,6 +641,7 @@ const methods = {
     });
   },
   clayCancel() {
+    this._studioDragged = true;
     this._clayTouch = null;
   },
   keepShape() {
@@ -613,6 +660,7 @@ const methods = {
   },
   pose(e) {
     if (this.current() && poses.includes(e.currentTarget.dataset.pose)) {
+      this.clearCloudGreeting();
       this.setData({ photoPose: e.currentTarget.dataset.pose });
     }
   },
@@ -620,6 +668,7 @@ const methods = {
     if (!this.current() || this.data.screen !== 'photo' || this.data.shooting) {
       return;
     }
+    this.clearCloudGreeting();
     this.setData({
       frames: [],
       shooting: true,

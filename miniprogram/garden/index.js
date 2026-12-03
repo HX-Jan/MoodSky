@@ -314,7 +314,7 @@ Page({
       return;
     }
     if (!this._carried) {
-      this.clearRoomGreeting();
+      this.clearCloudGreeting();
       this._carried = true;
     }
     if (!grip.rect) {
@@ -412,6 +412,7 @@ Page({
       return;
     }
     const open = () => {
+      this.stopStudio();
       this.change(
         (s) => {
           if (s.round?.id !== id) {
