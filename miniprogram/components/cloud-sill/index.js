@@ -2,7 +2,6 @@ const config = require('../../config/environment.local');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { activeGardenKey } = require('../../modules/garden/storage-key');
 const { cloudSessionState } = require('../../services/session-state');
-const { navigateOnce, resetPageNavigation } = require('../../modules/system/page-navigation');
 const { model } = require('../../modules/garden/clay-model');
 const { render } = require('../../modules/garden/clay-render');
 const windowsillProps = [
@@ -61,7 +60,6 @@ Component({
   },
   pageLifetimes: {
     show() {
-      resetPageNavigation(this);
       this.refresh();
     },
     hide() {
@@ -133,20 +131,9 @@ Component({
       }
     },
     openRoom(e) {
-      const dest = e.currentTarget.dataset.room;
-      if (dest === 'journal') {
-        this.triggerEvent('journal');
-        return;
+      if (!this.data.near && !this.data.closeup) {
+        this.triggerEvent('openroom', { room: e.currentTarget.dataset.room });
       }
-      if (dest === 'calendar') {
-        navigateOnce(this, wx, '/pages/universe/index', 'switchTab');
-        return;
-      }
-      navigateOnce(
-        this,
-        wx,
-        '/garden/index?from=sill' + (dest === 'wardrobe' ? '&room=wardrobe' : ''),
-      );
     },
     touchCloud(e) {
       const zone = e.currentTarget.dataset.zone;

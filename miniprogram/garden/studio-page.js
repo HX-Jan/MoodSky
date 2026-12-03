@@ -141,7 +141,7 @@ const methods = {
     });
   },
   openStudio(screen) {
-    if (!this.current()) {
+    if (!this.current() || this.data.folding) {
       return;
     }
     this.stopStudio();
@@ -361,14 +361,14 @@ const methods = {
     );
   },
   quickBell() {
-    if (this.current()) {
+    if (this.current() && !this.data.folding) {
       this.openStudio('shop');
       this.setData({ shopTab: this.data.ownsBell ? 'owned' : 'market' });
       this.pickProp({ currentTarget: { dataset: { id: 'chime' } } });
     }
   },
   useProp(e) {
-    if (!this.current()) {
+    if (!this.current() || this.data.folding) {
       return;
     }
     const id = e.currentTarget.dataset.id;

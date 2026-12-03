@@ -13,7 +13,7 @@
   bindanimationend="onButtonPressAnimationEnd"
 >登录，开始记录</button></view></view>
 <view class="page" wx:if="{{!isGuest}}">
-  <cloud-sill id="cloud-sill" wx:if="{{loaded}}" weather="{{sillWeather}}" bind:journal="onWrite"/>
+  <cloud-sill id="cloud-sill" wx:if="{{loaded}}" weather="{{sillWeather}}" bind:openroom="onSillRoom"/>
   <view class="title">{{isToday ? '今天，是什么天气？' : '这一天，是什么天气？'}}</view>
   <view class="date-row">
     <picker class="date-picker" mode="date" value="{{date}}" end="{{today}}" bindchange="onDate" disabled="{{inputLocked}}">

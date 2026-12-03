@@ -221,7 +221,7 @@ Page({
     wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/universe/index' }) });
   },
   showScreen(event) {
-    if (!this.current()) {
+    if (!this.current() || this.data.folding) {
       return;
     }
     const { screen, kind } = event.currentTarget.dataset;
@@ -413,10 +413,13 @@ Page({
   },
   play(event) {
     const id = event.currentTarget.dataset.id;
-    if (!getLevel(id) || !this.current()) {
+    if (!getLevel(id) || !this.current() || this.data.folding) {
       return;
     }
     const open = () => {
+      if (!this.current() || this.data.folding) {
+        return;
+      }
       this.stopStudio();
       this.change(
         (s) => {

@@ -63,3 +63,42 @@ test('leaving the booth cancels a pending shutter before the next visit', (t) =>
   assert.equal(page.data.countdown, 0);
   assert.deepEqual(page.data.frames, []);
 });
+
+test('a camera touch during the countdown leaves the selected pose and timer alone', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const page = booth();
+  page.greetInStudio();
+  assert.ok(page.data.greeting);
+  page.startPhoto();
+  assert.equal(page.data.greeting, null);
+  page.pose({ currentTarget: { dataset: { pose: 'listen' } } });
+  page.greetInStudio();
+  assert.equal(page.data.greeting, null);
+  assert.equal(page.data.countdown, 3);
+  assert.equal(page.data.photoPose, 'listen');
+  t.mock.timers.tick(950);
+  t.mock.timers.tick(950);
+  t.mock.timers.tick(950);
+  assert.equal(page.data.shutterFlash, true);
+  assert.equal(page.data.frames[0].pose, 'listen');
+  assert.match(page.data.frames[0].date, /^\d{4}-\d{2}-\d{2}$/);
+  page.previewStripPhoto({ currentTarget: { dataset: { index: 0 } } });
+  assert.equal(page.data.previewPhoto, null);
+  page.stopStudio();
+  t.mock.timers.tick(1000);
+  assert.equal(page.data.countdown, 0);
+  assert.equal(page.data.shutterFlash, false);
+});
+
+test('queued workshop, object and camera taps wait for a room fold to finish', () => {
+  const page = booth();
+  page.data.screen = 'island';
+  page.data.folding = true;
+  page.setData = () => assert.fail('a queued event must not alter the folding scene');
+  const tap = (dataset) => ({ currentTarget: { dataset } });
+  page.studioNav(tap({ screen: 'sill' }));
+  page.openRoomObject(tap({ action: 'peg' }));
+  page.viewWall();
+  page.quickBell();
+  page.useProp(tap({ id: 'chime' }));
+});
