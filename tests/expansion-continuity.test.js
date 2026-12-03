@@ -24,7 +24,7 @@ const FLOW = {
   month: '/pages/login/index?resume=calendar',
 };
 
-function fixture(t) {
+function fixture(t, config) {
   const paths = [configPath, workspacePath, loginPath, recordPath, calendarPath];
   const before = new Map(paths.map((path) => [path, require.cache[path]]));
   const globals = { wx: globalThis.wx, Page: globalThis.Page, Component: globalThis.Component };
@@ -46,7 +46,7 @@ function fixture(t) {
   }
   require.cache[configPath] = {
     loaded: true,
-    exports: {
+    exports: config ?? {
       cloudEnabled: true,
       cloudEnvId: 'synthetic-only',
       cloudFunctionName: 'moodsky-release',
@@ -118,6 +118,40 @@ function fixture(t) {
   };
   return { login, record, calendar, authenticate, pages, events };
 }
+
+test('offline expansion preview shows the account form but cannot submit credentials', async (t) => {
+  const { login, pages, events } = fixture(t, { cloudEnabled: false, expansionPreview: true });
+  pages.push(login);
+  login.onLoad();
+  login.onShow();
+  assert.equal(login.data.independentLogin, true);
+  assert.equal(login.data.passwordPreview, true);
+  login.onPasswordMode({ currentTarget: { dataset: { mode: 'register' } } });
+  assert.equal(login.data.passwordMode, 'register');
+  login.onAgreement({ detail: { value: ['agree'] } });
+  await login.onPasswordSubmit({
+    detail: {
+      value: {
+        username: 'synthetic-local',
+        password: 'synthetic-password',
+        confirmPassword: 'synthetic-password',
+        nickname: '演示昵称',
+      },
+    },
+  });
+  assert.deepEqual(events.actions, []);
+  assert.deepEqual(events.navigation, []);
+  assert.equal(login.workspace, undefined);
+  login.onBrowse();
+  assert.deepEqual(events.navigation, [['switchTab', '/pages/tasks/index']]);
+});
+
+test('the classic profile keeps the original login entry', (t) => {
+  const { login } = fixture(t, { cloudEnabled: false, expansionPreview: false });
+  login.onLoad();
+  assert.equal(login.data.independentLogin, false);
+  assert.equal(login.data.passwordPreview, false);
+});
 
 test('a guest can sign in and open the original private record once', async (t) => {
   const { login, record, authenticate, pages, events } = fixture(t);

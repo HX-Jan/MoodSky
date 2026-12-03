@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createHash } = require('node:crypto');
+const { createRequire } = require('node:module');
 const { buildProduction } = require('../scripts/package-production');
 const { clientCapabilities } = require('../miniprogram/modules/system/capabilities');
 
@@ -26,6 +27,27 @@ test('the trial package declares nickname screening and optional phone permissio
   );
   assert.equal(module.exports.phoneLoginEnabled, true);
   assert.equal(result.manifest.phoneLoginEnabled, true);
+
+  function readClientDeclaration(relative, register) {
+    const file = path.join(outputRoot, 'client/miniprogram', relative);
+    let definition;
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
+      require: createRequire(file),
+      [register](value) {
+        definition = value;
+      },
+    });
+    return definition.data;
+  }
+
+  const login = readClientDeclaration('pages/login/index.js', 'Page');
+  assert.equal(login.independentLogin, true);
+  assert.equal(login.passwordPreview, false);
+  const tabBar = readClientDeclaration('custom-tab-bar/index.js', 'Component');
+  assert.deepEqual(
+    Array.from(tabBar.tabs, ({ label }) => label),
+    ['今天', '校园', '回顾', '我的'],
+  );
   const permissionFile = path.join(outputRoot, 'cloud/moodsky-release/config.json');
   assert.deepEqual(JSON.parse(fs.readFileSync(permissionFile, 'utf8')), {
     permissions: { openapi: ['phonenumber.getPhoneNumber', 'security.msgSecCheck'] },
@@ -297,9 +319,9 @@ test('explicit production package has account page, cloud configuration, denied 
   });
   const outputRoot = path.join(parent, 'candidate');
   const built = buildProduction({ outputRoot });
-  assert.equal(built.version, '0.5.6');
-  assert.equal(built.manifest.uploadVersion, '0.5.6');
-  assert.equal(built.manifest.serverBuildVersion, '0.5.6');
+  assert.equal(built.version, '0.6.0');
+  assert.equal(built.manifest.uploadVersion, '0.6.0');
+  assert.equal(built.manifest.serverBuildVersion, '0.6.0');
   assert.equal(built.manifest.campusCheckinWritesPausedByDefault, true);
   assert.equal(built.manifest.functionName, 'moodsky-release');
   assert.equal(built.manifest.workerName, 'moodsky-release-maintenance');
