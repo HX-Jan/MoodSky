@@ -5,7 +5,7 @@ const { createExpansionWorkspace } = require('../miniprogram/shared/expansion-wo
 const { getPreview } = require('../miniprogram/modules/expansion/preview');
 const { expansionPreviewReady } = require('../miniprogram/modules/system/capabilities');
 const { createExpansionCandidate } = require('../cloudfunctions/moodsky/expansion/candidate');
-const { filterCampusCatalogue } = require('../miniprogram/shared/expansion-campus');
+const { TEMPLATES, filterCampusCatalogue } = require('../miniprogram/shared/expansion-campus');
 
 const NOW = Date.parse('2026-12-01T11:00:00+08:00');
 const DATE = '2026-12-01';
@@ -15,12 +15,16 @@ const TEMPLATE = {
   nodes: [{ id: 'a', name: '合成点位' }],
 };
 
-function fixture({ allowExternalCard = () => true, canCheckIn = () => true } = {}) {
+function fixture({
+  allowExternalCard = () => true,
+  canCheckIn = () => true,
+  templates = [TEMPLATE],
+} = {}) {
   let now = NOW;
   let seq = 0;
   const app = createExpansionWorkspace({
     clock: () => now,
-    templates: [TEMPLATE],
+    templates,
     allowExternalCard,
     canCheckIn,
   });
@@ -55,6 +59,9 @@ test('expansion journal scopes multiple entries by actor, retains stable order a
     { code: 'CONFLICT' },
   );
   assert.deepEqual(call('B', 'journal.listDay', { date: DATE }), []);
+  assert.equal(first.card, undefined);
+  assert.equal(second.card, undefined);
+  assert.deepEqual(call('A', 'weatherCard.list'), []);
   assert.deepEqual(call('A', 'journal.days'), [{ date: DATE, weather: 'RAINY', count: 2 }]);
   assert.throws(
     () => call('B', 'journal.deleteEntry', { entryId: second.id, expectedVersion: 1 }),
@@ -255,6 +262,53 @@ test('password candidate verifies independent identity, single-use recovery and 
   await assert.rejects(service.dispatch(next.token, me), { code: 'UNAUTHENTICATED' });
 });
 
+test('all five built-in routes retain solo progress and enforce companion cancellation, refusal and expiry', () => {
+  assert.equal(TEMPLATES.length, 5);
+  for (const template of TEMPLATES) {
+    const { call, befriend, advance } = fixture({ templates: TEMPLATES });
+    befriend('A', 'B');
+    const deadline = NOW + 7 * 3600000;
+    const invite = () =>
+      call('A', 'activity.start', { templateId: template.id, deadline, friendId: 'B' });
+    const solo = call('A', 'activity.start', { templateId: template.id, deadline });
+    for (const { id: nodeId } of template.nodes) {
+      call('A', 'activity.checkIn', { activityId: solo.id, nodeId });
+    }
+    const visit = { activityId: solo.id, nodeId: template.nodes.at(-1).id };
+    assert.equal(
+      call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY', visit }).visit,
+      template.nodes.at(-1).name,
+    );
+    assert.equal(call('A', 'activity.list').find(({ id }) => id === solo.id).status, 'completed');
+    assert.deepEqual(call('B', 'activity.list'), []);
+
+    const cancelled = invite();
+    assert.equal(call('A', 'activity.end', { activityId: cancelled.id }).status, 'ended');
+    assert.throws(() => call('B', 'activity.decide', { activityId: cancelled.id, accept: true }), {
+      code: 'CONFLICT',
+    });
+    const refused = invite();
+    assert.equal(
+      call('B', 'activity.decide', { activityId: refused.id, accept: false }).status,
+      'declined',
+    );
+    const ended = invite();
+    call('B', 'activity.decide', { activityId: ended.id, accept: true });
+    assert.equal(call('B', 'activity.end', { activityId: ended.id }).status, 'ended');
+    const removed = invite();
+    call('B', 'activity.decide', { activityId: removed.id, accept: true });
+    call('A', 'friend.end', { friendId: 'B' });
+    assert.equal(call('B', 'activity.list').find(({ id }) => id === removed.id).status, 'ended');
+    befriend('A', 'B');
+    const expired = invite();
+    advance(7 * 3600000);
+    assert.equal(call('B', 'activity.list').find(({ id }) => id === expired.id).status, 'expired');
+    assert.throws(() => call('B', 'activity.decide', { activityId: expired.id, accept: true }), {
+      code: 'CONFLICT',
+    });
+  }
+});
+
 test('the preview stays closed for production and keeps synthetic actors isolated when enabled', () => {
   assert.equal(expansionPreviewReady({ cloudEnabled: false }), false);
   assert.equal(getPreview({ expansionPreview: true, cloudEnabled: true }), null);
@@ -300,7 +354,9 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
     links.push(new URL(url, 'https://moodsky.test'));
   }
   const copied = [];
+  const toasts = [];
   globalThis.wx = {
+    showToast: ({ title }) => toasts.push(title),
     navigateTo: rememberNavigation,
     switchTab: rememberNavigation,
     setClipboardData({ data, success }) {
@@ -334,13 +390,60 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   const campus = await mount('campus');
   const weatherCards = await mount('cards');
   weatherCards.openJournalFromCards();
-  assert.equal(links.pop().pathname, '/pages/record/index');
+  const newJournal = links.pop();
+  assert.equal(newJournal.pathname, '/pages/record/index');
+  assert.equal(newJournal.searchParams.get('write'), '1');
   await profile.copyFriendCode();
   assert.deepEqual(copied, [profile.data.profile.friendCode]);
   globalThis.wx.requirePrivacyAuthorize = ({ fail }) => fail();
   profile.setData({ cloud: true });
   await profile.copyFriendCode();
   assert.equal(copied.length, 1, 'denied privacy authorization does not write to the clipboard');
+  assert.match(toasts.at(-1), /隐私指引.*长按/);
+  let approve;
+  let requests = 0;
+  globalThis.wx.getPrivacySetting = ({ success }) => success({ needAuthorization: true });
+  globalThis.wx.requirePrivacyAuthorize = ({ success }) => {
+    requests++;
+    approve = success;
+  };
+  const originalCode = profile.data.profile.friendCode;
+  const authorized = profile.copyFriendCode();
+  await Promise.resolve();
+  await profile.copyFriendCode();
+  definition.pageLifetimes.hide.call(profile);
+  approve();
+  await authorized;
+  assert.equal(requests, 1);
+  assert.deepEqual(copied, [originalCode, originalCode]);
+  await show(profile);
+
+  globalThis.wx.getPrivacySetting = ({ success }) => success({ needAuthorization: false });
+  await profile.copyFriendCode();
+  assert.equal(requests, 1);
+  assert.equal(copied.length, 3);
+  const write = globalThis.wx.setClipboardData;
+  globalThis.wx.setClipboardData = ({ fail }) => fail();
+  await profile.copyFriendCode();
+  assert.match(toasts.at(-1), /未能自动复制.*长按/);
+  globalThis.wx.setClipboardData = write;
+
+  globalThis.wx.getPrivacySetting = ({ success }) => success({ needAuthorization: true });
+  const changedActor = profile.copyFriendCode();
+  await Promise.resolve();
+  await select(profile, 1);
+  approve();
+  await changedActor;
+  assert.equal(copied.length, 3, 'a previous actor cannot write after authorization');
+  await select(profile, 0);
+  const disappearing = await mount('profile');
+  disappearing.setData({ cloud: true });
+  const detached = disappearing.copyFriendCode();
+  await Promise.resolve();
+  definition.lifetimes.detached.call(disappearing);
+  approve();
+  await detached;
+  assert.equal(copied.length, 3, 'a detached component cannot write after authorization');
   profile.setData({ cloud: false });
   campus.randomCampusRoute();
   const firstRoute = campus.data.randomRoute.id;
@@ -394,6 +497,39 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   await select(profile, 0);
   assert.equal(profile.data.friendResults[0].status, 'accepted');
   await show(tasks);
+  const at = (iso) => Date.parse(iso + '+08:00');
+  const initialNow = at('2026-12-03T17:30:00');
+  const deadlineTable = (...args) => tasks.inviteDeadlineData(...args).taskDeadlines;
+  const originalToday = tasks.preview.today;
+  tasks.preview.today = () => '2026-12-03';
+  try {
+    const slots = deadlineTable(false, initialNow);
+    assert.equal(slots[0].label, '今天 18:00 前');
+    assert.equal(slots[3].label, '今天 24:00 前');
+    assert.equal(slots[4].label, '明天 02:00 前');
+    assert.equal(slots.at(-1).label, '后天 24:00 前');
+    assert.ok(slots.slice(1).every(({ deadline }, i) => deadline - slots[i].deadline === 7200000));
+    assert.equal(deadlineTable(false, initialNow + 1)[0].label, '今天 20:00 前');
+    assert.equal(deadlineTable(false, at('2026-12-03T23:45:00'))[0].label, '明天 02:00 前');
+    tasks.setData({ taskDeadlines: slots, taskDeadlineIndex: 0 });
+    assert.equal(tasks.inviteDeadlineData(true, initialNow + 1).taskDeadlines[0].deadline, null);
+  } finally {
+    tasks.preview.today = originalToday;
+  }
+  tasks.toggleInvite();
+  const routeIndex = tasks.data.templates.findIndex(({ id }) => id === 'route');
+  assert.ok(routeIndex >= 0);
+  tasks.chooseTaskOption({
+    ...tap({ field: 'templateIndex' }),
+    detail: { value: String(routeIndex) },
+  });
+  const usableDeadline = tasks.data.taskDeadlines;
+  tasks.setData({ taskDeadlines: [{ deadline: Date.now() - 1 }] });
+  await tasks.startActivity(tap({}));
+  assert.match(tasks.data.message, /截止时间已过/);
+  assert.equal(tasks.data.activities.length, 0);
+  assert.equal(tasks.data.taskDeadlines[0].deadline, null);
+  tasks.setData({ taskDeadlines: usableDeadline });
   await tasks.startActivity(tap({}));
   const task = tasks.data.activities.find(({ status }) => status === 'pending');
   assert.ok(task, tasks.data.message);
@@ -402,11 +538,47 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
     tasks.data.activeActivities.map(({ id }) => id),
     [task.id],
   );
+  await show(campus);
+  assert.equal(campus.data.templates[routeIndex].companionStatus, '等对方回复');
+  const emitted = [];
+  campus.triggerEvent = (name) => emitted.push(name);
+  campus.showPartnerProgress();
+  assert.deepEqual(emitted, ['showpartnerprogress']);
+  const scrolls = [];
+  let rendered;
+  globalThis.wx.nextTick = (callback) => {
+    rendered = callback;
+  };
+  globalThis.wx.pageScrollTo = (options) => scrolls.push(options);
+  globalThis.wx.createSelectorQuery = () => ({
+    selectViewport: () => ({ scrollOffset: (callback) => callback({ scrollTop: 200 }) }),
+    exec() {},
+  });
+  tasks.createSelectorQuery = () => ({
+    select: (selector) => {
+      assert.equal(selector, '#campus-progress');
+      return { boundingClientRect: (callback) => callback({ top: 76 }) };
+    },
+    exec() {},
+  });
+  tasks.showCampusProgress();
+  assert.deepEqual(scrolls, []);
+  rendered();
+  assert.deepEqual(scrolls, [{ scrollTop: 276, duration: 160 }]);
+  delete globalThis.wx.nextTick;
   await select(profile, 1);
   await show(tasks);
   assert.equal(tasks.data.activeActivities[0].statusLabel, '待你回复');
-  await tasks.decideTask(tap({ id: task.id, accept: true }));
+  assert.equal(profile.data.pendingInvitations[0].id, task.id);
+  await profile.decideTask(tap({ id: task.id, accept: 'true' }));
+  assert.deepEqual(profile.data.pendingInvitations, []);
+  await show(tasks);
+  assert.equal(tasks.data.activeActivities[0].status, 'active');
   const accepted = tasks.data.activities.find(({ id }) => id === task.id);
+  assert.deepEqual(
+    accepted.nodes.map(({ name }) => name),
+    ['阳光园', '望舒湖', '福友阁'],
+  );
   const node = accepted.nodes[0].id;
   const call = tasks.preview.call.bind(tasks.preview);
   let placeOpen = true;
@@ -428,11 +600,11 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   });
   placeOpen = false;
   await show(tasks);
-  assert.equal(tasks.data.templates[0].available, false);
+  assert.equal(tasks.data.templates[routeIndex].available, false);
   assert.equal(tasks.data.activities.find(({ id }) => id === task.id).nodes[0].available, false);
   placeOpen = true;
   await tasks.retryReading();
-  assert.equal(tasks.data.templates[0].available, true);
+  assert.equal(tasks.data.templates[routeIndex].available, true);
   await tasks.checkIn(tap({ activity: task.id, node }));
   const checked = tasks.data.activities.find(({ id }) => id === task.id).nodes[0];
   assert.equal(checked.done, true);
@@ -445,23 +617,28 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(record.data.entry.weather, '');
   const linked = record.data.entries.find(({ visit }) => !!visit);
   assert.ok(linked, record.data.message);
-  record.makeCard(tap({ id: linked.id }));
-  record.setCardField({ ...tap({ field: 'note' }), detail: { value: '合成短句' } });
-  record.makeCard(tap({ id: linked.id }));
-  assert.equal(record.data.card.note, '');
-  await record.previewCard();
-  assert.equal(record.data.cardPreview.audienceLabel, '仅自己');
-  await record.saveCard();
+  assert.equal(recordUrl.searchParams.get('write'), '1');
+  assert.equal(linked.card.audience, 'SELF');
+  assert.equal(linked.card.published, false);
   const cards = await mount('cards');
-  assert.ok(cards.data.cards.some((item) => item.mine && item.audience === 'SELF'));
+  assert.equal(cards.data.cards.length, 1);
+  assert.deepEqual(cards.data.cards[0].fields, {
+    weather: 'SUNNY',
+    date: linked.date,
+    place: linked.visit,
+  });
+  assert.equal(cards.data.cards[0].audienceLabel, '仅自己可见');
   assert.deepEqual(cards.data.ownCards, cards.data.cards);
   assert.deepEqual(cards.data.friendCards, []);
   cards.selectCardList(tap({ view: 'friends' }));
   assert.equal(cards.data.cardListView, 'friends');
-  cards.editCard(tap({ id: cards.data.cards[0].id }));
+  cards.editCard(tap({ id: linked.card.id }));
   const editUrl = links.pop();
-  const cardEditor = await mount('record', Object.fromEntries(editUrl.searchParams));
-  assert.equal(cardEditor.data.cardId, cards.data.cards[0].id);
+  assert.equal(editUrl.searchParams.get('entryId'), linked.id);
+  assert.equal(editUrl.searchParams.get('edit'), '1');
+  const editor = await mount('record', Object.fromEntries(editUrl.searchParams));
+  assert.equal(editor.data.editId, linked.id);
+  assert.equal(editor.data.entry.cardAudience, 'SELF');
   await show(today);
   assert.equal(today.data.entries.length, 1);
   today.selectWeather(tap({ id: 'RAINY' }));
@@ -469,6 +646,9 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(today.data.entry.weather, 'RAINY');
   await today.saveEntry();
   assert.equal(today.data.entries.length, 2);
+  assert.equal(today.data.entries.find(({ weather }) => weather === 'RAINY').card, undefined);
+  await show(cards);
+  assert.equal(cards.data.cards.length, 1);
   today.openDay(tap({ id: today.data.entries[0].id }));
   const readUrl = links.pop();
   const reader = await mount('record', Object.fromEntries(readUrl.searchParams));
@@ -476,6 +656,30 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   assert.equal(reader.data.editId, '');
   reader.editEntry(tap({ id: reader.data.focusedEntryId }));
   assert.equal(reader.data.editId, reader.data.focusedEntryId);
+
+  for (const location of accepted.nodes.slice(1)) {
+    await tasks.checkIn(tap({ activity: task.id, node: location.id }));
+  }
+  assert.equal(tasks.data.activeActivities[0].myTotal, 3);
+  assert.ok(tasks.data.activeActivities[0].nodes.every(({ partnerDone }) => !partnerDone));
+  await select(profile, 0);
+  await show(tasks);
+  assert.ok(
+    tasks.data.activeActivities[0].nodes.every(({ partnerDone, done }) => partnerDone && !done),
+  );
+  for (const location of accepted.nodes) {
+    await tasks.checkIn(tap({ activity: task.id, node: location.id }));
+  }
+  assert.deepEqual(tasks.data.activeActivities, []);
+  assert.equal(tasks.data.activityHistoryOpen, true);
+  assert.equal(tasks.data.activities[0].status, 'completed');
+  assert.ok(tasks.data.activities[0].nodes.every(({ done, partnerDone }) => done && partnerDone));
+  await tasks.startActivity(tap({}));
+  const nextInvite = tasks.data.activeActivities[0];
+  await select(profile, 1);
+  await profile.decideTask(tap({ id: nextInvite.id, accept: 'false' }));
+  await show(tasks);
+  assert.equal(tasks.data.activities.find(({ id }) => id === nextInvite.id).status, 'declined');
   record.setEntryText({ detail: { value: '合成未保存日记' } });
   await select(profile, 2);
   await show(record);
@@ -561,26 +765,24 @@ test('card versions follow source edits, place removal, and audience removals', 
     weather: 'RAINY',
     date: DATE,
   });
-  assert.deepEqual([read().published, read().version], [false, 3]);
-  call('A', 'weatherCard.save', { ...content, cardId: card.id, expectedVersion: 3 });
-  publish();
+  assert.deepEqual([read().published, read().version, read().fields.weather], [true, 3, 'RAINY']);
   call('A', 'journal.unlinkVisit', { entryId: source.id, expectedVersion: 2 });
   assert.deepEqual(
     [read().published, read().version, read().fields],
-    [false, 6, { weather: 'RAINY' }],
+    [true, 4, { weather: 'RAINY' }],
   );
-  publish();
+  assert.equal(call('B', 'weatherCard.get', { cardId: card.id }).fields.weather, 'RAINY');
   call('B', 'friend.end', { friendId: 'A' });
   befriend('A', 'B');
-  assert.deepEqual([read().published, read().version, read().friends], [false, 8, []]);
+  assert.deepEqual([read().published, read().version, read().friends], [false, 5, []]);
   assert.throws(() => call('B', 'weatherCard.get', { cardId: card.id }), { code: 'NOT_FOUND' });
-  assert.throws(() => call('B', 'weatherCard.delete', { cardId: card.id, expectedVersion: 8 }), {
+  assert.throws(() => call('B', 'weatherCard.delete', { cardId: card.id, expectedVersion: 5 }), {
     code: 'NOT_FOUND',
   });
-  assert.throws(() => call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 7 }), {
+  assert.throws(() => call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 4 }), {
     code: 'CONFLICT',
   });
-  call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 8 });
+  call('A', 'weatherCard.delete', { cardId: card.id, expectedVersion: 5 });
   assert.equal(call('A', 'journal.listDay', { date: DATE }).length, 1);
 });
 
@@ -597,7 +799,7 @@ test('single-account quotas enforce each ceiling and expired activities release 
   let sequence = 0;
   const call = (action, payload, self = 'actor-0') =>
     service.dispatch(self, { action, payload, requestId: 'test-quota-' + ++sequence });
-  const journal = { date: DATE, weather: 'SUNNY' };
+  const journal = { date: DATE, weather: 'SUNNY', cardAudience: 'SELF' };
   const entry = call('journal.createEntry', journal);
   for (let i = 1; i < 20; i += 1) {
     call('journal.createEntry', journal);
@@ -613,10 +815,16 @@ test('single-account quotas enforce each ceiling and expired activities release 
     code: 'FORBIDDEN',
   });
   call('journal.createEntry', journal, 'actor-1');
+  assert.equal(call('weatherCard.list').length, 300);
+  const updated = call('journal.updateEntry', {
+    ...journal,
+    weather: 'RAINY',
+    entryId: entry.id,
+    expectedVersion: 1,
+  });
+  assert.equal(updated.card.id, entry.card.id);
+  assert.equal(call('weatherCard.list').length, 300);
   const card = { sourceId: entry.id, audience: 'SELF', includeDate: true };
-  for (let i = 0; i < 100; i += 1) {
-    call('weatherCard.save', card);
-  }
   assert.throws(() => call('weatherCard.save', card), { code: 'FORBIDDEN' });
   const activity = { templateId: TEMPLATE.id, deadline: NOW + 10000 };
   for (let i = 0; i < 10; i += 1) {
@@ -672,4 +880,154 @@ test('declined requests cool down, reciprocal requests connect, and profiles use
   const exported = call('B', 'account.export');
   assert.deepEqual(exported.friends, [{ name: '晴空旅人', status: 'accepted', incoming: true }]);
   assert.equal(call('A', 'account.export').profile.avatarWeather, 'SUNNY');
+});
+
+test('writing a diary applies all four audiences and shares structured fields only', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  befriend('A', 'C');
+  call('A', 'profile.saveTag', { kind: 'journal', name: '本人的自定义标签' });
+  const input = {
+    date: DATE,
+    weather: 'SUNNY',
+    text: '只能本人读取的合成日记',
+    tags: ['custom:本人的自定义标签'],
+  };
+  for (const [audience, friends, viewers] of [
+    ['SELF', [], []],
+    ['FRIENDS_ALL', [], ['B', 'C']],
+    ['FRIENDS_INCLUDE', ['B'], ['B']],
+    ['FRIENDS_EXCLUDE', ['B'], ['C']],
+  ]) {
+    const saved = call('A', 'journal.createEntry', {
+      ...input,
+      cardAudience: audience,
+      cardFriends: friends,
+    });
+    assert.deepEqual(saved.card, {
+      id: saved.card.id,
+      audience,
+      friends,
+      published: audience !== 'SELF',
+      version: 1,
+    });
+    assert.deepEqual(call('A', 'journal.listDay', { date: DATE }).at(-1).card, saved.card);
+    const cardId = saved.card.id;
+    assert.deepEqual(call('A', 'weatherCard.get', { cardId }).fields, {
+      weather: 'SUNNY',
+      date: DATE,
+    });
+    for (const viewer of ['B', 'C', 'D']) {
+      if (viewers.includes(viewer)) {
+        const card = call(viewer, 'weatherCard.get', { cardId });
+        assert.deepEqual(card.fields, { weather: 'SUNNY', date: DATE });
+        assert.doesNotMatch(JSON.stringify(card), /text|tags|只能本人读取|本人的自定义标签/);
+        assert.ok(call(viewer, 'weatherCard.list').some(({ id }) => id === cardId));
+      } else {
+        assert.throws(() => call(viewer, 'weatherCard.get', { cardId }), { code: 'NOT_FOUND' });
+      }
+    }
+  }
+  for (const invalid of [
+    { cardAudience: 'PUBLIC' },
+    { cardAudience: 'FRIENDS_INCLUDE', cardFriends: [] },
+    { cardAudience: 'FRIENDS_EXCLUDE', cardFriends: ['D'] },
+    { cardFriends: ['B'] },
+  ]) {
+    assert.throws(() => call('A', 'journal.createEntry', { ...input, ...invalid }), {
+      code: 'INVALID_INPUT',
+    });
+  }
+  assert.equal(call('A', 'journal.listDay', { date: DATE }).length, 4);
+  assert.equal(call('A', 'weatherCard.list').length, 4);
+});
+
+test('editing a quick note can attach a card, sync a visit and withdraw it by changing visibility', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  const input = { date: DATE, weather: 'SUNNY' };
+  let entry = call('A', 'journal.createEntry', input);
+  const edit = (fields) =>
+    call('A', 'journal.updateEntry', {
+      ...input,
+      entryId: entry.id,
+      expectedVersion: entry.version,
+      ...fields,
+    });
+  assert.equal(entry.card, undefined);
+  entry = edit({ cardAudience: 'SELF', text: '编辑后的私密正文' });
+  let { id: cardId } = entry.card;
+  entry = edit({ cardAudience: 'FRIENDS_ALL', weather: 'RAINY' });
+  assert.equal(entry.card.id, cardId);
+  assert.equal(entry.card.version, 2);
+  assert.equal(call('B', 'weatherCard.get', { cardId }).fields.weather, 'RAINY');
+  const task = call('A', 'activity.start', { templateId: 'route', deadline: NOW + 1000 });
+  const visit = { activityId: task.id, nodeId: 'a' };
+  call('A', 'activity.checkIn', visit);
+  entry = call('A', 'journal.linkVisit', {
+    ...visit,
+    entryId: entry.id,
+    expectedVersion: entry.version,
+  });
+  assert.equal(entry.card.version, 3);
+  assert.deepEqual(call('B', 'weatherCard.get', { cardId }).fields, {
+    weather: 'RAINY',
+    date: DATE,
+    place: '合成点位',
+  });
+  entry = call('A', 'journal.unlinkVisit', { entryId: entry.id, expectedVersion: entry.version });
+  assert.equal(entry.card.version, 4);
+  assert.deepEqual(call('B', 'weatherCard.get', { cardId }).fields, {
+    weather: 'RAINY',
+    date: DATE,
+  });
+  entry = edit({ cardAudience: 'SELF' });
+  assert.equal(entry.card.id, cardId);
+  assert.equal(entry.card.version, 5);
+  assert.equal(entry.card.published, false);
+  assert.throws(() => call('B', 'weatherCard.get', { cardId }), { code: 'NOT_FOUND' });
+  call('A', 'weatherCard.delete', { cardId, expectedVersion: entry.card.version });
+  assert.equal(call('A', 'journal.listDay', { date: DATE })[0].card, undefined);
+  entry = edit({ cardAudience: 'SELF' });
+  assert.notEqual(entry.card.id, cardId);
+  cardId = entry.card.id;
+  call('A', 'journal.deleteEntry', { entryId: entry.id, expectedVersion: entry.version });
+  assert.throws(() => call('A', 'weatherCard.get', { cardId }), { code: 'NOT_FOUND' });
+});
+
+test('synchronizing a legacy journal keeps card IDs and private notes while withdrawing duplicate shares', () => {
+  const { call, befriend } = fixture();
+  befriend('A', 'B');
+  const source = call('A', 'journal.createEntry', { date: DATE, weather: 'SUNNY' });
+  const first = call('A', 'weatherCard.save', {
+    sourceId: source.id,
+    audience: 'PUBLIC',
+    includeDate: true,
+  });
+  call('A', 'weatherCard.publish', { cardId: first.id, expectedVersion: first.version });
+  const latest = call('A', 'weatherCard.save', {
+    sourceId: source.id,
+    audience: 'SELF',
+    includeDate: true,
+    note: '历史私人短句',
+  });
+  assert.equal(call('B', 'weatherCard.get', { cardId: first.id }).fields.date, DATE);
+  const edited = call('A', 'journal.updateEntry', {
+    date: DATE,
+    weather: 'RAINY',
+    entryId: source.id,
+    expectedVersion: source.version,
+    cardAudience: 'FRIENDS_ALL',
+  });
+  assert.equal(edited.card.id, latest.id);
+  assert.equal(call('A', 'weatherCard.get', { cardId: first.id }).withdrawn, true);
+  assert.throws(() => call('B', 'weatherCard.get', { cardId: first.id }), { code: 'NOT_FOUND' });
+  assert.deepEqual(call('B', 'weatherCard.get', { cardId: latest.id }).fields, {
+    weather: 'RAINY',
+    date: DATE,
+  });
+  assert.equal(
+    call('A', 'account.export').cards.find(({ id }) => id === latest.id).fields.note,
+    '历史私人短句',
+  );
 });

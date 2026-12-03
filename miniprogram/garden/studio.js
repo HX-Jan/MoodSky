@@ -1,4 +1,5 @@
 const { scenes, items } = require('./catalogue');
+const { localDateKey, isDateKey } = require('./game');
 const clothes = [
   ['denim', 'body', '口袋背带裤', '小口袋里有颗扣子。'],
   ['slicker', 'body', '柠檬雨衣', '下雨也能出门。'],
@@ -79,7 +80,7 @@ function answer(notes) {
   }
   return [a, (b + 1) % 3, c];
 }
-function frame(save, pose, spot) {
+function frame(save, pose, spot, date = localDateKey()) {
   return {
     scene: save.scene,
     shape: save.shape,
@@ -87,11 +88,13 @@ function frame(save, pose, spot) {
     props: save.slots.slice(),
     pose,
     spot,
+    date,
   };
 }
 function validFrame(f, s) {
   return (
     f &&
+    (f.date === undefined || isDateKey(f.date)) &&
     scenes.some((v) => f.scene === v.id) &&
     shapes.includes(f.shape) &&
     validWear(f.wear, s) &&

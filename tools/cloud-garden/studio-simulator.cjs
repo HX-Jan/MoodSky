@@ -131,12 +131,23 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
     ['sit', 'listen', 'laugh'],
   );
   assert.equal((await (await mini.currentPage()).$$('.strip .print')).length, 3);
+  for (let i = 0; i < 10 && (await state()).shooting; i++) {
+    await delay(100);
+  }
+  assert.equal((await state()).shooting, false);
+  assert.ok((await state()).frames.every(({ date }) => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+  await tap('.strip .paper');
+  assert.equal((await state()).previewPhoto.index, 1);
   await shot('studio-08-booth');
+  await tap('#close-photo-preview');
   await tap('#mount');
   await mini.navigateBack();
   await open();
   await tap('#wall');
   assert.equal((await state()).save.strip[2].shape, 'bunny');
+  await tap('.strip .paper');
+  assert.equal((await state()).previewPhoto.photo.date, (await state()).save.strip[0].date);
   await shot('studio-09-wall');
+  await tap('#close-photo-preview');
   await back();
 };

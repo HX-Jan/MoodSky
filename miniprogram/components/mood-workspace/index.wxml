@@ -24,7 +24,7 @@
   </view>
 </template>
 <template name="cardList">
-  <button wx:if="{{!cards.length && openJournal}}" class="panel empty-copy empty-copy-link" bindtap="openJournalFromCards" aria-label="还没有天气卡，打开日记">
+  <button wx:if="{{!cards.length && openJournal}}" class="panel empty-copy empty-copy-link" bindtap="openJournalFromCards" aria-label="还没有天气卡，去写日记">
     <view class="grow">
       <view class="heading">{{emptyTitle}}</view>
       <view class="muted">{{emptyDetail}}</view>
@@ -38,7 +38,6 @@
   <view wx:for="{{cards}}" wx:key="id" class="card-surface weather-card weather-{{item.fields.weather}}">
     <view class="row weather-card-header">
       <view class="card-author">{{item.author}}</view>
-      <text wx:if="{{item.mine}}" class="card-state">{{item.published ? '已发布' : item.withdrawn ? '已收回' : '草稿'}}</text>
     </view>
     <template is="cardContent" data="{{card: item}}" />
     <view wx:if="{{item.mine}}" class="card-footer">
@@ -49,7 +48,6 @@
       </view>
       <view class="controls">
         <button class="text-button" data-id="{{item.id}}" bindtap="editCard">编辑</button>
-        <button wx:if="{{item.audience !== 'SELF'}}" class="text-button" data-id="{{item.id}}" data-version="{{item.version}}" data-revoke="{{item.published}}" bindtap="publishCard">{{item.published ? '收回' : '发布'}}</button>
         <button class="text-button danger-label" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="deleteCard">删除</button>
       </view>
     </view>
@@ -127,6 +125,7 @@
         <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">保存心情</button>
         <button class="choice" bindtap="openDay">写日记</button>
       </view>
+      <view class="muted hint-line">保存心情仅自己可见。写日记可以添加标签和正文，并生成天气卡。</view>
     </view>
     <view wx:else class="muted hint-line">30 天前的记录可查看和修改。</view>
     <view wx:if="{{recommendation && date === today}}" class="recommendation">
@@ -147,6 +146,7 @@
           <view class="entry-chips">
             <text wx:for="{{item.shortTags}}" wx:for-item="tag" wx:key="*this" class="tag-label">{{tag}}</text>
             <text wx:if="{{item.visit}}">{{item.visit}}</text><text wx:if="{{item.text}}">含日记</text>
+            <text wx:if="{{item.cardLabel}}" class="tag-label">{{item.cardLabel}}</text>
           </view>
         </view>
         <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text>
@@ -159,33 +159,7 @@
       <view class="date-chip">{{date}}<text wx:if="{{date === today}}" class="date-today"> · 今天</text></view>
       <view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />日记仅自己可见</view>
     </view>
-      <view wx:if="{{sourceId}}" class="panel">
-        <view class="row">
-          <view class="heading">制作天气卡</view>
-          <button class="choice quiet" bindtap="closeCard">关闭</button>
-        </view>
-        <picker range="{{labels}}" value="{{card.audienceIndex}}" bindchange="selectAudience"><view class="field picker-row"><text>谁可以看</text><text>{{labels[card.audienceIndex]}} ›</text></view></picker>
-        <block wx:if="{{card.audienceIndex === 2 || card.audienceIndex === 3}}">
-          <view class="muted hint-line">{{card.audienceIndex === 2 ? '仅选中的好友可见' : '除选中的好友外，其他好友可见'}}</view>
-          <view wx:if="{{!friends.length}}" class="muted">请先添加好友。</view>
-          <checkbox-group bindchange="changeAudienceFriends">
-            <label wx:for="{{friends}}" wx:key="id" class="selector"><checkbox value="{{item.id}}" checked="{{selectedFriends[item.id]}}" color="#645ed4" />{{item.name}}</label>
-          </checkbox-group>
-        </block>
-        <view class="row toggle-line"><text>天气</text><switch checked="{{card.includeWeather}}" data-field="includeWeather" bindchange="setCardField" color="#645ed4" /></view>
-        <view class="row toggle-line"><text>日期</text><switch checked="{{card.includeDate}}" data-field="includeDate" bindchange="setCardField" color="#645ed4" /></view>
-        <view wx:if="{{cardSourceHasPlace}}" class="row toggle-line"><text>打卡地点</text><switch checked="{{card.includePlace}}" data-field="includePlace" bindchange="setCardField" color="#645ed4" /></view>
-        <textarea wx:if="{{card.audienceIndex === 0}}" class="field text-entry" value="{{card.note}}" maxlength="-1" placeholder="写一句话（选填）" data-field="note" bindinput="setCardField"></textarea>
-        <view class="controls card-editor-actions">
-          <button class="choice" bindtap="previewCard">预览</button>
-          <button class="primary card-draft-save" bindtap="saveCard">保存草稿</button>
-        </view>
-        <view wx:if="{{cardPreview}}" class="card-surface">
-          <view class="muted">{{cardPreview.audienceLabel}}</view>
-          <template is="cardContent" data="{{card: cardPreview}}" />
-        </view>
-      </view>
-    <view class="panel" wx:if="{{!sourceId && ((canCreate && (writing || visit)) || editId)}}">
+    <view class="panel" wx:if="{{(canCreate && (writing || visit)) || editId}}">
       <view class="heading">{{editId ? '编辑日记' : '写日记'}}</view>
       <view wx:if="{{visit}}" class="muted hint-line">保存后会关联刚才的打卡。</view>
       <template is="weatherChoices" data="{{weatherTypes, entry}}" />
@@ -195,10 +169,28 @@
         <button class="small-tag tag-chip tag-chip-add" data-kind="journal" bindtap="editCustomTag">+ 自定义</button>
       </view>
       <textarea class="field text-entry" value="{{entry.text}}" maxlength="-1" placeholder="日记正文（选填）" bindinput="setEntryText" />
-      <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">{{editId ? '保存修改' : '保存日记'}}</button>
+      <view class="journal-audience">
+        <picker range="{{audienceLabels}}" value="{{entryAudienceIndex}}" bindchange="selectAudience">
+          <view class="field picker-row"><text>谁可以看</text><text>{{audienceLabels[entryAudienceIndex]}} ›</text></view>
+        </picker>
+        <block wx:if="{{entry.cardAudience === 'FRIENDS_INCLUDE' || entry.cardAudience === 'FRIENDS_EXCLUDE'}}">
+          <view wx:if="{{!friends.length}}" class="row journal-audience-empty">
+            <text class="muted grow">你还没有可以选择的好友。</text>
+            <button class="text-button" bindtap="openAddFriend">去添加好友</button>
+          </view>
+          <checkbox-group wx:else bindchange="changeAudienceFriends">
+            <view class="muted hint-line">{{entry.cardAudience === 'FRIENDS_INCLUDE' ? '仅选中的好友可见' : '选中的好友不会看到这张卡'}}</view>
+            <label wx:for="{{friends}}" wx:key="id" class="selector">
+              <checkbox value="{{item.id}}" checked="{{selectedFriends[item.id]}}" color="#645ed4" />{{item.name}}
+            </label>
+          </checkbox-group>
+        </block>
+        <view class="muted hint-line">正文和标签仅自己可见，好友仅在天气卡中看到天气、日期与打卡地点。</view>
+      </view>
+      <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather || busy}}">{{editId ? '保存修改' : '保存日记'}}</button>
       <button class="choice quiet centered-cancel" bindtap="clearEntry">取消</button>
     </view>
-    <view wx:if="{{!sourceId && !editId}}" class="panel">
+    <view wx:if="{{!editId}}" class="panel">
       <view class="row heading-row day-heading">
         <view class="heading">{{focusedEntryId ? '心情日记' : '当天的记录'}}</view>
         <button wx:if="{{focusedEntryId}}" class="choice" bindtap="showDayEntries">当天记录</button>
@@ -217,9 +209,10 @@
         <view class="entry-chips diary-tags">
           <text wx:for="{{item.tagLabels}}" wx:for-item="tag" wx:key="*this" class="tag-label">{{tag}}</text>
           <text wx:if="{{item.visit}}">{{item.visit}}</text>
+          <text wx:if="{{item.cardLabel}}" class="tag-label">天气卡 · {{item.cardLabel}}</text>
         </view>
         <view wx:if="{{item.text}}" class="item-text diary-body">{{item.text}}</view>
-        <button class="choice make-card-action" data-id="{{item.id}}" catchtap="makeCard">制作天气卡</button>
+        <view wx:if="{{visit && item.card.published && item.card.audience !== 'SELF'}}" class="muted hint-line">关联后，天气卡会显示这个打卡地点。</view>
         <view wx:if="{{visit || item.visit}}" class="controls">
           <button wx:if="{{visit}}" class="choice" data-id="{{item.id}}" data-version="{{item.version}}" catchtap="linkVisit">关联这条日记</button>
           <button wx:if="{{item.visit}}" class="text-button" data-id="{{item.id}}" data-version="{{item.version}}" catchtap="unlinkVisit">移除地点</button>
@@ -260,7 +253,7 @@
       <button class="list-button profile-menu-row" data-section="messages" bindtap="selectProfileSection">
         <image class="profile-menu-icon" src="/assets/mood-aura/book.png" mode="aspectFit" />
         <text class="grow">我的消息</text>
-        <text wx:if="{{incomingFriendRequests.length}}" class="count-badge">{{incomingFriendRequests.length}} 条待处理</text>
+        <text wx:if="{{incomingFriendRequests.length || pendingInvitations.length}}" class="count-badge">{{incomingFriendRequests.length + pendingInvitations.length}} 条待处理</text>
         <text class="entry-arrow">›</text>
       </button>
       <button class="list-button profile-menu-row" data-section="settings" bindtap="selectProfileSection">
@@ -315,6 +308,17 @@
         </view>
       </block>
       <block wx:elif="{{profileSection === 'messages'}}">
+        <view wx:if="{{pendingInvitations.length}}" class="panel">
+          <view class="heading">好友约伴邀请</view>
+          <view wx:for="{{pendingInvitations}}" wx:key="id" class="item">
+            <view class="item-title">{{item.partnerName}} 邀请你参加「{{item.title}}」</view>
+            <view class="muted hint-line">{{item.deadlineLabel}}</view>
+            <view class="controls">
+              <button class="primary" data-id="{{item.id}}" data-accept="{{true}}" bindtap="decideTask" disabled="{{busy}}">接受</button>
+              <button class="choice" data-id="{{item.id}}" data-accept="{{false}}" bindtap="decideTask" disabled="{{busy}}">拒绝</button>
+            </view>
+          </view>
+        </view>
         <view class="panel">
           <view class="heading">收到的好友申请</view>
           <view wx:if="{{!incomingFriendRequests.length}}" class="muted">还没有新的好友申请。</view>
@@ -367,7 +371,7 @@
         <text class="grow">支持与说明</text><text class="entry-arrow">{{profileSection === 'help' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'help'}}" class="profile-section">
-        <view class="muted">在今天记心情，到回顾找日记和天气卡。在校园可以查看路线、手动打卡或发布地点推荐。</view>
+        <view class="muted">「保存心情」只记给自己，在回顾月历可查看。「写日记」保存时会生成天气卡，正文和标签始终仅自己可见。</view>
         <button class="list-button" open-type="feedback"><text>问题反馈</text><text>›</text></button>
       </view>
       <button class="list-button profile-menu-row" data-section="account" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'account'}}">
@@ -376,6 +380,13 @@
         <text class="entry-arrow">{{profileSection === 'account' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'account'}}" class="profile-section">
+        <view class="row cloud-version-row">
+          <text class="muted grow">{{clientVersion}}</text>
+          <button wx:if="{{cloud}}" class="text-button" bindtap="checkCloudVersion" disabled="{{busy}}">检查云端版本</button>
+        </view>
+        <view wx:if="{{cloudHealth}}" class="muted hint-line" role="status">
+          <text wx:if="{{cloudHealth.version}}">云端 {{cloudHealth.version}} · </text>{{cloudHealth.summary}}
+        </view>
         <view wx:if="{{!cloud}}" class="muted">正在使用演示账号，可在「我的」切换。</view>
         <block wx:else>
         <button class="list-button" bindtap="togglePassword"><text>修改密码</text><text>›</text></button>
@@ -447,7 +458,7 @@
         <template is="cardContent" data="{{card: openCard}}" />
       </view>
     </view>
-    <template wx:if="{{cardListView === 'mine'}}" is="cardList" data="{{cards: ownCards, emptyTitle: '还没有天气卡', emptyDetail: '打开一篇日记就能制作天气卡。', openJournal: true}}" />
+    <template wx:if="{{cardListView === 'mine'}}" is="cardList" data="{{cards: ownCards, emptyTitle: '还没有天气卡', emptyDetail: '写日记并保存，天气卡就会出现在这里。', openJournal: true}}" />
     <template wx:else is="cardList" data="{{cards: friendCards, emptyTitle: '还没有好友分享天气卡'}}" />
   </block>
   <view wx:if="{{scope === 'campus' && actor}}" class="panel">
@@ -479,14 +490,19 @@
       <button class="text-button danger-label" data-id="{{item.id}}" bindtap="withdrawCampusPlace">撤回</button>
     </view>
   </view>
-  <block wx:if="{{actor && (scope === 'campus' || (scope === 'tasks' && activities.length))}}">
+  <block wx:if="{{actor && (scope === 'campus' || scope === 'tasks')}}">
       <view id="campus-progress" class="panel">
         <view class="heading">{{scope === 'campus' ? '我的打卡' : '我的约伴'}}</view>
-        <view wx:if="{{!activities.length}}" class="muted">还没有打卡记录。</view>
+        <view wx:if="{{!activeActivities.length}}" class="muted">{{scope === 'tasks' ? '当前没有进行中的约伴。' : '当前没有进行中的打卡。'}}</view>
         <view wx:for="{{activityHistoryOpen ? activities : activeActivities}}" wx:key="id" class="item">
           <view class="row"><view class="item-title">{{item.title}}</view><text class="status">{{item.statusLabel}}</text></view>
           <view class="muted hint-line">{{item.deadlineLabel}}</view>
-          <view wx:if="{{scope === 'tasks' && actor}}" wx:for="{{item.people}}" wx:for-item="person" wx:key="index" class="muted node-label">
+          <view wx:if="{{item.status === 'pending'}}" class="muted hint-line">{{item.needsReply ? '接受邀请后，双方即可开始打卡。' : '等待 ' + item.partnerName + ' 接受邀请后，双方即可开始打卡。'}}</view>
+          <view wx:if="{{scope === 'campus'}}" class="muted node-label">
+            <view class="row picker-row"><text>已完成 {{item.myTotal}} / {{item.nodes.length}}</text></view>
+            <progress percent="{{item.people[0].percent}}" show-info="{{false}}" stroke-width="4" activeColor="#645ed4" backgroundColor="#ece9fa" border-radius="99" />
+          </view>
+          <view wx:if="{{scope === 'tasks'}}" wx:for="{{item.people}}" wx:for-item="person" wx:key="index" class="muted node-label">
             <view class="row picker-row"><text>{{person.self ? '我' : person.name}}</text><text>{{person.total}} / {{item.nodes.length}}</text></view>
             <progress percent="{{person.percent}}" show-info="{{false}}" stroke-width="4" activeColor="#645ed4" backgroundColor="#ece9fa" border-radius="99" />
           </view>
@@ -495,15 +511,20 @@
             <button class="choice" data-id="{{item.id}}" data-accept="{{false}}" bindtap="decideTask">拒绝</button>
           </view>
           <view wx:for="{{item.nodes}}" wx:for-item="node" wx:key="id" class="list-button">
-            <text>{{node.name}}</text>
-            <view wx:if="{{node.done}}" class="controls"><text class="muted">✓ 已打卡</text><button class="text-button" data-activity="{{item.id}}" data-node="{{node.id}}" data-date="{{node.checkedInDate}}" bindtap="noteVisit">记心情</button></view>
+            <view class="grow">
+              <view>{{node.name}}</view>
+              <text wx:if="{{scope === 'tasks' && item.status !== 'pending'}}" class="muted">{{node.partnerDone ? '对方已打卡' : '对方未打卡'}}</text>
+            </view>
+            <view wx:if="{{node.done}}" class="controls"><text class="muted">我已打卡</text><button class="text-button" data-activity="{{item.id}}" data-node="{{node.id}}" data-date="{{node.checkedInDate}}" bindtap="noteVisit">记心情</button></view>
+            <text wx:elif="{{item.status === 'pending'}}" class="muted">待接受</text>
             <text wx:elif="{{item.status === 'active' && node.available === false}}" class="muted">暂停打卡</text>
             <button wx:elif="{{item.status === 'active'}}" class="choice" disabled="{{busy}}" data-activity="{{item.id}}" data-node="{{node.id}}" bindtap="checkIn">打卡</button>
+            <text wx:else class="muted">我未打卡</text>
           </view>
           <button wx:if="{{item.canEnd}}" class="choice quiet follow" data-id="{{item.id}}" bindtap="endTask">{{item.status === 'pending' ? '取消邀请' : '结束'}}</button>
         </view>
         <button wx:if="{{activities.length > activeActivities.length}}" class="list-button history-link" bindtap="toggleActivityHistory" aria-expanded="{{activityHistoryOpen}}">
-          <text>{{activityHistoryOpen ? '收起历史' : '查看历史'}}</text><text class="muted">{{activities.length - activeActivities.length}} 条</text>
+          <text>{{activityHistoryOpen ? '收起历史' : '查看历史（' + (activities.length - activeActivities.length) + ' 条）'}}</text>
         </button>
       </view>
   </block>
@@ -543,6 +564,7 @@
           </view>
           <view class="route-action">
             <text class="route-tag">约 {{item.duration}} 分钟</text>
+            <button wx:if="{{actor && item.companionStatus}}" class="text-button" bindtap="showPartnerProgress">{{item.companionStatus}} · 看进度</button>
             <button wx:if="{{actor && item.started}}" class="choice" bindtap="showCampusProgress" aria-label="{{'查看' + item.title + '的打卡进度'}}">看进度</button>
             <button wx:elif="{{actor}}" class="choice" disabled="{{busy || !item.available}}" data-id="{{item.id}}" bindtap="startActivity" aria-label="{{'开始' + item.title}}">开始</button>
           </view>
@@ -567,8 +589,8 @@
           <view class="row heading-row"><view class="heading">邀请好友</view><button class="choice" bindtap="toggleInvite">取消</button></view>
           <picker range="{{friends}}" range-key="name" value="{{friendIndex}}" data-field="friendIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>约哪位好友</text><text>{{friends[friendIndex].name}} ›</text></view></picker>
           <picker range="{{templates}}" range-key="label" value="{{templateIndex}}" data-field="templateIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>地点或路线</text><text>{{templates[templateIndex].label}} ›</text></view></picker>
-          <picker range="{{taskDays}}" value="{{taskDaysIndex}}" data-field="taskDaysIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>截止时间</text><text>{{taskDays[taskDaysIndex]}} ›</text></view></picker>
-          <button class="primary-button" disabled="{{busy || !templates[templateIndex].available}}" bindtap="startActivity">发送邀请</button>
+          <picker range="{{taskDeadlines}}" range-key="label" value="{{taskDeadlineIndex}}" data-field="taskDeadlineIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>截止时间</text><text>{{taskDeadlines[taskDeadlineIndex].label || '请选择'}} ›</text></view></picker>
+          <button class="primary-button" disabled="{{busy || !templates[templateIndex].available || !taskDeadlines.length}}" bindtap="startActivity">发送邀请</button>
         </block>
       </view>
   </block>

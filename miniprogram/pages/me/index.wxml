@@ -229,13 +229,13 @@
       <view class="pref-row">
         <view class="pref-icon pref-icon-peach">▤</view>
         <view class="pref-copy"><view class="pref-title">卡片正文预览</view><view class="pref-desc">默认关闭，避免旁人看到你的文字</view></view>
-        <switch data-key="cardTextPreview" checked="{{preferences.cardTextPreview}}" color="#386e61" bindchange="onPreviewChange" aria-label="卡片正文预览" />
+        <switch data-key="cardTextPreview" checked="{{preferences.cardTextPreview}}" color="#645ed4" bindchange="onPreviewChange" aria-label="卡片正文预览" />
       </view>
       <view class="divider"></view>
       <view class="pref-row">
         <view class="pref-icon pref-icon-lilac">✧</view>
         <view class="pref-copy"><view class="pref-title">天气装饰</view><view class="pref-desc">给私人天气宇宙添一点色彩</view></view>
-        <switch data-key="decorationsEnabled" checked="{{preferences.decorationsEnabled}}" color="#386e61" bindchange="onPreviewChange" aria-label="天气装饰" />
+        <switch data-key="decorationsEnabled" checked="{{preferences.decorationsEnabled}}" color="#645ed4" bindchange="onPreviewChange" aria-label="天气装饰" />
       </view>
       <view class="preview-footer">偏好只保存在这台设备的演示账号中。</view>
     </view>
