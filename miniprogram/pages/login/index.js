@@ -1,7 +1,7 @@
 const { withButtonPress } = require('../../modules/presentation/button-press');
 const environment = require('../../config/environment.local');
 const api = require('../../services/api');
-const { expansionCloudReady } = require('../../modules/system/capabilities');
+const { expansionCloudReady, expansionPreviewReady } = require('../../modules/system/capabilities');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { expansionReturnTab } = require('../../modules/expansion/login-return');
 const { createCloudSession } = require('../../modules/account/cloud-session');
@@ -24,13 +24,15 @@ const {
   prepareSharedPage,
   parseShareReturn,
 } = require('../../modules/share/app-share');
+const passwordPreview = expansionPreviewReady(environment);
 const pageDefinition = {
   ...createAppShare({ route: 'pages/login/index' }),
   data: {
     agreed: false,
     passwordMode: 'login',
     nicknameLimit: NICKNAME_LIMIT,
-    independentLogin: expansionCloudReady(environment),
+    independentLogin: expansionCloudReady(environment) || passwordPreview,
+    passwordPreview,
     phoneLoginEnabled:
       environment.releaseProfile === 'production' && environment.phoneLoginEnabled === true,
     wechatAuthenticated: false,
@@ -59,7 +61,7 @@ const pageDefinition = {
     this._registrationAttempt = null;
     resetPageNavigation(this);
     this._returnTo = parseShareReturn(options.returnTo);
-    if (this.data.independentLogin) {
+    if (this.data.independentLogin && !passwordPreview) {
       this.workspace = getWorkspace(environment, wx);
       this._expansionReturnTab = expansionReturnTab(options.resume);
     }

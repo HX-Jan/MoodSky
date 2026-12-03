@@ -9,6 +9,7 @@
       <view wx:if="{{!independentLogin}}" class="login-description">记录心情，回顾自己的每一天</view>
     </view>
     <view wx:if="{{independentLogin}}" class="login-actions expansion-login">
+      <view wx:if="{{passwordPreview}}" class="login-help">离线预览，暂不能登录或注册。</view>
       <block wx:if="{{recoveryCode}}">
         <view class="login-heading">保存恢复码</view>
         <view class="login-help">忘记密码时可以用它重设。请长按选中复制，妥善保存。</view>
@@ -33,7 +34,7 @@
             <checkbox-group class="agreement-group" bindchange="onAgreement">
               <label class="agreement"><checkbox value="agree" checked="{{agreed}}" color="#386e61" />我已阅读并同意<text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></label>
             </checkbox-group>
-            <button class="login-button" form-type="submit" loading="{{wechatLoginBusy}}" disabled="{{wechatLoginBusy}}">{{passwordMode === 'register' ? '注册' : passwordMode === 'recover' ? '重置密码' : '登录'}}</button>
+            <button class="login-button" form-type="submit" loading="{{wechatLoginBusy}}" disabled="{{wechatLoginBusy || passwordPreview}}">{{passwordMode === 'register' ? '注册' : passwordMode === 'recover' ? '重置密码' : '登录'}}</button>
           </form>
         </block>
         <button wx:if="{{passwordMode === 'login'}}" class="password-help" data-mode="recover" bindtap="onPasswordMode">忘记密码？用恢复码重设</button>
