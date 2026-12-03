@@ -109,6 +109,9 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   assert.equal((await state()).clayShape, 'bunny');
   await shot('studio-07-clay');
   await tap('#keep-shape');
+  const island = await mini.currentPage();
+  await island.waitFor('.pet .ears');
+  assert.equal(await (await island.$('.pet')).style('overflow-y'), 'visible');
   await activity('photo');
   await tap('#photo-spot-2');
   await tap('#shutter');
