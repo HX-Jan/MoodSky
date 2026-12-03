@@ -1,31 +1,52 @@
 @import './studio.wxss';
 page {
-  background: #f7f3e9;
-  color: #283f40;
+  background: #e7e7f7;
+  color: #25233d;
+}
+.sky-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.sky-bg-layer .sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .garden {
-  padding: 26rpx 30rpx calc(48rpx + env(safe-area-inset-bottom));
+  --garden-iris: linear-gradient(135deg, #645ed4 0%, #8d7ae8 100%);
+  --garden-soft-ink: #5d5a7e;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24rpx 30rpx calc(48rpx + env(safe-area-inset-bottom));
+  font-family: var(--font-ui);
 }
 .garden button {
   margin: 0;
   padding: 12rpx 18rpx;
-  border-radius: 14rpx;
+  border: 0;
+  border-radius: 32rpx;
   line-height: 1.4;
-  background: #eaeadd;
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+  font-family: var(--font-display, var(--font-ui));
   font-size: 26rpx;
-  color: #294d49;
+  color: #25233d;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .garden button[disabled] {
-  color: #65716b;
-  background: #e9e6dc;
+  color: var(--garden-soft-ink);
+  background: rgba(237, 231, 249, 0.76);
 }
 .garden .primary,
 .garden .active {
-  background: #305d57;
-  color: #fff9e7;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)), var(--garden-iris);
+  color: #19163d;
+  font-weight: 700;
 }
 .mast,
 .line,
@@ -41,12 +62,14 @@ page {
 }
 .mast {
   justify-content: space-between;
-  margin-bottom: 18rpx;
+  gap: 14rpx;
+  margin-bottom: 10rpx;
 }
 .heading,
 .section,
 .title,
 .name {
+  font-family: var(--font-display, var(--font-ui));
   font-weight: 700;
 }
 .title,
@@ -54,21 +77,37 @@ page {
   font-size: 44rpx;
   letter-spacing: 2rpx;
 }
-.dew,
-.forecast {
-  background: #f9e8ba;
-  color: #614a28;
+.dew {
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+  color: #463c82;
   border-radius: 30rpx;
+  font-family: var(--font-display, var(--font-ui));
   font-size: 24rpx;
-  padding: 7rpx 19rpx;
+  padding: 8rpx 19rpx;
+  white-space: nowrap;
+}
+.nurture-panel,
+.play-shelf,
+.garden .gamecard,
+.garden .line,
+.garden .doorways button,
+.welcome,
+.panel,
+.result,
+.puzzleboard,
+.windboard {
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  box-shadow: var(--shadow-veil-edge);
 }
 .scene {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: clamp(340rpx, 32vh, 480rpx);
-  border-radius: 30rpx;
-  background: #afc6bc;
+  height: clamp(340rpx, 28vh, 452rpx);
+  border-radius: 44rpx;
+  background: radial-gradient(ellipse at 43% 68%, rgba(255, 248, 255, 0.9), transparent 67%);
 }
 .land,
 .cover {
@@ -76,11 +115,15 @@ page {
   height: 100%;
   display: block;
 }
+.land {
+  opacity: 0.88;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 54%, #000 43%, transparent 88%);
+  mask-image: radial-gradient(ellipse at 50% 54%, #000 43%, transparent 88%);
+}
 .forecast {
   position: absolute;
   top: 16rpx;
   left: 16rpx;
-  background: #fff9df;
 }
 .garden .pet {
   position: absolute;
@@ -88,6 +131,7 @@ page {
   top: 15%;
   width: 25%;
   height: 48%;
+  overflow: visible;
   background: transparent;
   overflow: visible;
   padding: 0;
@@ -105,13 +149,13 @@ page {
 .spark,
 .prop {
   position: absolute;
-  color: #fbeaab;
-  text-shadow: 0 1px 2px #385952;
+  color: #fff8e8;
+  text-shadow: 0 1px 4px #5d4d9b;
   font-size: 44rpx;
   pointer-events: none;
 }
 .spark {
-  left: 47%;
+  left: 56%;
   top: 25%;
   animation: nudge 0.6s ease-out 2;
 }
@@ -160,8 +204,95 @@ page {
   flex: 1;
 }
 .care button {
-  background: #fffdf5;
-  border: 1px solid #d7dcce;
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+}
+.nurture-panel {
+  margin: 6rpx 0 16rpx;
+  padding: 22rpx 24rpx 16rpx;
+  border-radius: 36rpx;
+}
+.nurture-head,
+.nurture-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.nurture-companion {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  min-width: 0;
+}
+.growth-badge {
+  align-self: flex-start;
+  padding: 2rpx 14rpx;
+  border-radius: 24rpx;
+  background: rgba(240, 231, 255, 0.78);
+  color: #463c82;
+  font-family: var(--font-display, var(--font-ui));
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.nurture-streak,
+.nurture-meta,
+.nurture-note {
+  color: var(--garden-soft-ink);
+  font-size: 23rpx;
+  line-height: 1.45;
+}
+.nurture-streak {
+  padding-left: 10rpx;
+}
+.garden .check-in-pill {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8rpx 18rpx;
+  font-size: 25rpx;
+}
+.garden .check-in-pill[disabled] {
+  background: rgba(225, 217, 247, 0.75);
+  color: #484074;
+}
+.growth-track {
+  height: 10rpx;
+  overflow: hidden;
+  margin: 16rpx 0 6rpx;
+  border-radius: 12rpx;
+  background: rgba(105, 91, 170, 0.18);
+}
+.growth-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #645ed4, #a487ec);
+  transition: width 0.3s ease-out;
+}
+.quiet .growth-fill {
+  transition: none;
+}
+.nurture-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10rpx;
+  margin-top: 14rpx;
+}
+.garden .nurture-pill {
+  gap: 6rpx;
+  min-height: 44px;
+  padding: 6rpx 2rpx;
+  font-size: 25rpx;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.62);
+}
+.garden .nurture-pill[disabled] {
+  background: rgba(235, 229, 249, 0.72);
+}
+.nurture-icon {
+  color: #5145a0;
+}
+.nurture-note {
+  min-height: 1.45em;
+  margin-top: 10rpx;
 }
 .section {
   font-size: 34rpx;
@@ -172,9 +303,7 @@ page {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4rpx 8rpx;
   padding: 12rpx;
-  border: 2rpx solid #e4d8bf;
-  border-radius: 24rpx;
-  background: #fffbef;
+  border-radius: 30rpx;
 }
 .garden .play-shelf button {
   min-height: 116rpx;
@@ -195,11 +324,10 @@ page {
   font-weight: 650;
 }
 .garden .peach {
-  background: #efe0c8;
-  color: #664c37;
+  background: linear-gradient(145deg, #fff8f4a6, #f8e7ff6b);
 }
 .garden .green {
-  background: #dbe6da;
+  background: linear-gradient(145deg, #eef6ffa6, #e8e5ff6b);
 }
 .stamp-art {
   display: grid;
@@ -209,7 +337,7 @@ page {
   width: 52rpx;
   height: 52rpx;
   padding: 4rpx;
-  background: #fff9ea;
+  background: rgba(255, 255, 255, 0.52);
   transform: rotate(-7deg);
 }
 .stamp-art image {
@@ -234,14 +362,14 @@ page {
 .muted,
 .copy,
 .notice {
-  color: #536862;
+  color: var(--garden-soft-ink);
   font-size: 26rpx;
   line-height: 1.65;
   margin: 12rpx 0 20rpx;
 }
 .copy {
   font-size: 30rpx;
-  color: #364e4b;
+  color: #25233d;
 }
 .notice {
   font-size: 24rpx;
@@ -257,7 +385,8 @@ page {
 .welcome,
 .panel,
 .result {
-  padding: 30rpx 12rpx;
+  border-radius: 34rpx;
+  padding: 26rpx;
 }
 .welcome button,
 .panel button,
@@ -271,22 +400,19 @@ page {
   justify-content: space-between;
   text-align: left;
   margin: 8rpx 0;
-  background: #fffdf6;
 }
 .line text {
   font-size: 24rpx;
 }
 .garden .resume {
   width: 100%;
-  background: #e4eedc;
 }
 .puzzleboard,
 .windboard {
   display: grid;
   gap: 4rpx;
   padding: 12rpx;
-  background: #e1d8bd;
-  border-radius: 20rpx;
+  border-radius: 30rpx;
   margin: 26rpx auto;
   max-width: 580rpx;
 }
@@ -308,8 +434,8 @@ page {
 }
 .puzzle-slot text {
   position: absolute;
-  background: #fff9e3;
-  color: #3f5450;
+  background: rgba(253, 249, 255, 0.82);
+  color: #25233d;
   padding: 2rpx 10rpx;
   border-radius: 8rpx;
 }
@@ -318,8 +444,7 @@ page {
 }
 .garden .hint,
 .garden .chosen {
-  outline: 3px solid #b87030;
-  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2rpx #7668c1;
 }
 .tray {
   margin: 0 auto 28rpx;
@@ -328,7 +453,7 @@ page {
 .garden .tile {
   height: 118rpx;
   padding: 5rpx;
-  background: white;
+  background: rgba(255, 255, 255, 0.62);
 }
 .dragging {
   position: fixed;
@@ -340,17 +465,17 @@ page {
 }
 .garden .wind-cell {
   height: 120rpx;
-  background: #faf7e4;
-  color: #54766e;
+  background: rgba(249, 244, 255, 0.72);
+  color: #5d5a7e;
   font: 75rpx/1 monospace;
 }
 .garden .rock {
-  background: #e7e4d7;
-  color: #a2a495;
+  background: rgba(227, 224, 241, 0.52);
+  color: #706887;
 }
 .garden .lit {
-  background: #c6ddc5;
-  color: #254e46;
+  background: rgba(208, 203, 250, 0.9);
+  color: #3c3377;
 }
 .end {
   position: absolute;
@@ -360,8 +485,6 @@ page {
 }
 .result {
   text-align: center;
-  background: #e6ecdb;
-  border-radius: 25rpx;
 }
 .result-cloud {
   margin: 0 auto;
@@ -380,16 +503,16 @@ page {
 .entry {
   display: flex;
   gap: 22rpx;
-  border-bottom: 1px solid #d6d9c9;
+  box-shadow: inset 0 -1rpx rgba(107, 94, 161, 0.17);
   padding: 18rpx 6rpx;
 }
 .entry .muted {
   margin: 0;
 }
 .mark {
-  color: #986c36;
+  color: #554594;
   font-size: 34rpx;
 }
 .garden .danger {
-  color: #864b39;
+  color: #863961;
 }

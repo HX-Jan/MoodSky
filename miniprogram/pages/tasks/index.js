@@ -279,7 +279,7 @@ const pageDefinition = {
           ? '本次任务体验中'
           : '浏览示例建议'
         : authenticated
-          ? '合成账号已登录'
+          ? '正在使用演示账号'
           : '游客浏览',
       toggleLabel: this.data.isExperience
         ? authenticated

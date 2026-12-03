@@ -1,0 +1,196 @@
+/* Mood Aura UI v5.0 — Ethereal Cloud-Veil & Cute Rounded Typography Web Tokens */
+@font-face {
+  font-family: 'MoodCuteDisplay';
+  src: url('../assets/mood-cute-display.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MoodCuteBody';
+  src: url('../assets/mood-cute-body.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ma-sky-top: #636ea0;
+  --ma-sky-mid: #a9aad4;
+  --ma-sky-lavender: #d2cbe6;
+  --ma-sky-bottom: #eadceb;
+  --ma-canvas: #f2eef9;
+  --ma-canvas-gradient:
+    radial-gradient(circle at 82% 14%, rgba(246, 206, 206, 0.48), transparent 44%),
+    radial-gradient(circle at 14% 68%, rgba(232, 198, 228, 0.5), transparent 48%),
+    linear-gradient(180deg, #636ea0 0%, #a9aad4 28%, #d2cbe6 62%, #eadceb 100%);
+
+  --ma-surface: #ffffff;
+  --ma-surface-glass: rgba(255, 255, 255, 0.3);
+  --ma-surface-glass-strong: rgba(255, 255, 255, 0.48);
+  --ma-surface-gauze: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(249, 244, 255, 0.22) 52%,
+    rgba(255, 240, 248, 0.28) 100%
+  );
+  --ma-surface-gauze-strong: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(250, 246, 255, 0.34) 100%
+  );
+  --ma-surface-gauze-tile: rgba(255, 255, 255, 0.22);
+  --ma-surface-muted: rgba(255, 255, 255, 0.24);
+
+  --ma-text: #262344;
+  --ma-text-secondary: #4a466b;
+  --ma-text-muted: #66628a;
+  --ma-sky-text: #ffffff;
+
+  --ma-cta-start: #5d57ce;
+  --ma-cta-end: #8674e6;
+  --ma-cta-gradient: linear-gradient(
+    135deg,
+    rgba(104, 98, 222, 0.92) 0%,
+    rgba(152, 134, 242, 0.88) 100%
+  );
+  --ma-cta-ink: #ffffff;
+
+  --ma-primary: #5d57ce;
+  --ma-brand-soft: #ece9fa;
+  --ma-brand-ink: #4c45b5;
+
+  --ma-dock-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(250, 244, 255, 0.26) 100%
+  );
+  --ma-dock-active-gradient: linear-gradient(
+    135deg,
+    rgba(100, 94, 212, 0.94) 0%,
+    rgba(141, 122, 232, 0.9) 100%
+  );
+  --ma-dock-active-ink: #ffffff;
+
+  --ma-border-glass: rgba(255, 255, 255, 0.3);
+  --ma-border-gauze: rgba(255, 255, 255, 0.22);
+  --ma-border: rgba(255, 255, 255, 0.28);
+  --ma-danger: #b33b55;
+  --ma-danger-soft: #fcecf0;
+
+  --ma-sunny-bg: #fff4d9;
+  --ma-sunny-border: #e8c15d;
+  --ma-sunny-ink: #6a4d0d;
+
+  --ma-partly-bg: #eaf6ef;
+  --ma-partly-border: #8ccba8;
+  --ma-partly-ink: #26533d;
+
+  --ma-cloudy-bg: #eceefb;
+  --ma-cloudy-border: #a5b2e6;
+  --ma-cloudy-ink: #343d6e;
+
+  --ma-rainy-bg: #e4f1fe;
+  --ma-rainy-border: #82bbe9;
+  --ma-rainy-ink: #1e4d7b;
+
+  --ma-stormy-bg: #efe8fa;
+  --ma-stormy-border: #b39ce8;
+  --ma-stormy-ink: #463578;
+
+  --ma-typhoon-bg: #fceaf0;
+  --ma-typhoon-border: #e699b1;
+  --ma-typhoon-ink: #752b46;
+
+  --ma-custom-bg: #f8e8f6;
+  --ma-custom-border: #dba0d4;
+  --ma-custom-ink: #6a2c63;
+
+  --ma-radius-card: 21px;
+  --ma-radius-tile: 16px;
+  --ma-radius-pill: 999px;
+  --ma-shadow-card:
+    inset 0 0 22px rgba(255, 255, 255, 0.28), 0 0 24px rgba(248, 240, 255, 0.24),
+    0 10px 26px rgba(96, 84, 146, 0.07);
+  --ma-shadow-dock:
+    inset 0 0 20px rgba(255, 255, 255, 0.3), 0 0 22px rgba(248, 240, 255, 0.24),
+    0 10px 26px rgba(84, 72, 132, 0.1);
+  --ma-shadow-cta: 0 6px 18px rgba(104, 98, 222, 0.26);
+  --ma-font-display:
+    'MoodCuteDisplay', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
+    sans-serif;
+  --ma-font-ui:
+    'MoodCuteBody', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
+    sans-serif;
+}
+
+.ma-card {
+  background: var(--ma-surface-gauze);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  border: 1px solid var(--ma-border-gauze);
+  border-radius: var(--ma-radius-card);
+  box-shadow: var(--ma-shadow-card);
+}
+
+.ma-pill-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--ma-radius-pill);
+  background: var(--ma-cta-gradient);
+  color: var(--ma-cta-ink);
+  font-weight: 700;
+  box-shadow:
+    var(--ma-shadow-cta),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  cursor: pointer;
+}
+
+.ma-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ma-border-glass);
+  border-radius: var(--ma-radius-pill);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--ma-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ma-pill-track {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--ma-radius-pill);
+  background: rgba(255, 255, 255, 0.36);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.ma-pill-tab {
+  border: 0;
+  border-radius: var(--ma-radius-pill);
+  background: transparent;
+  color: rgba(45, 43, 74, 0.8);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ma-pill-tab.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ma-brand-ink);
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(75, 68, 122, 0.12);
+}
+
+.ma-floating-dock {
+  background: var(--ma-dock-bg);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid var(--ma-border-gauze);
+  border-radius: var(--ma-radius-pill);
+  box-shadow: var(--ma-shadow-dock);
+}

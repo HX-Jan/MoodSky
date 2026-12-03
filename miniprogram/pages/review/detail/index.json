@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "记录详情" }
+{
+  "navigationBarTitleText": "记录详情",
+  "navigationBarBackgroundColor": "#636EA0",
+  "navigationBarTextStyle": "white"
+}

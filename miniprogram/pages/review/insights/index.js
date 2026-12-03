@@ -6,7 +6,7 @@ const {
 } = require('../../../modules/share/app-share');
 // 分布与时间线（W1 Z04）。三项统计展示规则：
 // 1) 分母始终为实际记录数 recordCount（不是窗口天数）；2) 缺失日期留白，不补天气；
-// 3) 记录不足 3 条不输出趋势结论。支持固定合成样例（0/2/3 条）与当前演示数据两种来源，
+// 3) 记录不足 3 条不输出趋势结论。支持固定合成样例（0/2/3 条）与这次体验的记录两种来源，
 // 以及 7/30/90 天窗口切换，便于 Yuen、Xiang Hong 核对统计口径。
 const environment = require('../../../config/environment.local');
 const { isExperience } = require('../../../config/experience');
@@ -25,7 +25,7 @@ const {
 } = require('../../../modules/review/reader');
 
 const SAMPLES = [
-  { id: 'live', label: '当前演示数据' },
+  { id: 'live', label: '这次体验的记录' },
   ...Object.entries(INSIGHT_FIXTURES).map(([id, fixture]) => ({
     id,
     label: fixture.entries.length + ' 条记录示例',

@@ -1,18 +1,26 @@
 .task-page {
-  padding: 32rpx 24rpx 56rpx;
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: transparent;
+  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
 }
 
 .demo-banner {
-  padding: 12rpx 18rpx;
+  padding: 14rpx 22rpx;
   margin-bottom: 20rpx;
-  color: var(--color-primary);
-  background: var(--color-brand-soft);
-  border-radius: 12rpx;
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.42);
+  border: 1rpx solid rgba(255, 255, 255, 0.64);
+  border-radius: var(--radius-control);
   font-size: 24rpx;
   line-height: 1.6;
 }
 .mode-card {
   margin-bottom: 20rpx;
+  border: 2rpx solid var(--color-border-glass);
+  box-shadow: var(--shadow-card);
 }
 .mode-row {
   display: flex;
@@ -20,7 +28,7 @@
   justify-content: space-between;
   margin-top: 28rpx;
   padding-top: 24rpx;
-  border-top: 2rpx solid #edf0f6;
+  border-top: 2rpx solid var(--color-border);
 }
 .mode-label {
   margin-top: 4rpx;
@@ -29,11 +37,12 @@
 }
 .mode-button {
   margin: 0;
-  padding: 12rpx 18rpx;
-  color: var(--color-primary);
-  background: #edf1ff;
-  border-radius: 12rpx;
+  padding: 12rpx 22rpx;
+  color: var(--color-text);
+  background: var(--color-brand-soft);
+  border-radius: var(--radius-pill);
   font-size: 24rpx;
+  font-weight: 600;
   line-height: 1.6;
 }
 .notice {
@@ -43,35 +52,48 @@
   line-height: 1.7;
 }
 .notice-success {
-  color: #28634a;
+  color: var(--color-partly-ink);
 }
 .notice-warning {
-  color: #a33a42;
+  color: var(--color-danger);
 }
 .view-tabs {
   display: flex;
-  margin: 4rpx 0 20rpx;
-  border-bottom: 2rpx solid #e4e9f3;
+  gap: 6rpx;
+  padding: 6rpx;
+  margin: 6rpx 0 22rpx;
+  background: var(--surface-veil);
+  backdrop-filter: blur(26px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-veil-edge);
 }
 .view-tab {
+  font-family: var(--font-display, var(--font-ui));
   flex: 1;
   margin: 0;
   padding: 14rpx 8rpx;
   color: var(--color-muted);
   background: transparent;
-  border-radius: 0;
+  border-radius: var(--radius-pill);
   font-size: 27rpx;
-  line-height: 1.6;
+  font-weight: 500;
+  line-height: 1.5;
 }
 .view-tab--active {
-  color: var(--color-primary);
-  border-bottom: 4rpx solid var(--color-primary);
+  color: var(--color-brand-ink);
+  background: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(75, 68, 122, 0.12);
 }
 .task-card {
-  padding: 26rpx 22rpx;
-  margin-bottom: 18rpx;
-  background: var(--color-surface);
+  padding: 28rpx 26rpx;
+  margin-bottom: 20rpx;
+  background: var(--surface-veil);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-veil-edge);
 }
 .task-card-heading {
   display: flex;
@@ -82,22 +104,23 @@
   flex: 1;
   padding-right: 16rpx;
   color: var(--color-text);
-  font-size: 30rpx;
-  font-weight: 600;
-  line-height: 1.5;
+  font-size: 31rpx;
+  font-weight: 700;
+  line-height: 1.45;
 }
 .task-state {
   flex: none;
-  padding: 6rpx 12rpx;
-  color: var(--color-primary);
+  padding: 6rpx 18rpx;
+  color: var(--color-brand-ink);
   background: var(--color-brand-soft);
-  border-radius: 10rpx;
+  border-radius: var(--radius-pill);
   font-size: 22rpx;
+  font-weight: 600;
   line-height: 1.5;
 }
 .task-state--completed {
-  color: #28634a;
-  background: #e6f3eb;
+  color: var(--color-partly-ink);
+  background: var(--color-partly);
 }
 .task-state--skipped,
 .task-state--replaced {
@@ -133,11 +156,12 @@
 }
 .task-button {
   margin: 0;
-  padding: 12rpx 20rpx;
-  color: var(--color-primary);
+  padding: 12rpx 24rpx;
+  color: var(--color-brand-ink);
   background: var(--color-brand-soft);
-  border-radius: 12rpx;
+  border-radius: var(--radius-pill);
   font-size: 25rpx;
+  font-weight: 600;
   line-height: 1.6;
 }
 .task-button.task-choice {
@@ -150,10 +174,12 @@
   background: transparent;
 }
 .task-choice-label {
-  padding: 5rpx 24rpx;
-  border: 1px solid var(--color-border);
+  padding: 8rpx 26rpx;
+  border: 1rpx solid transparent;
   border-radius: 999rpx;
   background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+  font-weight: 600;
   white-space: nowrap;
 }
 .task-choice--pressed:not([disabled]) .task-choice-label {
@@ -163,8 +189,9 @@
   background: var(--color-background);
 }
 .task-button--primary {
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--color-cta-ink);
+  background: var(--gradient-cta);
+  box-shadow: var(--shadow-cta);
 }
 .login-required {
   margin-top: 16rpx;
@@ -211,11 +238,12 @@
   margin: 16rpx 0;
 }
 
-/* Use the submitted W1 type and card spacing on secondary pages too. */
+/* Mood Aura UI spacing on secondary pages. */
 .page,
 .review-page,
 .task-page {
   font-family: var(--font-ui);
-  padding-left: 46rpx;
-  padding-right: 46rpx;
+  padding-left: 40rpx;
+  padding-right: 40rpx;
+  padding-bottom: calc(186rpx + env(safe-area-inset-bottom));
 }

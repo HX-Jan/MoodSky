@@ -102,7 +102,7 @@ const pageDefinition = {
       }
       this.setData({ months, error: '' });
     } catch (error) {
-      this.setData({ error: error && error.message ? error.message : '月份列表读取失败。' });
+      this.setData({ error: error && error.message ? error.message : '月份没加载出来，请再试。' });
     }
   },
   onMonthTap(event) {

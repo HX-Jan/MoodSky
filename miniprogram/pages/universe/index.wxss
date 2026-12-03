@@ -1,5 +1,10 @@
 .universe-page {
-  padding: 26rpx 46rpx calc(180rpx + env(safe-area-inset-bottom));
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: transparent;
+  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
 }
 .day-cell-pressed {
   opacity: 0.65;
@@ -31,7 +36,8 @@
   gap: 10rpx;
   align-items: center;
   font-size: 25rpx;
-  color: var(--color-primary);
+  color: var(--color-subtle);
+  font-weight: 500;
 }
 .privacy-label image {
   width: 25rpx;
@@ -39,29 +45,41 @@
 }
 .view-tabs {
   display: flex;
-  gap: 18rpx;
-  margin-bottom: 38rpx;
+  gap: 6rpx;
+  padding: 6rpx;
+  background: var(--surface-veil);
+  backdrop-filter: blur(26px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
+  border-radius: var(--radius-pill);
+  margin-bottom: 26rpx;
+  box-shadow: var(--shadow-veil-edge);
 }
 .view-tab {
+  font-family: var(--font-display, var(--font-ui));
   flex: 1;
-  padding: 20rpx;
+  padding: 14rpx 20rpx;
   text-align: center;
-  background: #fff;
-  border: 1rpx solid var(--color-border);
-  border-radius: 24rpx;
-  font-size: 28rpx;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 27rpx;
   color: var(--color-muted);
   line-height: 1.5;
   margin: 0;
 }
 .view-tab.active {
-  background: var(--color-brand-soft);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-brand-ink);
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(75, 68, 122, 0.12);
 }
 .calendar-card {
-  padding: 20rpx 23rpx;
-  border-radius: 38rpx;
+  padding: 24rpx 24rpx 26rpx;
+  border-radius: var(--radius-card);
+  border: 1rpx solid var(--border-veil);
+  background: var(--surface-veil);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  box-shadow: var(--shadow-veil-edge);
 }
 .month-nav {
   display: flex;
@@ -104,9 +122,9 @@
 .day-cell {
   flex: 1;
   min-width: 0;
-  height: 90rpx;
-  margin: 3rpx 2rpx;
-  border-radius: 19rpx;
+  height: 92rpx;
+  margin: 4rpx 3rpx;
+  border-radius: 22rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -116,27 +134,35 @@
 .day-number {
   font-size: 23rpx;
   line-height: 1.3;
+  font-weight: 600;
 }
 .day-cell--recorded.weather-SUNNY {
   background: var(--color-sunny);
+  color: var(--color-sunny-ink);
 }
 .day-cell--recorded.weather-PARTLY_CLOUDY {
   background: var(--color-partly);
+  color: var(--color-partly-ink);
 }
 .day-cell--recorded.weather-CLOUDY {
   background: var(--color-cloudy);
+  color: var(--color-cloudy-ink);
 }
 .day-cell--recorded.weather-RAINY {
   background: var(--color-rainy);
+  color: var(--color-rainy-ink);
 }
 .day-cell--recorded.weather-STORMY {
   background: var(--color-stormy);
+  color: var(--color-stormy-ink);
 }
 .day-cell--recorded.weather-TYPHOON {
-  background: var(--color-stormy);
+  background: var(--color-typhoon);
+  color: var(--color-typhoon-ink);
 }
 .day-cell--recorded.weather-CUSTOM {
-  background: var(--color-brand-soft);
+  background: var(--color-custom);
+  color: var(--color-custom-ink);
 }
 .day-cell--today {
   border: 2rpx solid var(--color-primary);
@@ -145,8 +171,8 @@
   background: transparent;
 }
 .day-icon {
-  width: 35rpx;
-  height: 35rpx;
+  width: 40rpx;
+  height: 40rpx;
 }
 .day-label {
   display: none;
@@ -268,9 +294,13 @@
 
 .expansion-page .month-privacy {
   margin: 0;
-  padding: 10rpx 24rpx 0;
+  padding: 18rpx 26rpx 0;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
-  background: var(--color-surface);
+  border: 1rpx solid var(--border-veil);
+  border-bottom: 0;
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  box-shadow: none;
   justify-content: space-between;
   gap: 0 12rpx;
 }
@@ -285,10 +315,11 @@
 }
 
 .expansion-page .month-title {
+  font-family: var(--font-display, var(--font-ui));
   padding: 0 6rpx;
   color: var(--color-text);
-  font-size: 31rpx;
-  font-weight: 650;
+  font-size: 32rpx;
+  font-weight: 600;
 }
 
 .expansion-page .month-button {
@@ -302,18 +333,24 @@
 
 .expansion-page .calendar-card {
   border-radius: 0 0 var(--radius-card) var(--radius-card);
+  border: 1rpx solid var(--border-veil);
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  box-shadow: 0 16rpx 40rpx rgba(96, 84, 146, 0.07);
 }
 
 .expansion-page .calendar-signin {
   text-align: center;
-  background: var(--color-brand-soft);
-  padding: 38rpx 28rpx 34rpx;
+  background: var(--surface-gauze-strong);
+  backdrop-filter: blur(22px) saturate(140%);
+  padding: 40rpx 28rpx 36rpx;
 }
 .calendar-signin image {
   display: block;
-  height: 104rpx;
-  width: 104rpx;
-  margin: 0 auto 10rpx;
+  height: 112rpx;
+  width: 112rpx;
+  margin: 0 auto 12rpx;
 }
 .calendar-signin-title,
 .emotion-title {
@@ -330,11 +367,13 @@
 .expansion-page .emotion-summary .entry-button {
   width: fit-content;
   min-height: 44px;
-  min-width: 200rpx;
-  padding: 0 24rpx;
-  border-radius: 99rpx;
-  color: #fff;
-  background: var(--color-primary);
+  min-width: 220rpx;
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  color: var(--color-cta-ink);
+  background: var(--gradient-cta);
+  font-weight: 700;
+  box-shadow: var(--shadow-cta);
 }
 .expansion-page .calendar-card .day-cell--recorded {
   min-height: 44px;
@@ -353,16 +392,17 @@
 .emotion-chip {
   display: flex;
   align-items: center;
-  gap: 6rpx;
-  border-radius: 99rpx;
-  padding: 3rpx 11rpx;
+  gap: 8rpx;
+  border-radius: 999rpx;
+  padding: 6rpx 16rpx;
   background: var(--color-brand-soft);
-  color: var(--color-primary);
+  color: var(--color-brand-ink);
   font-size: 24rpx;
+  font-weight: 500;
 }
 .emotion-chip image {
-  width: 32rpx;
-  height: 32rpx;
+  width: 34rpx;
+  height: 34rpx;
 }
 
 .garden-entry {
@@ -371,10 +411,13 @@
   gap: 20rpx;
   width: 100%;
   margin: 8rpx 0 22rpx;
-  padding: 12rpx;
-  color: #35524a;
-  background: #e7edde;
-  border-radius: 22rpx;
+  padding: 18rpx 20rpx;
+  color: var(--color-muted);
+  background: var(--surface-veil);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
+  border-radius: 36rpx;
+  box-shadow: var(--shadow-veil-edge);
   text-align: left;
   font-size: 23rpx;
   line-height: 1.5;
@@ -382,15 +425,25 @@
 .garden-entry image {
   width: 108rpx;
   height: 86rpx;
-  border-radius: 14rpx;
+  border-radius: 18rpx;
   flex-shrink: 0;
 }
 .garden-entry-name {
-  font-weight: 700;
-  font-size: 30rpx;
+  font-family: var(--font-display, var(--font-ui));
+  font-weight: 600;
+  font-size: 31rpx;
+  color: var(--color-text);
 }
 .garden-arrow {
   margin-left: auto;
-  margin-right: 14rpx;
-  font-size: 36rpx;
+  margin-right: 6rpx;
+  width: 46rpx;
+  height: 46rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
 }

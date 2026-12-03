@@ -43,11 +43,14 @@ function createPreview(platform) {
   const { createExpansionWorkspace } = require('../../shared/expansion-workspace');
   let codeSequence = 0;
   const nextCode = () => (++codeSequence).toString(16).padStart(16, '0');
-  const workspace = createExpansionWorkspace({
+  const options = {
     templates: TEMPLATES,
     generateFriendCode: nextCode,
     allowExternalCard: () => true,
     canCheckIn: () => true,
+  };
+  let workspace = createExpansionWorkspace({
+    ...options,
     state: {
       profiles: PROFILES.map(({ id, name }) => [
         id,
@@ -78,18 +81,18 @@ function createPreview(platform) {
       return draft?.actor === actor && draft.date === date ? draft.entry : undefined;
     },
     call(actor, action, payload) {
-      const result = workspace.dispatch(actor, {
-        action,
-        payload,
-        requestId: 'preview-' + ++requestSequence,
-      });
-      if (action === 'profile.saveTag' || action === 'profile.deleteTag') {
-        platform?.setStorageSync?.(
+      const request = { action, payload, requestId: 'preview-' + ++requestSequence };
+      if (platform?.setStorageSync && ['profile.saveTag', 'profile.deleteTag'].includes(action)) {
+        const staged = createExpansionWorkspace({ ...options, state: workspace.snapshot() });
+        const result = staged.dispatch(actor, request);
+        platform.setStorageSync(
           tagStorageKey(actor),
-          workspace.dispatch(actor, { action: 'profile.tags' }),
+          staged.dispatch(actor, { action: 'profile.tags' }),
         );
+        workspace = staged;
+        return result;
       }
-      return result;
+      return workspace.dispatch(actor, request);
     },
   };
 }

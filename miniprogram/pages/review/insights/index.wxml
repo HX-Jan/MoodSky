@@ -1,6 +1,7 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view class="page review-page">
   <view class="title">天气回顾</view>
 
@@ -9,10 +10,10 @@
   </view>
 
   <block wx:if="{{reviewEnabled}}">
-    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '功能体验 · 记录与示例仅本次保留，未同步云端' : '本地演示 · 合成数据仅保留在本次会话'}}</view>
+    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '体验记录只在这次打开时保留' : '本地演示 · 记录只在这次打开时保留'}}</view>
 
     <view class="picker-row" wx:if="{{isDemo && !isExperience}}">
-      <text class="picker-caption">数据来源</text>
+      <text class="picker-caption">查看哪组记录</text>
       <view class="picker-options">
         <button class="picker-option {{sampleId === item.id ? 'picker-option--active' : ''}} button-motion {{buttonMotionStates['b1' + '_' + index]}}" wx:for="{{samples}}" wx:key="id" data-id="{{item.id}}" bindtap="onSampleTap" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b1' + '_' + index}}"
@@ -62,14 +63,14 @@
             </view>
             <text class="dist-count">{{item.ratioText}}</text>
           </view>
-          <view class="rule-note">按有记录的天数统计。</view>
+          <view class="rule-note">只统计记过心情的日子。</view>
         </block>
         <view class="empty-note" wx:if="{{distributionEmpty}}">这段时间还没有记录。</view>
         <view class="rule-note" wx:if="{{!distributionEmpty}}">{{blankText}}</view>
       </view>
 
       <view class="card">
-        <view class="field-heading">记录时间线</view>
+        <view class="field-heading">按日期回顾</view>
         <block wx:if="{{timelineItems.length > 0}}">
           <view class="timeline-item" wx:for="{{timelineItems}}" wx:key="key">
             <text class="timeline-date">{{item.date}}</text>

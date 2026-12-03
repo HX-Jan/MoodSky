@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "私人天气记录",
-  "navigationBarBackgroundColor": "#FAF8F3",
-  "backgroundColor": "#FAF8F3"
+  "navigationBarBackgroundColor": "#636EA0",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#EADCEB"
 }

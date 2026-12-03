@@ -1,1 +1,33 @@
 @import '../today/index.wxss';
+
+.page {
+  font-family: var(--font-ui);
+  color: #25233d;
+}
+.field-heading,
+button {
+  font-family: var(--font-display, var(--font-ui));
+}
+.page .card {
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+}
+
+.sky-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 255, 0.78),
+    rgba(248, 244, 255, 0.58) 52%,
+    rgba(248, 244, 255, 0.38)
+  );
+}
+.sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
