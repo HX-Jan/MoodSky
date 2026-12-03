@@ -9,6 +9,8 @@
 3. **离线可爱圆润中文字体（`assets/mood-cute-display.woff` / `assets/mood-cute-body.woff`）**：采用 OFL 开源站酷快乐体（`MoodCuteDisplay`）与霞鹜漫黑体（`MoodCuteBody`）子集化封装，标题圆润 Q 弹、正文温柔易读。
 4. **定制 3D 软陶情绪角色（`assets/`）**：7 种天气 256×256 透明底 3D 软陶小精灵与 16 枚圆润界面图标。
 
+字体子集以 MoodCuteDisplay 和 MoodCuteBody 名称分发。许可与版权声明见[站酷快乐体](../../miniprogram/assets/mood-aura/licenses/zcool-kuaile-OFL.txt)和[霞鹜漫黑](../../miniprogram/assets/mood-aura/licenses/lxgw-marker-gothic-OFL.txt)。
+
 ## 二、校验
 
 ```bash
