@@ -35,17 +35,6 @@ const features = [
   ['clay', '捏小云', 'clay'],
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
-const studioLines = {
-  wardrobe: ['这身合不合身？', '背后也帮我瞧瞧。'],
-  shop: ['窗边留个位置给我。', '我坐这儿刚刚好。'],
-  friends: ['再摸一小下。', '你手心暖暖的。'],
-  umbrella: ['往伞里挤一挤。', '听，雨落在伞上了。'],
-  music: ['叮，我也会。', '再敲一声给我听。'],
-  hide: ['嘘，下次替我保密。', '我的脚尖露出来了？'],
-  clay: ['轻点，怕痒。', '把我揉圆一点。'],
-  photo: ['这边脸上镜！', '我刚才眨眼了吗？'],
-  result: ['过啦！击个掌。', '手心都拍热啦。'],
-};
 const closetTabs = [
   ['body', '衣服'],
   ['head', '帽子'],
@@ -122,16 +111,10 @@ function previewPlacement(save, pick, dest) {
 const methods = {
   greetInStudio() {
     const { screen, found, shooting } = this.data;
-    if (
-      !this.current() ||
-      !studioLines[screen] ||
-      this._studioDragged ||
-      shooting ||
-      (screen === 'hide' && !found)
-    ) {
+    if (!this.current() || this._studioDragged || shooting || (screen === 'hide' && !found)) {
       return;
     }
-    this.showCloudGreeting(studioLines[screen]);
+    this.showCloudGreeting();
   },
   stopStudio() {
     this._greetingTurn = 0;

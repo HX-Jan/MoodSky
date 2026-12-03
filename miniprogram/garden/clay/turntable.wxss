@@ -1,3 +1,9 @@
+@import '../reactions.wxss';
+.mirror-doll {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .turn-stage {
   height: 320rpx;
   position: relative;

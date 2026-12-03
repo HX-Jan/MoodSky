@@ -1,3 +1,4 @@
+@import './reactions.wxss';
 @import './studio.wxss';
 @import './rooms.wxss';
 page {
@@ -719,6 +720,7 @@ page {
 }
 
 .garden .bell-rail {
+  pointer-events: none;
   left: 12%;
   right: 19%;
   top: 2.9%;
@@ -730,6 +732,9 @@ page {
   background: transparent;
   box-shadow: none;
   min-height: 44px;
+}
+.garden .bell-key {
+  pointer-events: auto;
 }
 .garden .bell-key::after {
   border: none;
@@ -800,4 +805,14 @@ page {
   left: 26%;
   right: 26%;
   height: 5%;
+}
+
+/* The reaction moves the outfit as one piece, including the ears and hat. */
+.reacting .cloud-body {
+  rotate: none;
+  translate: none;
+}
+.reacting .cloud-body.pose-listen .hat,
+.reacting .cloud-body.pose-listen .ears {
+  transform: none;
 }

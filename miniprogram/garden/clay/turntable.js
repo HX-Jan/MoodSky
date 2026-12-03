@@ -5,6 +5,7 @@ Component({
     scene: { type: String, value: 'sun' },
     wear: { type: Object, value: null },
     shape: { type: String, value: 'round' },
+    motion: { type: String, value: '' },
     reaction: { type: String, value: '' },
   },
   observers: {

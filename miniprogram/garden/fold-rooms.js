@@ -1,3 +1,4 @@
+const { reactionFor } = require('./reactions');
 const { foldFrame, animateFold } = require('./paper-fold');
 const rooms = [
   { id: 'closet', name: '小云衣帽间', action: '拉开衣柜', screen: 'wardrobe', x: 34, y: 23 },
@@ -19,23 +20,19 @@ function step(index, direction) {
 }
 const methods = {
   greetInRoom() {
-    const { roomIndex, save, folding } = this.data;
-    if (folding) {
+    if (!this.data.folding) {
+      this.showCloudGreeting();
+    }
+  },
+  showCloudGreeting() {
+    const turn = this._greetingTurn || 0;
+    const greeting = reactionFor(this.data, turn);
+    if (!greeting) {
       return;
     }
-    const lines = [
-      [save.wear.head === 'boat' ? '我的小船歪了吗？' : '摸摸这边的云。', '嘿，另一边也要。'],
-      ['嘘，听见风铃了吗？', '叮。刚才那声是我。'],
-      ['我摆好啦，拍吧。', '刚才是不是眨眼了？'],
-      ['这儿软，坐我旁边。', '风把我吹蓬了。'],
-    ];
-    this.showCloudGreeting(lines[roomIndex]);
-  },
-  showCloudGreeting(lines) {
-    const turn = this._greetingTurn || 0;
     this._greetingTurn = 1 - turn;
     clearTimeout(this._greetingTimer);
-    this.setData({ greeting: { line: lines[turn], pose: turn ? 'laugh' : 'wink' } });
+    this.setData({ greeting });
     this._greetingTimer = setTimeout(() => this.clearCloudGreeting(), 3400);
   },
   clearCloudGreeting() {
