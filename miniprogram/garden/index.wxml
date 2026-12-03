@@ -275,7 +275,7 @@
     <view wx:if="{{shooting}}" class="camera-status" role="status">
       <text class="shot-number">第 {{frames.length + (shutterFlash ? 0 : 1)}} / 3 张</text>
       <text wx:if="{{countdown}}" class="countdown-number" wx:key="*this" wx:for="{{[countdown]}}">{{item}}</text>
-      <text wx:elif="{{shutterFlash}}" class="shutter-flash">咔嚓！</text>
+      <text wx:if="{{shutterFlash}}" class="shutter-flash">咔嚓！</text>
     </view>
   </view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="photo-spot-{{index}}" data-i="{{index}}" bindtap="photoPosition" disabled="{{shooting}}" class="{{photoSpot===index?'active':''}}">{{item}}</button></view>
