@@ -280,6 +280,7 @@ module.exports = {
   checkInDew,
   dailyCareLimit,
   localDateKey,
+  isDateKey,
   normalizeNurture,
   getGrowthStage,
   currentStreak,

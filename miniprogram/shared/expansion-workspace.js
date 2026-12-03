@@ -11,6 +11,7 @@ const {
   checkedTagChange,
   customJournalTagLabel,
   cardAudience,
+  JOURNAL_CARD_AUDIENCES,
   invalidUnless,
   requireCondition,
   notFoundUnless,
@@ -18,6 +19,8 @@ const {
   validateExpansionRequest,
 } = require('./expansion-contract');
 const { createCollaboration } = require('./expansion-collaboration');
+
+const MAX_CARDS_PER_OWNER = 300;
 
 function createExpansionWorkspace({
   clock = Date.now,
@@ -66,7 +69,27 @@ function createExpansionWorkspace({
     notFoundUnless(entry?.owner === self);
     return entry;
   };
-  const viewEntry = ({ owner: _owner, ...entry }) => ({ ...entry, tags: entry.tags.slice() });
+  const linkedCards = (entryId) =>
+    [...cards.values()].filter(({ sourceId }) => sourceId === entryId);
+  function viewEntry({ owner: _owner, ...entry }) {
+    const card = linkedCards(entry.id).at(-1);
+    return {
+      ...entry,
+      tags: entry.tags.slice(),
+      ...(card
+        ? {
+            card: {
+              id: card.id,
+              audience: card.audience,
+              friends: card.friends.slice(),
+              published: card.published,
+              ...(card.withdrawn ? { withdrawn: true } : {}),
+              version: card.version,
+            },
+          }
+        : {}),
+    };
+  }
   const ownedCard = (self, cardId) => {
     const card = cards.get(cardId);
     notFoundUnless(card?.owner === self);
@@ -91,6 +114,9 @@ function createExpansionWorkspace({
       return true;
     }
     const friend = collaboration.isFriend(self, card.owner);
+    if (card.audience === 'FRIENDS_ALL') {
+      return friend;
+    }
     if (card.audience === 'FRIENDS_INCLUDE') {
       return friend && card.friends.includes(self);
     }
@@ -98,11 +124,18 @@ function createExpansionWorkspace({
   };
   function viewCard(
     self,
-    { id, owner, sourceId, audience, friends, fields, published, withdrawn, version },
+    { id, owner, sourceId, audience, friends, fields, privateNote, published, withdrawn, version },
   ) {
     return {
       id,
-      fields: { ...fields },
+      fields:
+        owner === self
+          ? { ...fields, ...(privateNote ? { note: privateNote } : {}) }
+          : {
+              ...(fields.weather === undefined ? {} : { weather: fields.weather }),
+              ...(fields.date === undefined ? {} : { date: fields.date }),
+              ...(fields.place === undefined ? {} : { place: fields.place }),
+            },
       author: readProfile(owner)?.name || '',
       mine: owner === self,
       ...(owner === self
@@ -141,7 +174,63 @@ function createExpansionWorkspace({
     return { ...validateJournalInput({ ...payload, tags: presets }), tags: tags.slice() };
   }
 
-  function createEntry(self, { visit, ...payload }) {
+  function requireCardCapacity(self) {
+    requireCondition(
+      [...cards.values()].filter(({ owner }) => owner === self).length < MAX_CARDS_PER_OWNER,
+      'FORBIDDEN',
+      '天气卡已达 300 张。',
+    );
+  }
+
+  function entryCardDraft(self, entry, current, audience, friends) {
+    if (audience === undefined) {
+      invalidUnless(friends === undefined, '请先选择可见范围。');
+      return null;
+    }
+    invalidUnless(
+      JOURNAL_CARD_AUDIENCES.some(({ id }) => id === audience),
+      '请选择可见范围。',
+    );
+    const selected = cardAudience(audience, friends, (id) => collaboration.isFriend(self, id));
+    if (!current) {
+      requireCardCapacity(self);
+    }
+    const card = {
+      owner: self,
+      audience,
+      friends: selected,
+      fields: {
+        weather: entry.weather,
+        date: entry.date,
+        ...(entry.visit ? { place: entry.visit } : {}),
+      },
+      published: audience !== 'SELF',
+      version: (current?.version || 0) + 1,
+    };
+    requireCondition(
+      !card.published || allowExternalCard(card),
+      'FORBIDDEN',
+      '当前环境未开放好友可见。请选择仅自己可见后再保存。',
+    );
+    const privateNote = current?.privateNote || current?.fields.note;
+    return privateNote ? { ...card, privateNote } : card;
+  }
+
+  function saveEntryCard(entryId, linked, draft) {
+    const id = linked.at(-1)?.id || nextId();
+    cards.set(id, { ...draft, id, sourceId: entryId });
+    // Older clients could create more than one card per journal. Keep those IDs
+    // for the owner, while ensuring prior sharing cannot outlive the new choice.
+    for (const previous of linked.slice(0, -1)) {
+      if (previous.published) {
+        previous.published = false;
+        previous.withdrawn = true;
+        previous.version += 1;
+      }
+    }
+  }
+
+  function createEntry(self, { visit, cardAudience: audience, cardFriends, ...payload }) {
     const input = checkedJournalInput(self, {
       ...payload,
       expectedVersion: 0,
@@ -156,20 +245,23 @@ function createExpansionWorkspace({
     );
     const checkedIn = visit ? collaboration.visited(self, visit) : null;
     invalidUnless(!checkedIn || checkedIn.date === input.date, '只能关联同一天的打卡。');
-    const id = nextId();
     const created = {
       ...input,
       ...(checkedIn ? { visit: checkedIn.title } : {}),
-      id,
       owner: self,
       createdAt: clock(),
       version: 1,
     };
-    entries.set(id, created);
+    const draft = entryCardDraft(self, created, undefined, audience, cardFriends);
+    created.id = nextId();
+    entries.set(created.id, created);
+    if (draft) {
+      saveEntryCard(created.id, [], draft);
+    }
     return viewEntry(created);
   }
 
-  function updateEntry(self, { entryId, ...payload }) {
+  function updateEntry(self, { entryId, cardAudience: audience, cardFriends, ...payload }) {
     const entry = ownedEntry(self, entryId);
     const { expectedVersion, ...input } = checkedJournalInput(self, payload, entry.tags);
     conflictUnless(entry.version === expectedVersion, '这条日记已更新，请重新查看。');
@@ -178,8 +270,14 @@ function createExpansionWorkspace({
     if (input.weatherName === undefined) {
       delete updated.weatherName;
     }
+    const linked = linkedCards(entryId);
+    const draft = entryCardDraft(self, updated, linked.at(-1), audience, cardFriends);
     entries.set(entryId, updated);
-    reconcileCards(updated);
+    if (draft) {
+      saveEntryCard(entryId, linked, draft);
+    } else {
+      syncCardWeather(linked, updated.weather);
+    }
     return viewEntry(updated);
   }
 
@@ -235,7 +333,7 @@ function createExpansionWorkspace({
     invalidUnless(visit.date === entry.date, '只能关联同一天的打卡。');
     const updated = { ...entry, visit: visit.title, version: entry.version + 1 };
     entries.set(entryId, updated);
-    reconcileCards(updated);
+    syncCardPlace(updated);
     return viewEntry(updated);
   }
 
@@ -246,28 +344,31 @@ function createExpansionWorkspace({
     delete updated.visit;
     updated.version += 1;
     entries.set(entryId, updated);
-    reconcileCards(updated, true);
+    syncCardPlace(updated);
     return viewEntry(updated);
   }
 
-  function reconcileCards(entry, unlink = false) {
-    for (const card of cards.values()) {
-      if (card.sourceId !== entry.id) {
-        continue;
-      }
-      const placeChanged = card.fields.place && card.fields.place !== entry.visit;
-      const weatherChanged = card.fields.weather && card.fields.weather !== entry.weather;
-      const erasePlace = unlink && Object.prototype.hasOwnProperty.call(card.fields, 'place');
-      if ((card.published && (placeChanged || weatherChanged)) || erasePlace) {
-        if (card.published) {
-          card.withdrawn = true;
-        }
-        card.published = false;
+  function syncCardWeather(linked, weather) {
+    for (const card of linked) {
+      if (card.fields.weather && card.fields.weather !== weather) {
+        card.fields.weather = weather;
         card.version += 1;
       }
-      if (erasePlace) {
+    }
+  }
+
+  function syncCardPlace(entry) {
+    for (const card of linkedCards(entry.id)) {
+      if (entry.visit) {
+        card.fields.place = entry.visit;
+      } else {
         delete card.fields.place;
       }
+      if (card.published && !Object.keys(card.fields).length) {
+        card.published = false;
+        card.withdrawn = true;
+      }
+      card.version += 1;
     }
   }
 
@@ -318,11 +419,7 @@ function createExpansionWorkspace({
         payload.expectedVersion === undefined || payload.expectedVersion === 0,
         '卡片已更新，请重新查看。',
       );
-      requireCondition(
-        [...cards.values()].filter(({ owner }) => owner === self).length < 100,
-        'FORBIDDEN',
-        '天气卡已达 100 张。',
-      );
+      requireCardCapacity(self);
     }
     const id = previous?.id || nextId();
     const card = {

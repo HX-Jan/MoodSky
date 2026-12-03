@@ -32,7 +32,7 @@
             <input wx:if="{{passwordMode !== 'login'}}" name="confirmPassword" class="password-field" password="{{true}}" placeholder="再次输入密码" maxlength="-1" />
             <view wx:if="{{passwordMode !== 'login'}}" class="login-help">密码至少 8 个字符。</view>
             <checkbox-group class="agreement-group" bindchange="onAgreement">
-              <label class="agreement"><checkbox value="agree" checked="{{agreed}}" color="#386e61" />我已阅读并同意<text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></label>
+              <label class="agreement"><checkbox value="agree" checked="{{agreed}}" color="#645ed4" />我已阅读并同意<text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></label>
             </checkbox-group>
             <button class="login-button" form-type="submit" loading="{{wechatLoginBusy}}" disabled="{{wechatLoginBusy || passwordPreview}}">{{passwordMode === 'register' ? '注册' : passwordMode === 'recover' ? '重置密码' : '登录'}}</button>
           </form>
@@ -46,7 +46,7 @@
       <view class="login-help">{{wechatAuthenticated ? '已登录，可继续查看记录。' : registrationAvailable ? '重新注册将创建空账号，旧数据不会恢复。' : phoneLoginEnabled ? '首次用这个手机号登录会创建账号。' : '首次用微信登录会创建账号。'}}</view>
       <checkbox-group class="agreement-group" bindchange="onAgreement">
         <label class="agreement">
-          <checkbox value="agree" checked="{{agreed}}" color="#386e61" aria-label="同意隐私保护指引" />
+          <checkbox value="agree" checked="{{agreed}}" color="#645ed4" aria-label="同意隐私保护指引" />
           <view><text>我已阅读并同意</text><text class="privacy-link" catchtap="onPrivacy">《隐私保护指引》</text></view>
         </label>
       </checkbox-group>

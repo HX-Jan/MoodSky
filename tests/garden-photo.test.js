@@ -12,6 +12,7 @@ function booth() {
     _visit: 1,
     data: { ...initialView, save: initial(), screen: 'photo' },
     current: () => true,
+    stopGardenFeedback() {},
     setData(changes) {
       Object.assign(this.data, changes);
     },
@@ -30,21 +31,23 @@ test('the booth counts down for each saved pose and a retake needs a fresh repla
     for (const countdown of [3, 2, 1]) {
       assert.equal(page.data.countdown, countdown);
       assert.equal(page.data.frames.length, i);
-      t.mock.timers.tick(1000);
+      t.mock.timers.tick(950);
     }
     assert.equal(page.data.frames[i].pose, pose);
     if (i < 2) {
       t.mock.timers.tick(1000);
+    } else {
+      t.mock.timers.tick(240);
     }
   });
   assert.equal(page.data.shooting, false);
   page.data.save.strip = page.data.frames.slice();
   page.data.frames = [];
   page.data.screen = 'wall';
-  page.enlargePhoto({ currentTarget: { dataset: { index: 2 } } });
-  assert.equal(page.data.enlargedPhoto.frame.pose, 'laugh');
-  page.closePhoto();
-  assert.equal(page.data.enlargedPhoto, null);
+  page.previewStripPhoto({ currentTarget: { dataset: { index: 2 } } });
+  assert.equal(page.data.previewPhoto.photo.pose, 'laugh');
+  page.closePhotoPreview();
+  assert.equal(page.data.previewPhoto, null);
 });
 
 test('leaving the booth cancels a pending shutter before the next visit', (t) => {

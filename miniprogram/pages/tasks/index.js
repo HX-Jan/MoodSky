@@ -154,8 +154,13 @@ const pageDefinition = {
     const view = event.currentTarget.dataset.view;
     if ((view === 'campus' || view === 'tasks') && view !== this.data.campusView) {
       finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
-      this.setData({ campusView: view });
+      this.setData({ campusView: view, partnerProgressContext: null });
     }
+  },
+
+  openPartnerProgress() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
+    this.setData({ campusView: 'tasks', partnerProgressContext: { focusProgress: true } });
   },
 
   onPullDownRefresh() {

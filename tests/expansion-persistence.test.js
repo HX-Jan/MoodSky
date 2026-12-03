@@ -22,6 +22,7 @@ test('independent accounts and business data survive every fresh production hand
   let dropped = false;
   let droppedPublication = false;
   const reviews = [];
+  const diarySaveRequests = [];
   const makeDevice = (openid, overrides = {}) =>
     createExpansionApi(
       {
@@ -55,9 +56,12 @@ test('independent accounts and business data survive every fresh production hand
               ...overrides,
             });
             const result = await handle(data);
-            if (data.expansionAction === 'journal.createEntry' && !dropped) {
-              dropped = true;
-              throw new Error('simulate lost reply after commit');
+            if (data.expansionAction === 'journal.createEntry' && data.payload.cardAudience) {
+              diarySaveRequests.push(data.requestId);
+              if (!dropped) {
+                dropped = true;
+                throw new Error('simulate lost reply after commit');
+              }
             }
             if (
               data.expansionAction === 'campus.publishPlace' &&
@@ -146,22 +150,60 @@ test('independent accounts and business data survive every fresh production hand
   await a.call('campus.deletePublication', { id: secondPlace.id });
   assert.deepEqual((await b.call('campus.publications')).recommendations, [visible]);
   await a.call('activity.start', {
-    templateId: 'walk',
+    templateId: 'route',
     friendId: bProfile.id,
     deadline: clock().getTime() + 60000,
   });
   const [task] = await b.call('activity.list');
-  await b.call('activity.decide', { activityId: task.id, accept: true });
+  assert.equal(task.status, 'pending');
+  assert.deepEqual(
+    task.nodes.map(({ name, available }) => [name, available]),
+    [
+      ['阳光园', true],
+      ['望舒湖', true],
+      ['福友阁', true],
+    ],
+  );
   const visit = { activityId: task.id, nodeId: task.nodes[0].id };
-  await a.call('activity.checkIn', visit);
-  assert.equal((await b.call('activity.list'))[0].status, 'active');
-  await b.call('activity.checkIn', visit);
-  assert.equal((await a.call('activity.list'))[0].status, 'completed');
+  await assert.rejects(a.call('activity.checkIn', visit), { code: 'CONFLICT' });
+  await b.call('activity.decide', { activityId: task.id, accept: true });
+  for (const { id: nodeId } of task.nodes) {
+    await a.call('activity.checkIn', { activityId: task.id, nodeId });
+  }
+  const [partnerView] = await b.call('activity.list');
+  assert.equal(partnerView.status, 'active');
+  assert.deepEqual(
+    partnerView.progress.find(({ self }) => !self).completedNodes,
+    task.nodes.map(({ id }) => id),
+  );
+  assert.ok(partnerView.nodes.every(({ checkedInDate }) => checkedInDate === ''));
+  for (const { id: nodeId } of task.nodes) {
+    await b.call('activity.checkIn', { activityId: task.id, nodeId });
+  }
+  const [completed] = await a.call('activity.list');
+  assert.equal(completed.status, 'completed');
+  assert.ok(completed.progress.every(({ completedNodes }) => completedNodes.length === 3));
 
-  const draft = { date, weather: 'SUNNY', text: '合成正文只供本人读取', visit };
+  await a.call('profile.saveTag', { kind: 'journal', name: '本人的合成日记标签' });
+  const draft = {
+    date,
+    weather: 'SUNNY',
+    text: '合成正文只供本人读取',
+    tags: ['custom:本人的合成日记标签'],
+    visit,
+    cardAudience: 'FRIENDS_INCLUDE',
+    cardFriends: [bProfile.id],
+  };
   await assert.rejects(a.call('journal.createEntry', draft), { code: 'INTERNAL_ERROR' });
   const row = await a.call('journal.createEntry', draft);
-  await a.call('journal.createEntry', { date, weather: 'RAINY' });
+  assert.equal(diarySaveRequests.length, 2);
+  assert.equal(diarySaveRequests[0], diarySaveRequests[1]);
+  const quick = await a.call('journal.createEntry', { date, weather: 'RAINY' });
+  const [card] = await a.call('weatherCard.list');
+  assert.equal(quick.card, undefined);
+  assert.equal((await a.call('weatherCard.list')).length, 1);
+  assert.equal(card.sourceId, row.id);
+  assert.equal(card.version, 1);
   assert.equal((await secondDevice.call('journal.listDay', { date })).length, 2);
   assert.deepEqual(await b.call('journal.listDay', { date }), []);
   const draftCard = {
@@ -170,10 +212,14 @@ test('independent accounts and business data survive every fresh production hand
     friends: [bProfile.id],
     includeWeather: true,
   };
-  const card = await a.call('weatherCard.save', draftCard);
-  await a.call('weatherCard.publish', { cardId: card.id, expectedVersion: card.version });
   const toB = await b.call('weatherCard.get', { cardId: card.id });
-  assert.deepEqual(toB.fields, { weather: 'SUNNY' });
+  assert.equal(typeof toB.fields.place, 'string');
+  assert.deepEqual(toB.fields, { weather: 'SUNNY', date, place: toB.fields.place });
+  assert.doesNotMatch(JSON.stringify(toB), /text|tags|合成正文只供本人读取|本人的合成日记标签/);
+  const [visibleEntry] = (await a.call('journal.listDay', { date })).filter(
+    ({ id }) => id === row.id,
+  );
+  assert.equal(visibleEntry.card.id, card.id);
   assert.ok(!('friends' in toB));
   await assert.rejects(guest.call('weatherCard.get', { cardId: card.id }), {
     code: 'UNAUTHENTICATED',
@@ -324,13 +370,13 @@ test('campus pilot refreshes availability and preserves progress and original re
 const stateId = 'workspace_v1';
 const stateCollection = 'expansion_pilot_state';
 
-function localPilot(db, clockMs = () => clock().getTime()) {
+function localPilot(db, clockMs = () => clock().getTime(), allowExternalCards = true) {
   let sequence = 0;
   return (action, payload, token, callerDigest) =>
     createExpansionEntry({
       db,
       clock: clockMs,
-      allowExternalCards: true,
+      allowExternalCards,
       callerDigest,
     })({
       apiVersion: API_VERSION,
@@ -481,9 +527,14 @@ test('capacity reserves login space and lets shrinking writes through legacy-siz
     put(stateCollection, { _id: stateId, schema: 1, body: JSON.stringify(state) });
   };
   setSize(768 * 1024 - 1500);
-  const refused = await call('journal.createEntry', { date, weather: 'SUNNY' }, token);
+  const refused = await call(
+    'journal.createEntry',
+    { date, weather: 'SUNNY', cardAudience: 'SELF' },
+    token,
+  );
   assert.equal(refused.error.code, 'FORBIDDEN');
   assert.equal((await call('journal.listDay', { date }, token)).data.length, 1);
+  assert.equal((await call('weatherCard.list', {}, token)).data.length, 1);
   const { data: login } = await call('auth.login', credentials);
   assert.ok(login.token);
   setSize(768 * 1024);
@@ -710,4 +761,45 @@ test('custom nicknames are reviewed with trusted caller identity and update exis
     'CONFLICT',
   );
   assert.equal(checks.length, checked);
+});
+
+test('a disabled sharing gate rejects diary creation and editing without changing the stored workspace', async () => {
+  const { db, inspect } = fixture();
+  const closed = localPilot(db, undefined, false);
+  const { data: auth } = await closed('auth.register', { username: 'private_gate_test', password });
+  const { token } = auth;
+  const input = { date, weather: 'SUNNY', text: '仅自己能看到的合成内容' };
+  const { data: entry } = await closed(
+    'journal.createEntry',
+    { ...input, cardAudience: 'SELF' },
+    token,
+  );
+  const key = stateCollection + ':' + stateId;
+  const original = inspect()[key].body;
+  const [originalCard] = (await closed('weatherCard.list', {}, token)).data;
+  const creation = await closed(
+    'journal.createEntry',
+    { ...input, cardAudience: 'FRIENDS_ALL' },
+    token,
+  );
+  assert.equal(creation.error.code, 'FORBIDDEN');
+  assert.match(creation.error.message, /未开放好友可见/);
+  assert.equal(inspect()[key].body, original);
+  const editing = await closed(
+    'journal.updateEntry',
+    {
+      ...input,
+      weather: 'RAINY',
+      expectedVersion: entry.version,
+      entryId: entry.id,
+      cardAudience: 'FRIENDS_ALL',
+    },
+    token,
+  );
+  assert.equal(editing.error.code, 'FORBIDDEN');
+  assert.equal(inspect()[key].body, original);
+  assert.equal((await closed('journal.listDay', { date }, token)).data[0].weather, 'SUNNY');
+  const [card] = (await closed('weatherCard.list', {}, token)).data;
+  assert.equal(card.id, originalCard.id);
+  assert.equal(card.published, false);
 });

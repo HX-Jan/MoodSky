@@ -127,23 +127,20 @@ Page({
     this._unsubscribe = null;
     this.stopStudio();
     this._visible = false;
-    this._gesture = null;
-    clearTimeout(this._timer);
     clearTimeout(this._gardenDayTimer);
-    this._audio?.destroy();
-    this._audio = null;
     this.setData({
       visible: false,
       effect: '',
       nurtureNotice: '',
       drag: null,
       resetOpen: false,
-      shooting: false,
-      countdown: 0,
-      enlargedPhoto: null,
-      playing: false,
-      beat: -1,
     });
+  },
+  stopGardenFeedback() {
+    this._gesture = null;
+    clearTimeout(this._timer);
+    this._audio?.destroy();
+    this._audio = null;
   },
   scheduleGardenDay() {
     clearTimeout(this._gardenDayTimer);
@@ -228,9 +225,9 @@ Page({
     }
     const { screen, kind } = event.currentTarget.dataset;
     this.stopStudio();
-    this._gesture = null;
     this.setData({
       screen,
+      effect: '',
       kind: kind || this.data.kind,
       selected: -1,
       hint: -1,
@@ -380,8 +377,9 @@ Page({
     if (!this._audio) {
       this._audio = wx.createInnerAudioContext();
       this._audio.src = '/garden/assets/chime.wav';
-      this._audio.onError(() => {
-        if (this._visible) {
+      const audio = this._audio;
+      audio.onError(() => {
+        if (this._audio === audio && this.current()) {
           this.setData({ notice: '此设备暂时无法播放风铃音。' });
         }
       });

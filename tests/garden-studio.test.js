@@ -10,7 +10,26 @@ const {
   clue,
   unlocked,
 } = require('../miniprogram/garden/studio');
-const { start } = require('../miniprogram/garden/game');
+const { start, localDateKey } = require('../miniprogram/garden/game');
+const { methods, initialView } = require('../miniprogram/garden/studio-page');
+const tap = (dataset) => ({ currentTarget: { dataset } });
+function studioPage(t, platform = {}) {
+  const previous = globalThis.wx;
+  t.after(() => {
+    globalThis.wx = previous;
+  });
+  globalThis.wx = platform;
+  return {
+    ...require('../miniprogram/garden/fold-rooms').methods,
+    ...methods,
+    data: { ...initialView, save: initial(), screen: 'photo' },
+    current: () => true,
+    stopGardenFeedback() {},
+    setData(patch) {
+      Object.assign(this.data, patch);
+    },
+  };
+}
 function memory() {
   const db = new Map();
   return {
@@ -126,6 +145,7 @@ test('old outfits, hangers and photos acquire defaults without changing the stor
   original.wear = { head: 'leaf', neck: 'scarf', side: 'bag' };
   original.hangers = [{ ...original.wear }, null];
   original.strip = ['sit', 'laugh', 'listen'].map((pose) => frame(original, pose, 1));
+  original.strip.forEach((photo) => delete photo.date);
   db.set('a', original);
   const store = createStore(platform, 'a');
   const loaded = store.load();
@@ -139,6 +159,7 @@ test('old outfits, hangers and photos acquire defaults without changing the stor
   });
   assert.deepEqual(store.load().wear, changed.wear);
   assert.equal(changed.strip[0].wear.face, 'sit');
+  assert.ok(changed.strip.every((photo) => !('date' in photo)));
   assert.equal(changed.hangers[0].body, '');
   assert.throws(() =>
     store.update(1, (s) => {
@@ -150,4 +171,110 @@ test('old outfits, hangers and photos acquire defaults without changing the stor
       s.wear.body = 'leaf';
     }),
   );
+});
+
+test('garden accepts dated and legacy undated frames together and rejects impossible dates', () => {
+  const { db, platform } = memory();
+  const save = initial();
+  save.strip = ['sit', 'laugh', 'listen'].map((pose) => frame(save, pose, 1, '2028-02-29'));
+  delete save.strip[1].date;
+  db.set('a', save);
+  const store = createStore(platform, 'a');
+  assert.deepEqual(
+    store.load().strip.map(({ date }) => date),
+    ['2028-02-29', undefined, '2028-02-29'],
+  );
+  for (const invalid of ['2026-02-29', '2026-4-01', '0000-01-01', null]) {
+    assert.throws(() =>
+      store.update(0, (value) => {
+        value.strip[0].date = invalid;
+      }),
+    );
+  }
+  assert.equal(store.load().revision, 0);
+});
+
+test('prop shortfalls and locked outfits give visible feedback before and after selecting a position', (t) => {
+  const modals = [];
+  const toasts = [];
+  const page = studioPage(t, {
+    showModal: (options) => modals.push(options),
+    showToast: (options) => toasts.push(options),
+  });
+  page.data.screen = 'music';
+  page.quickBell();
+  assert.equal(page.data.screen, 'shop');
+  assert.equal(page.data.shopTab, 'market');
+  assert.match(page.data.notice, /需要 3 颗露珠.*当前有 0 颗.*还差 3 颗/);
+  page.commitProp();
+  assert.equal(modals[0].title, '露珠不够');
+  assert.equal(modals[0].showCancel, false);
+  assert.match(modals[0].content, /每日签到或通关小游戏/);
+  page.spot(tap({ i: 0 }));
+  page.commitProp();
+  assert.equal(modals[1].content, modals[0].content);
+  assert.deepEqual(page.data.save, initial());
+  page.openStudio('wardrobe');
+  for (const id of ['boat', 'bow', 'lamp']) {
+    page.wearItem(tap({ id }));
+    assert.equal(modals.at(-1).title, '还没解锁');
+    assert.equal(modals.at(-1).content, page.data.notice);
+  }
+  delete wx.showModal;
+  page.openStudio('shop');
+  page.pickProp(tap({ id: 'chime' }));
+  page.commitProp();
+  assert.deepEqual(toasts.at(-1), { title: '露珠不够', icon: 'none' });
+  page.data.save.dew = 3;
+  page.commitProp();
+  assert.equal(toasts.at(-1).title, '先选一个摆放位置。');
+});
+
+test('three timed exposures capture live poses, preview both strips, and cancel on lifecycle shutdown', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 3, 23, 59, 56) });
+  const page = studioPage(t);
+  page.data.save.quiet = true;
+  const firstDate = localDateKey();
+  page.startPhoto();
+  assert.equal(page.data.countdown, 3);
+  page.startPhoto();
+  const poses = ['sit', 'listen', 'laugh'];
+  for (const [index, pose] of poses.entries()) {
+    t.mock.timers.tick(949);
+    assert.equal(page.data.countdown, 3);
+    t.mock.timers.tick(1);
+    assert.equal(page.data.countdown, 2);
+    page.pose(tap({ pose }));
+    t.mock.timers.tick(950);
+    assert.equal(page.data.countdown, 1);
+    t.mock.timers.tick(950);
+    assert.equal(page.data.countdown, 0);
+    assert.equal(page.data.shutterFlash, true);
+    assert.equal(page.data.frames.length, index + 1);
+    assert.equal(page.data.frames[index].pose, pose);
+    assert.equal(page.data.frames[index].date, localDateKey());
+    t.mock.timers.tick(240);
+  }
+  assert.equal(page.data.frames[0].date, firstDate);
+  assert.notEqual(page.data.frames[2].date, firstDate);
+  assert.equal(page.data.shooting, false);
+  page.previewStripPhoto(tap({ index: 1 }));
+  assert.deepEqual(page.data.previewPhoto, { index: 2, photo: page.data.frames[1] });
+  page.closePhotoPreview();
+  assert.equal(page.data.previewPhoto, null);
+  page.data.save.strip = page.data.frames.slice();
+  page.viewWall();
+  page.previewStripPhoto(tap({ index: 2 }));
+  assert.equal(page.data.previewPhoto.photo.pose, 'laugh');
+  page.stopStudio();
+  assert.equal(page.data.previewPhoto, null);
+  page.openStudio('photo');
+  page.startPhoto();
+  t.mock.timers.tick(950);
+  page.openStudio('island');
+  t.mock.timers.tick(20000);
+  assert.equal(page.data.countdown, 0);
+  assert.equal(page.data.shutterFlash, false);
+  assert.equal(page.data.shooting, false);
+  assert.deepEqual(page.data.frames, []);
 });
