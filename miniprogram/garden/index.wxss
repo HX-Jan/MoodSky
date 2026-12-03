@@ -133,7 +133,6 @@ page {
   height: 48%;
   overflow: visible;
   background: transparent;
-  overflow: visible;
   padding: 0;
   animation: floatCloud 3.6s ease-in-out infinite;
 }
