@@ -19,6 +19,7 @@ const {
   nurtureCloud,
 } = require('./game');
 const studio = require('./studio-page');
+const fold = require('./fold-rooms');
 const { initial, createStore, settle } = require('./store');
 
 const corners = ['左上', '右上', '左下', '右下'];
@@ -67,6 +68,7 @@ function present(save) {
 const freshView = {
   ...studio.initialView,
   screen: 'island',
+  ...fold.initialRoom,
   selected: -1,
   hint: -1,
   result: null,
@@ -80,6 +82,7 @@ const freshView = {
 };
 Page({
   ...studio.methods,
+  ...fold.methods,
   data: {
     ...freshView,
     ...present(initial()),
@@ -109,6 +112,9 @@ Page({
     this.release();
   },
   release() {
+    this.closeFold();
+    this._grip = null;
+    this._carried = false;
     this._unsubscribe?.();
     this._unsubscribe = null;
     this.stopStudio();
@@ -259,7 +265,51 @@ Page({
       this.showEffect({ effect: action });
     }
   },
+  pickUpCloud(event) {
+    this._carried = false;
+    if (this.data.folding) {
+      return;
+    }
+    const touch = event.touches[0];
+    if (!touch || !this.current()) {
+      return;
+    }
+    const grip = { x: touch.clientX, y: touch.clientY, left: this.data.petX, top: this.data.petY };
+    this._grip = grip;
+    this.createSelectorQuery()
+      .select('.scene')
+      .boundingClientRect((rect) => {
+        if (this._grip === grip && rect?.width && rect?.height) {
+          grip.rect = rect;
+        }
+      })
+      .exec();
+  },
+  carryCloud(event) {
+    const grip = this._grip,
+      touch = event.touches[0];
+    if (!grip?.rect || !touch) {
+      return;
+    }
+    const dx = touch.clientX - grip.x,
+      dy = touch.clientY - grip.y;
+    if (!this._carried && Math.hypot(dx, dy) < 5) {
+      return;
+    }
+    this._carried = true;
+    this.setData({
+      petX: Math.max(1, Math.min(67, grip.left + (100 * dx) / grip.rect.width)),
+      petY: Math.max(0, Math.min(34, grip.top + (100 * dy) / grip.rect.height)),
+    });
+  },
+  putDownCloud() {
+    this._grip = null;
+  },
   interact(event) {
+    if (event.currentTarget.dataset.action === 'pet' && this._carried) {
+      this._carried = false;
+      return;
+    }
     if (!this.current()) {
       return;
     }

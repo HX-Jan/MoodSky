@@ -1,0 +1,7 @@
+<view class="turn-stage" bindtouchstart="grab" catchtouchmove="spin" bindtouchend="release" bindtouchcancel="release">
+  <view class="plinth"></view>
+  <view wx:if="{{!ready}}" class="fallback"><slot/></view>
+  <canvas wx:if="{{!failed}}" class="turn-canvas" type="2d" aria-label="小云试衣镜，左右拖动转身"></canvas>
+</view>
+<view wx:if="{{ready}}" class="turn-bar"><text>左右拖动小云</text><button class="flip" bindtap="flip">{{angle > 90 && angle < 270 ? '看正面' : '看背面'}}</button></view>
+<view wx:if="{{failed}}" class="turn-bar">当前设备显示正面试穿</view>

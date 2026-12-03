@@ -1,4 +1,5 @@
 @import './studio.wxss';
+@import './rooms.wxss';
 page {
   background: #e7e7f7;
   color: #25233d;
@@ -514,4 +515,289 @@ page {
 }
 .garden .danger {
   color: #863961;
+}
+
+/* Rounded ceramic vessels, satin highlights and pressed controls for the garden. */
+.garden {
+  --garden-soft-ink: #63576d;
+  --garden-iris: linear-gradient(145deg, #f3cef0, #b8a6dc);
+  --clay-bowl: linear-gradient(
+    155deg,
+    rgba(255, 248, 237, 0.95),
+    rgba(244, 224, 232, 0.9) 68%,
+    rgba(227, 210, 230, 0.92)
+  );
+  --clay-edge: inset 0 3rpx 3rpx #fff7f0, inset 0 -4rpx 6rpx #bd9eb33b, 0 5rpx 10rpx #67517122;
+}
+.garden .scene {
+  background: #ddd6e7;
+  box-shadow: var(--clay-edge);
+  height: clamp(340rpx, 29vh, 452rpx);
+}
+.garden .land {
+  opacity: 1;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.garden .pet {
+  width: 32%;
+  height: 65%;
+}
+.garden .pet::after {
+  border: 0;
+}
+.garden .scene .forecast,
+.garden .dew {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  background: #fff2e6;
+  box-shadow: var(--clay-edge);
+  color: #524559;
+}
+.sky-art,
+.nurture-art {
+  width: 36rpx;
+  height: 36rpx;
+  flex: none;
+}
+.garden .nurture-panel,
+.garden .play-shelf,
+.garden .doorways button,
+.garden .line,
+.garden .swatch,
+.garden .music-sheet,
+.garden .puzzleboard,
+.garden .windboard,
+.garden .panel,
+.garden .result,
+.garden .welcome {
+  background: var(--clay-bowl);
+  box-shadow: var(--clay-edge);
+}
+.garden .play-shelf {
+  row-gap: 2rpx;
+  padding: 6rpx 12rpx;
+}
+.garden .play-shelf image {
+  width: 80rpx;
+  height: 70rpx;
+}
+.garden .doorways image {
+  width: 62rpx;
+  height: 62rpx;
+}
+.garden .swatch image {
+  width: 102rpx;
+  height: 84rpx;
+}
+.garden .nurture-pill,
+.garden .closet-tabs button,
+.garden .actions button,
+.garden .tile {
+  background: linear-gradient(150deg, #fffcf2, #eee1e1);
+  box-shadow: var(--clay-edge);
+}
+.garden .primary,
+.garden .active,
+.garden .current,
+.garden .selected,
+.garden .chosen {
+  background: linear-gradient(145deg, #ede0f5, #cdb5de);
+  color: #42314f;
+  box-shadow:
+    inset 0 0 0 3rpx #836892,
+    inset 0 4rpx 5rpx #fff4fb;
+}
+.garden .actions button[disabled],
+.garden .nurture-pill[disabled],
+.garden .tile[disabled] {
+  color: #625868;
+  background: #e6dce3;
+}
+.garden .check-in-pill[disabled] {
+  background: #e9e3e6;
+}
+.garden .growth-badge {
+  background: #f8e2c5;
+  color: #684e55;
+}
+.garden .growth-track {
+  height: 15rpx;
+  background: #d2c1d0;
+  box-shadow: inset 0 2rpx 3rpx #9d809945;
+}
+.garden .growth-fill {
+  background: linear-gradient(#bfe0cb, #83ad9b);
+  box-shadow: inset 0 -2rpx 2rpx #6b9589;
+}
+.garden .peach {
+  background: linear-gradient(145deg, #fff1ce, #f0cfc4);
+  box-shadow: var(--clay-edge);
+}
+.garden .green {
+  background: linear-gradient(145deg, #eaf4dd, #c8e0d6);
+  box-shadow: var(--clay-edge);
+}
+.garden .puzzle-slot,
+.garden .wind-cell {
+  border-radius: 12rpx;
+  box-shadow: inset 0 2rpx 4rpx #ae8d9d55;
+}
+.garden .wind-cell {
+  background: #f8eadd;
+}
+.garden .rock {
+  background: #e5d9df;
+}
+.garden .lit {
+  background: #cfeadd;
+}
+.garden .hint {
+  outline: 3rpx dashed #745277;
+  outline-offset: -5rpx;
+}
+.pipe-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pipe-mark {
+  position: absolute;
+  right: 5rpx;
+  top: 3rpx;
+  font: 20rpx/1 sans-serif;
+  color: #31594b;
+}
+.book-stamp {
+  width: 62rpx;
+  height: 62rpx;
+  flex: none;
+  border-radius: 16rpx;
+  opacity: 0.58;
+}
+.book-stamp.collected {
+  opacity: 1;
+}
+.cloud-body .ears {
+  top: 0;
+}
+.clay-blink {
+  opacity: 0;
+  animation: clayBlink 5.3s steps(1, end) infinite;
+}
+@keyframes clayBlink {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  93%,
+  95% {
+    opacity: 1;
+  }
+}
+.quiet .clay-blink {
+  display: none;
+  animation: none;
+}
+.garden .scene .pet,
+.garden .mirror-cloud {
+  transform-origin: 50% 84%;
+}
+.garden .greet {
+  animation: clayNod 0.6s ease-in-out 2;
+}
+@keyframes clayNod {
+  45% {
+    transform: translateY(-5rpx) rotate(-6deg);
+  }
+}
+.quiet .greet {
+  animation: none;
+}
+
+.garden .bell-rail {
+  left: 12%;
+  right: 19%;
+  top: 2.9%;
+  height: 73%;
+  align-items: flex-start;
+}
+.garden .bell-key,
+.garden .bell-key[disabled] {
+  background: transparent;
+  box-shadow: none;
+  min-height: 44px;
+}
+.garden .bell-key::after {
+  border: none;
+}
+.garden .glass-bell {
+  height: 242rpx;
+  width: 100%;
+}
+.garden .pitch-name {
+  padding: 2rpx 10rpx;
+  font-size: 21rpx;
+  color: #504656;
+  background: #fff1dfd9;
+}
+.garden .bell-0 .pitch-name {
+  margin-top: -11rpx;
+}
+.garden .bell-1 .pitch-name {
+  margin-top: -25rpx;
+}
+.garden .bell-2 .pitch-name {
+  margin-top: -41rpx;
+}
+.garden .music-cloud {
+  right: 11%;
+  bottom: 10%;
+  height: 38%;
+  width: 26%;
+}
+.garden .rain-lines {
+  opacity: 0.35;
+}
+.garden .rain-pair {
+  bottom: 15%;
+  width: 265rpx;
+  height: 265rpx;
+}
+.garden .rain-plant {
+  bottom: 12%;
+}
+.garden .scene .pet::before {
+  content: '';
+  position: absolute;
+  left: 23%;
+  right: 23%;
+  bottom: 4%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #66516c48, transparent 72%);
+  pointer-events: none;
+}
+.cloud-body.pose-listen .hat,
+.cloud-body.pose-listen .ears {
+  transform-origin: 50% 56%;
+  transform: rotate(-5.4deg);
+}
+
+.garden .room-scene .room-pet {
+  width: 29%;
+  height: 63%;
+}
+.garden .scene.room-scene {
+  height: clamp(400rpx, 34vh, 540rpx);
+}
+
+.garden .room-scene .room-pet::before {
+  bottom: 16%;
+  left: 26%;
+  right: 26%;
+  height: 5%;
 }

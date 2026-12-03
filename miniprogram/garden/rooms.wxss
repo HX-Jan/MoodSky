@@ -1,0 +1,208 @@
+.fold-space {
+  position: relative;
+  isolation: isolate;
+  perspective: 1100rpx;
+  background: radial-gradient(ellipse at 50% 80%, #eee1d7, #d3c5da);
+  overflow: hidden;
+}
+.fold-space.sky-night {
+  background: radial-gradient(ellipse at 50% 66%, #a79db6, #626885);
+}
+.fold-space.sky-cloud {
+  background: linear-gradient(160deg, #a7bfd1, #e4e1d2);
+}
+.fold-space.sky-rain {
+  background: linear-gradient(160deg, #92aabc, #c8d6db);
+}
+.fold-space.sky-dusk {
+  background: linear-gradient(160deg, #c8a5bc, #f5d7bd);
+}
+.garden .room-scene {
+  height: clamp(400rpx, 34vh, 540rpx);
+}
+.room-floor,
+.room-art,
+.fold-layer,
+.fold-half,
+.fold-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.room-art {
+  pointer-events: none;
+}
+.garden .room-pet,
+.fold-canvas .room-pet {
+  height: 63%;
+  width: 29%;
+  position: absolute;
+}
+.garden .room-object,
+.garden .peg-button {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  min-height: 48px;
+  padding: 0;
+  box-shadow: none;
+}
+.room-object::after,
+.peg-button::after {
+  border: none;
+}
+.room-object.closet,
+.room-object.music {
+  left: 17%;
+  top: 25%;
+  width: 19%;
+  height: 46%;
+}
+.room-object.photo {
+  left: 64%;
+  top: 32%;
+  width: 18%;
+  height: 39%;
+}
+.room-object text,
+.peg-button text {
+  padding: 3rpx 10rpx;
+  border-radius: 19rpx;
+  background: #fff3dfed;
+  color: #5c4650;
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+.garden .peg-button {
+  right: 13%;
+  top: 26%;
+  width: 17%;
+  height: 28%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.peg-button image {
+  width: 70%;
+  height: 68%;
+}
+.garden .room-souvenir {
+  position: absolute;
+  right: 20%;
+  top: 45%;
+  width: 10%;
+  height: 15%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.room-souvenir image {
+  width: 100%;
+  height: 100%;
+}
+.room-souvenir::after {
+  border: 0;
+}
+.room-nav {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin: 7rpx 0 13rpx;
+}
+.garden .room-nav button {
+  min-width: 68rpx;
+  min-height: 60rpx;
+  padding: 2rpx 16rpx;
+  font-size: 26rpx;
+  background: #f4e8e5;
+  color: #574958;
+}
+.room-name {
+  flex: 1;
+  font-weight: 650;
+  color: #322f46;
+  font-size: 26rpx;
+}
+.garden .room-nav .room-door {
+  font-size: 23rpx;
+  color: #523f57;
+}
+
+.fold-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 7;
+  perspective: 800px;
+  background: radial-gradient(ellipse at 48% 72%, #f2e4d9, #d7cadb 75%, #c9bed1);
+}
+.paper-animation,
+.paper-part {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+.paper-animation {
+  transform-style: preserve-3d;
+  transform-origin: 46.875% 50%;
+  perspective: 900px;
+}
+.paper-part {
+  pointer-events: none;
+  backface-visibility: visible;
+}
+.paper-shadow {
+  position: absolute;
+  left: 17%;
+  right: 11%;
+  bottom: 9%;
+  height: 23%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #6f5f73, transparent 69%);
+}
+.crease-shadow {
+  position: absolute;
+  left: 46.875%;
+  top: 15%;
+  height: 60%;
+  background: linear-gradient(90deg, transparent, #8d6d824f, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.paper-pet {
+  position: absolute;
+  width: 32%;
+  height: 65%;
+  transform-origin: 50% 90%;
+}
+.paper-pet.indoors {
+  width: 29%;
+  height: 63%;
+}
+.fold-prop {
+  position: absolute;
+  width: 10%;
+  height: 16%;
+  bottom: 23%;
+}
+.fold-prop.pos-0 {
+  left: 23%;
+}
+.fold-prop.pos-1 {
+  left: 49%;
+}
+.fold-prop.pos-2 {
+  left: 72%;
+}
+.fold-shelf {
+  position: absolute;
+  right: 20%;
+  top: 45%;
+  width: 10%;
+  height: 15%;
+}

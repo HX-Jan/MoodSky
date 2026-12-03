@@ -94,6 +94,7 @@ function previewPlacement(save, pick, dest) {
 }
 const methods = {
   stopStudio() {
+    this.closeFold?.();
     this._visit = (this._visit || 0) + 1;
     clearTimeout(this._dripTimer);
     clearTimeout(this._photoTimer);

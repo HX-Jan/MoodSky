@@ -3,12 +3,27 @@
     <image wx:if="{{shape === 'bunny'}}" class="ears" mode="aspectFit" src="/garden/assets/studio/ears.png" />
     <image wx:if="{{pose === 'laugh' || pose === 'listen'}}" class="layer face-art" mode="aspectFit" src="/garden/assets/studio/{{pose}}-{{scene}}.png" />
     <image wx:else class="layer face-art" mode="aspectFit" src="{{wear.face && wear.face !== 'sit' ? '/garden/assets/studio/' + wear.face + '-' + scene : '/garden/assets/pet-' + scene}}.png" />
+    <image wx:if="{{idle && (!wear.face || wear.face === 'sit') && !pose}}" class="layer clay-blink" mode="aspectFit" src="/garden/assets/studio/doze-{{scene}}.png"/>
     <image wx:if="{{wear.body}}" class="layer garment" mode="aspectFit" src="/garden/assets/studio/{{wear.body}}.png" />
     <image wx:if="{{wear.head}}" class="layer hat" mode="aspectFit" src="/garden/assets/studio/{{wear.head}}.png" />
     <image wx:if="{{wear.neck}}" class="layer" mode="aspectFit" src="/garden/assets/studio/{{wear.neck}}.png" />
     <image wx:if="{{wear.side}}" class="layer" mode="aspectFit" src="/garden/assets/studio/{{wear.side}}.png" />
     <text wx:if="{{pose === 'laugh'}}" class="expression">♡</text>
     <text wx:elif="{{pose === 'listen'}}" class="expression">♪</text>
+  </view>
+</template>
+<template name="paper-room">
+  <view class="paper-animation" style="transform:{{frame.outer}}">
+    <view class="paper-shadow" style="opacity:{{frame.shadow}}"></view>
+    <image wx:if="{{room.id!=='island'}}" class="paper-part" src="/garden/assets/studio/{{room.id}}-book-cover.png"/>
+    <image wx:if="{{room.id==='island'}}" class="paper-part" style="{{frame.layerStyle[2].style}}" src="/garden/assets/scene-{{save.scene}}.png"/>
+    <block wx:else><image wx:for="{{frame.layerStyle}}" wx:key="key" class="paper-part" style="{{item.style}}" src="/garden/assets/studio/{{room.id}}-{{item.key}}.png"/></block>
+    <view class="paper-pet {{room.id==='island'?'':'indoors'}}" style="left:{{x}}%;top:{{y}}%;{{frame.actorStyle}}">
+      <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/>
+    </view>
+    <block wx:if="{{room.id==='island'}}"><block wx:for="{{spots}}" wx:key="i"><image wx:if="{{item.item}}" class="fold-prop pos-{{index}}" style="{{frame.actorStyle}}" mode="aspectFit" src="/garden/assets/studio/{{item.item.id}}.png"/></block></block>
+    <image wx:elif="{{spots[2].item}}" class="fold-shelf" style="{{frame.actorStyle}}" mode="aspectFit" src="/garden/assets/studio/{{spots[2].item.id}}.png"/>
+    <view class="crease-shadow" style="{{frame.creaseStyle}}"></view>
   </view>
 </template>
 <template name="music-row">
@@ -49,18 +64,26 @@
     <button id="enter" class="primary" bindtap="enter">进花园</button><button bindtap="leave">下次再来</button></view>
   </block>
   <block wx:else>
-    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 回花园</button><view wx:else class="heading">云岛温室</view><text class="dew">◈　{{save.dew}} 露珠</text></view>
+    <view class="mast"><button wx:if="{{screen !== 'island'}}" id="home" bindtap="gardenHome">‹ 回花园</button><view wx:else class="heading">云岛温室</view><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
     <block wx:if="{{screen === 'island'}}">
-      <view class="scene">
-        <image wx:if="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
-        <button id="sky-menu" class="forecast" bindtap="toggleSky">{{sky.icon}}　{{sky.name}} ▾</button>
-        <button aria-label="摸摸云朵精灵" class="pet {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
-          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose: effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
+      <view class="scene fold-space sky-{{save.scene}} {{roomIndex===3 ? '' : 'room-scene'}}" bindtouchstart="startRoomSwipe" bindtouchend="finishRoomSwipe" bindtouchcancel="cancelRoomSwipe">
+        <image wx:if="{{roomIndex !== 3}}" class="room-art" src="/garden/assets/studio/room-{{rooms[roomIndex].id}}.png"/>
+        <image wx:elif="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
+        <button id="sky-menu" class="forecast" bindtap="toggleSky"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/{{save.scene}}.png"/>{{sky.name}} ▾</button>
+        <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" bindtouchcancel="putDownCloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
+          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,idle:visible && !save.quiet,pose: effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
         </button>
         <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' || effect === 'breeze' ? '〰 ♪' : effect === 'dew' ? '◈' : '✧ ✦'}}</text>
-        <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>
-        <button wx:if="{{save.strip}}" class="wall-stamp" id="wall" bindtap="viewWall">▧ 照片墙</button>
+        <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{roomIndex===3 && item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>
+        <button wx:if="{{save.strip && roomIndex===3}}" class="wall-stamp" id="wall" bindtap="viewWall">▧ 照片墙</button>
+        <button wx:if="{{roomIndex!==3}}" class="room-object {{rooms[roomIndex].id}}" id="room-object" bindtap="openRoomObject"><text>{{rooms[roomIndex].action}}</text></button>
+        <button wx:if="{{roomIndex===0}}" class="peg-button" id="room-peg" data-action="peg" bindtap="openRoomObject"><image wx:if="{{save.wear.side!=='bag'}}" mode="aspectFit" src="/garden/assets/studio/card-bag.png"/><text>{{save.wear.side==='bag'?'挂包处':'试背小包'}}</text></button>
+        <button wx:if="{{roomIndex!==3 && spots[2].item}}" aria-label="{{spots[2].item.name}}" class="room-souvenir" data-id="{{spots[2].item.id}}" bindtap="useProp"><image mode="aspectFit" src="/garden/assets/studio/{{spots[2].item.id}}.png"/></button>
+        <view wx:if="{{folding}}" class="fold-layer" aria-hidden="true">
+          <template is="paper-room" data="{{room:rooms[foldFrame.incoming?roomIndex:foldFrom],save,spots,frame:foldFrame,x:foldFrame.incoming?petX:foldX,y:foldFrame.incoming?petY:foldY}}"/>
+        </view>
       </view>
+      <view class="room-nav"><button id="prev-room" data-step="-1" aria-label="上一间" bindtap="turnRoom">‹</button><text class="room-name">{{rooms[roomIndex].name}}</text><button id="next-room" data-step="1" aria-label="下一间" bindtap="turnRoom">›</button><button id="room-door" class="room-door" bindtap="roomDoor">{{roomIndex===3?'回小屋':'去云岛'}}</button></view>
       <view wx:if="{{skyMenu}}" class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" data-id="{{item.id}}" class="{{save.scene===item.id?'active':''}}" bindtap="setSky">{{item.name}}</button></view>
       <view class="nurture-panel">
         <view class="nurture-head">
@@ -79,7 +102,7 @@
         </view>
         <view class="nurture-actions">
           <button wx:for="{{carePills}}" wx:key="id" id="nurture-{{item.id}}" class="nurture-pill" data-action="{{item.id}}" disabled="{{item.done}}" bindtap="tendCloud" aria-label="{{item.name}}{{item.done ? '，今日已完成' : ''}}">
-            <text class="nurture-icon" aria-hidden="true">{{item.done ? '✓' : item.icon}}</text><text>{{item.name}}</text>
+            <text wx:if="{{item.done}}" class="nurture-icon">✓</text><image wx:else class="nurture-art" mode="aspectFit" src="/garden/assets/studio/{{item.id}}.png"/><text>{{item.name}}</text>
           </button>
         </view>
         <view class="nurture-note" role="status">{{nurtureNotice || '每种照料每天可做一次'}}</view>
@@ -123,7 +146,7 @@
       </block>
       <block wx:else>
         <view class="muted">轻点风道，顺时针旋转。从左侧入风口接到右侧云岛。</view>
-        <view class="windboard"><button wx:for="{{wind}}" wx:key="index" id="wind-{{index}}" class="wind-cell {{item.rock ? 'rock' : ''}} {{item.lit ? 'lit' : ''}} {{hint === index ? 'hint' : ''}}" data-i="{{index}}" disabled="{{item.rock}}" bindtap="tapTile" aria-label="{{item.label}} {{item.end}}"><text>{{item.glyph}}</text><text class="end">{{item.end}}</text></button></view>
+        <view class="windboard"><button wx:for="{{wind}}" wx:key="index" id="wind-{{index}}" class="wind-cell {{item.rock ? 'rock' : ''}} {{item.lit ? 'lit' : ''}} {{hint === index ? 'hint' : ''}}" data-i="{{index}}" disabled="{{item.rock}}" bindtap="tapTile" aria-label="{{item.label}} {{item.end}}"><image wx:if="{{!textTiles}}" class="pipe-art" mode="aspectFit" src="/garden/assets/studio/pipe-{{save.round.tiles[index]}}.png" binderror="tileAssetFailed"/><text wx:else>{{item.glyph}}</text><text wx:if="{{item.lit}}" class="pipe-mark">✓</text><text class="end">{{item.end}}</text></button></view>
       </block>
       <view class="notice" role="status">{{notice}}</view>
       <button id="hint" bindtap="hint">帮我找一步</button><button data-screen="island" bindtap="showScreen">保存进度并回花园</button>
@@ -135,7 +158,7 @@
     </block>
     <block wx:elif="{{screen === 'book'}}">
       <view class="title">天气图鉴</view><view class="muted">已发现 {{save.cleared.length}} / {{book.length}}</view>
-      <view wx:for="{{book}}" wx:key="id" class="entry"><text class="mark">{{item.found ? '✦' : '◇'}}</text><view><view class="name">{{item.name}}</view><view class="muted">{{item.found ? item.story : '完成对应关卡后收录'}}</view></view></view>
+      <view wx:for="{{book}}" wx:key="id" class="entry"><image class="book-stamp {{item.found ? 'collected' : ''}}" mode="aspectFit" src="/garden/assets/{{item.kind === 'puzzle' ? item.id + '-0' : 'studio/vane'}}.png"/><view><view class="name">{{item.name}}</view><view class="muted">{{item.found ? item.story : '完成对应关卡后收录'}}</view></view></view>
     </block>
     <block wx:elif="{{screen === 'settings'}}">
       <view class="title">花园设置</view>
@@ -147,7 +170,9 @@
     </block>
 <block wx:if="{{screen === 'wardrobe'}}">
   <view class="title">小云的衣柜</view>
-  <view class="mirror"><image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="mirror-cloud"><template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape}}"/></view></view>
+  <clay-turntable id="fitting-mirror" scene="{{save.scene}}" wear="{{fitting}}" shape="{{save.shape}}">
+    <template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape}}"/>
+  </clay-turntable>
   <view class="closet-tabs"><button wx:for="{{closetTabs}}" wx:key="id" id="tab-{{item.id}}" data-id="{{item.id}}" bindtap="closetSection" class="{{closetTab === item.id ? 'current' : ''}}">{{item.name}}</button></view>
   <view wx:if="{{closetTab === 'face'}}" class="swatches">
     <button wx:for="{{faces}}" wx:key="id" id="face-{{item.id}}" data-id="{{item.id}}" bindtap="tryFace" class="swatch {{fitting.face === item.id ? 'selected' : ''}}">
@@ -207,7 +232,7 @@
   <view class="title">一起撑伞</view>
   <view class="muted">拖着小云去花圃或窗边，也可以点下面的位置。</view>
   <view id="rain-stage" class="stage rain-stage" bindtouchstart="rainStart" catchtouchmove="rainMove" bindtouchend="rainDrag" bindtouchcancel="rainCancel">
-    <image class="backdrop" src="/garden/assets/scene-{{save.scene}}.png"/><view class="rain-lines"></view>
+    <image class="backdrop" src="/garden/assets/scene-rain.png"/><view class="rain-lines"></view>
     <image class="rain-plant" src="/garden/assets/studio/{{save.sprouted?'flower':'sprout'}}.png"/>
     <view class="rain-pair pos-{{rainPos}}" style="{{rainCursor ? 'left:'+rainCursor+'%;transition:none' : ''}}">
       <image class="rain-parasol" mode="aspectFit" src="/garden/assets/studio/berry-parasol.png"/>

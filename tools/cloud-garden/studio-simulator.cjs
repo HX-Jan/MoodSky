@@ -17,7 +17,7 @@ module.exports = async function studio({ mini, tap, state, shot, open }) {
   await tap('#tab-face');
   await tap('#face-wink');
   assert.ok(
-    await (await mini.currentPage()).$('.mirror-cloud .layer'),
+    await (await (await mini.currentPage()).$('#fitting-mirror')).data('ready'),
     'dressed cloud renders in mirror',
   );
   await shot('studio-02-wardrobe');
