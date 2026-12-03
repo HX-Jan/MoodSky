@@ -130,7 +130,7 @@ const pageDefinition = {
           this.guardRecovery();
         }
       } else if (this._hidden) {
-        this.setData({ passwordNotice: '已登录，点下方按钮继续。', passwordComplete: true });
+        this.setData({ passwordNotice: '已登录。', passwordComplete: true });
       } else {
         this.onPasswordContinue();
       }
@@ -417,7 +417,7 @@ const pageDefinition = {
           return;
         }
         if (!authorized) {
-          this.setData({ wechatLoginNotice: '你可以稍后再注册。' });
+          this.setData({ wechatLoginNotice: '已取消注册。' });
           return;
         }
       }
@@ -450,7 +450,7 @@ const pageDefinition = {
       }
       if (registered && cloudSessionState.capture()?.scope === receivedScope) {
         this._clearRegistration();
-        this.setData({ wechatAuthenticated: true, wechatLoginNotice: '注册成功，欢迎重新开始。' });
+        this.setData({ wechatAuthenticated: true, wechatLoginNotice: '注册成功。' });
         this._loginNavigationBinding = cloudSessionState.capture();
         rememberLogin(wx);
         this._enterAfterLogin();

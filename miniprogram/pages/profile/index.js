@@ -239,7 +239,7 @@ const pageDefinition = {
       if (!this._disposed && token === this._sequence) {
         this._publishProfile({
           notice:
-            error.code === 'INVALID_INPUT' ? error.message : '头像处理失败，请重新选择后保存。',
+            error.code === 'INVALID_INPUT' ? error.message : '头像没处理成功，请换一张再保存。',
         });
       }
     } finally {

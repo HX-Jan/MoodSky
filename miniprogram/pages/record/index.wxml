@@ -1,10 +1,11 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view wx:if="{{expansionContext}}" class="page"><mood-workspace id="record-workspace" scope="record" context="{{expansionContext}}" /></view>
 <view wx:else class="page">
-  <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '功能体验 · 记录与示例仅本次保留，未同步云端' : '本地演示 · 内容仅保留在本次演示'}}</view>
-  <view class="demo-banner" wx:if="{{isPilot}}">本人受限云测试 · 正文及自定义天气名称以“合成”开头。</view>
+  <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '体验记录只在这次打开时保留' : '本地演示 · 记录只在这次打开时保留'}}</view>
+  <view class="demo-banner" wx:if="{{isPilot}}">云端测试。正文和自定义天气名称请以「合成」开头。</view>
 
   <view class="date-chip">{{date}}<text wx:if="{{isToday}}" class="date-today"> · 今天</text></view>
   <view class="private-note">仅自己可见</view>
@@ -20,7 +21,7 @@
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
       >
-        <image class="weather-icon" src="/assets/jiaqi/{{item.code}}.png" mode="aspectFit" />
+        <image class="weather-icon" src="/assets/mood-aura/{{item.code}}.png" mode="aspectFit" />
         <view class="weather-label">{{item.label}}</view>
       </button>
     </view>
@@ -47,7 +48,7 @@
     </view>
 
     <view class="field-row">
-      <text class="field-heading">写几句（选填）</text>
+      <text class="field-heading">想写就写几句</text>
       <text class="field-caption {{textCount > textLimit ? 'count-error' : ''}}">{{textCount}}/{{textLimit}}</text>
     </view>
     <textarea class="journal-text" value="{{text}}" bindinput="onText" maxlength="-1" disabled="{{inputLocked}}" placeholder="今天有什么想留给自己的？" />
@@ -118,7 +119,7 @@
       bindanimationend="onButtonPressAnimationEnd"
     >重新读取</button>
     <view class="confirm-panel" wx:if="{{confirm === 'reload'}}">
-      <view class="confirm-text">{{confirmationAction}}？当前未保存输入将被放弃。</view>
+      <view class="confirm-text">{{confirmationAction}}？没保存的内容会丢失。</view>
       <button class="reload-button confirm-reload button-motion {{buttonMotionStates['b10']}}" bindtap="onConfirmReload" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="{{'b10'}}"
         data-motion-disabled="{{false}}"
@@ -126,7 +127,7 @@
         bindtouchend="onButtonPressRelease"
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
-      >确认放弃并读取</button>
+      >放弃并刷新</button>
       <button class="cancel-confirm button-motion {{buttonMotionStates['b11']}}" bindtap="onCancel" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="{{'b11'}}"
         data-motion-disabled="{{false}}"
@@ -134,7 +135,7 @@
         bindtouchend="onButtonPressRelease"
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
-      >保留当前输入</button>
+      >继续编辑</button>
     </view>
   </view>
 </view>

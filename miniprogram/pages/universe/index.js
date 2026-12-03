@@ -731,7 +731,7 @@ const pageDefinition = {
     // 素材加载失败降级：以天气文字与默认背景呈现，核心回顾功能保持可用。
     this._decorationNote = this._assetFailed
       ? '已模拟素材加载失败：贴纸与背景降级为文字与默认样式，回顾功能不受影响。'
-      : '素材已恢复。';
+      : '装饰已恢复。';
     this._loadDecoration(this._currentMonth);
   },
   async onAddSticker() {

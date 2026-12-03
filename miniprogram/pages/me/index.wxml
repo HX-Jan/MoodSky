@@ -1,6 +1,7 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<image class="sky-bg-layer" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" aria-hidden="true" />
 <view wx:if="{{expansionCloud || expansionAvailable}}" class="page expansion-page">
   <mood-workspace id="profile-workspace" scope="profile" />
 </view>
@@ -157,7 +158,7 @@
 <scroll-view scroll-y class="screen" wx:if="{{!isPilot && !isExperience && !isProduction}}"><view class="content">
 <view class="design-title">照顾自己的小宇宙</view>
 <view class="design-subtitle">不比较，也不需要连续打卡。</view>
-<view class="profile-card"><view class="profile-avatar"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" /></view><view><view class="profile-name">校园记录者</view><view class="profile-meta">本地演示账号 · 未连接真实身份</view></view></view>
+<view class="profile-card"><view class="profile-avatar"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" /></view><view><view class="profile-name">校园记录者</view><view class="profile-meta">演示账号</view></view></view>
 <view class="menu"><button id="menu-preferences" class="menu-row button-motion {{buttonMotionStates['b16']}}" bindtap="onSection" data-section="preferences" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
   data-motion-key="{{'b16'}}"
   data-motion-disabled="{{false}}"
@@ -236,7 +237,7 @@
         <view class="pref-copy"><view class="pref-title">天气装饰</view><view class="pref-desc">给私人天气宇宙添一点色彩</view></view>
         <switch data-key="decorationsEnabled" checked="{{preferences.decorationsEnabled}}" color="#386e61" bindchange="onPreviewChange" aria-label="天气装饰" />
       </view>
-      <view class="preview-footer">偏好自动保存到当前合成账号的本机缓存，不会同步到云端。</view>
+      <view class="preview-footer">偏好只保存在这台设备的演示账号中。</view>
     </view>
 
 </view>
@@ -251,8 +252,8 @@
         <view class="format-row">
           <view wx:for="{{exportOptions}}" wx:key="*this" data-format="{{item}}" bindtap="chooseFormat" class="format-chip {{exportFormat === item ? 'format-active' : ''}}">{{item === 'JSON' ? '数据文件' : '文本文件'}}</view>
         </view>
-        <view class="detail-line">合成任务状态：{{exportLabel}}</view>
-        <view class="detail-help">仅生成演示账号偏好与空日记，不含真实数据。</view>
+        <view class="detail-line">导出进度：{{exportLabel}}</view>
+        <view class="detail-help">示例文件包含当前演示账号的偏好和空日记。</view>
         <button class="outline-button button-motion {{buttonMotionStates['b23']}}" bindtap="startExport" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b23'}}"
           data-motion-disabled="{{false}}"
@@ -323,12 +324,12 @@
           bindtouchend="onButtonPressRelease"
           bindtouchcancel="onButtonPressRelease"
           bindanimationend="onButtonPressAnimationEnd"
-        >重置当前演示账号</button>
+        >重置演示账号</button>
       </view>
     </view>
 </view>
-<view class="section-panel" wx:if="{{activeSection === 'favorites'}}"><view class="section-title">收藏地点</view><view class="detail-help">收藏目前只保留在本次校园演示中，真实收藏服务尚未连接。</view></view>
-<view class="section-panel" wx:if="{{activeSection === 'help'}}"><view class="section-title">帮助与支持</view><view class="detail-help">暂无经过学校核验的支持资源。下面为本地状态与健康检查演示。</view>    <view class="feedback-panel">
+<view class="section-panel" wx:if="{{activeSection === 'favorites'}}"><view class="section-title">收藏地点</view><view class="detail-help">收藏只在这次校园演示中保留。</view></view>
+<view class="section-panel" wx:if="{{activeSection === 'help'}}"><view class="section-title">帮助与支持</view><view class="detail-help">目前没有经过学校核验的支持资源。</view>    <view class="feedback-panel">
       <view class="format-row feedback-options">
         <button wx:for="{{feedbackOptions}}" wx:key="*this" data-state="{{item}}" bindtap="chooseFeedback" class="account-button {{feedbackState === item ? 'selected' : ''}} button-motion {{buttonMotionStates['b29' + '_' + index]}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b29' + '_' + index}}"
@@ -360,7 +361,7 @@
   <view class="design-title">照顾自己的小宇宙</view>
   <view class="design-subtitle">不比较，也不需要连续打卡。</view>
   <view class="profile-card"><view class="profile-avatar"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" /></view><view><view class="profile-name">校园情绪天气 体验版</view><view class="profile-meta">{{experienceVersion}} · 团队体验</view></view></view>
-  <view class="section-panel"><view class="section-title">把感受，留给自己</view><view class="detail-help">选择天气，写下几句话，再到天气宇宙查看月历、月份档案和分布。正文默认隐藏，不公开分享。</view><view class="detail-help">体验记录与示例只保留在本次运行中，重新打开后可能丢失；尚未同步云端，请勿用于长期保存。</view></view>
+  <view class="section-panel"><view class="section-title">把感受，留给自己</view><view class="detail-help">选择天气，写下几句话，再到天气宇宙查看月历、月份档案和分布。正文默认隐藏，不公开分享。</view><view class="detail-help">体验记录只在这次打开时保留。</view></view>
   <view class="menu">
     <button class="menu-row button-motion {{buttonMotionStates['b31']}}" bindtap="onSection" data-section="privacy" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
       data-motion-key="{{'b31'}}"
@@ -379,7 +380,7 @@
       bindanimationend="onButtonPressAnimationEnd"
     ><view class="menu-icon"><image src="/assets/jiaqi/help-active.png" /></view><view class="menu-copy"><view class="menu-title">使用帮助</view><view class="menu-description">体验步骤与反馈方式</view></view><image class="design-icon" src="/assets/jiaqi/chevron.png" /></button>
   </view>
-  <view class="section-panel" wx:if="{{activeSection === 'privacy'}}"><view class="section-title">隐私与数据</view><view class="detail-help">天气、标签和正文不上传云端。本版本不读取微信头像、昵称或手机号，也不自动申请定位。</view><view class="detail-help">既有演示包含明确标记的示例记录，与本次填写内容一起保留于内存；删除当天记录会同步更新本次月历和档案。</view><view class="detail-help">真实账号、跨设备同步、云端导出和注销尚未开放；本页不模拟这些操作成功。</view></view>
+  <view class="section-panel" wx:if="{{activeSection === 'privacy'}}"><view class="section-title">隐私与数据</view><view class="detail-help">天气、标签和正文不上传云端。本版本不读取微信头像、昵称或手机号，也不自动申请定位。</view><view class="detail-help">既有演示包含明确标记的示例记录，与本次填写内容一起保留于内存；删除当天记录会同步更新本次月历和档案。</view><view class="detail-help">本次体验暂未开放真实账号、跨设备同步、云端导出和注销。</view></view>
   <view class="section-panel" wx:if="{{activeSection === 'help'}}"><view class="section-title">使用帮助</view><view class="detail-help">① 在“今天”选择天气，可只保存天气，也可添加标签与文字。</view><view class="detail-help">② 到“天气宇宙”查看记录，点击已记录的日期进入详情。</view><view class="detail-help">③ 在“小任务”选一件想做的事。适合外出的任务可继续选择校园地点，到达后手动打卡。</view><view class="detail-help">遇到问题可向项目组反馈：页面名称、操作步骤和错误提示。请勿附上私人正文或账号凭证。</view><view class="detail-help">本产品用于日常表达和回顾，不提供心理诊断或医疗咨询。当前没有已核验的校内支持资源。</view></view>
   <view class="footer">校园情绪天气 {{experienceVersion}} · 内部体验</view>
 </view></scroll-view>

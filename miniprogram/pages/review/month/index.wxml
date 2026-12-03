@@ -1,11 +1,12 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view class="page review-page">
   <block wx:if="{{reviewEnabled}}">
-    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '功能体验 · 记录与示例仅本次保留，未同步云端' : '本地演示 · 合成数据仅保留在本次会话'}}</view>
+    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '体验记录只在这次打开时保留' : '本地演示 · 记录只在这次打开时保留'}}</view>
     <view class="title">{{monthLabel || '月份档案'}}</view>
-    <view class="intro" wx:if="{{!loading && !error}}">共 {{recordCount}} 条记录 · 仅自己可见</view>
+    <view class="intro" wx:if="{{!loading && !error}}">{{recordCount}} 条记录，仅自己可见</view>
 
     <view class="archive-loading" wx:if="{{loading}}">正在读取…</view>
 

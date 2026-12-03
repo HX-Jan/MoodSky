@@ -1,31 +1,36 @@
 /* 记录详情页：本人全文展示。 */
 .review-page {
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  padding: 32rpx 24rpx 48rpx;
+  color: #25233d;
+  font-family: var(--font-ui);
+  padding: 32rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
 }
 .privacy-banner {
   padding: 12rpx 18rpx;
   margin-bottom: 22rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
   background: var(--color-brand-soft);
-  border-radius: 12rpx;
+  border-radius: var(--radius-control);
   font-size: 24rpx;
 }
 .card {
-  background: var(--color-surface);
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
   padding: 26rpx 22rpx;
   border-radius: var(--radius-card);
   margin-bottom: 22rpx;
 }
 .detail-loading {
-  color: var(--color-muted);
+  color: #5d5a7e;
   font-size: 25rpx;
   margin-bottom: 16rpx;
 }
 .detail-date {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 34rpx;
   font-weight: 600;
-  color: var(--color-text);
+  color: #25233d;
 }
 .detail-weather {
   display: flex;
@@ -40,40 +45,42 @@
   min-width: 0;
   word-break: break-all;
   font-size: 28rpx;
-  color: var(--color-text);
+  color: #25233d;
 }
 .detail-tags {
   margin-top: 18rpx;
 }
 .detail-tag {
+  word-break: break-all;
   display: inline-block;
   padding: 6rpx 16rpx;
   margin: 0 10rpx 10rpx 0;
-  background: var(--color-background);
-  border-radius: 12rpx;
+  background: var(--color-brand-soft);
+  border-radius: var(--radius-pill);
   font-size: 23rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .detail-text {
   margin-top: 20rpx;
   font-size: 28rpx;
   line-height: 1.8;
-  color: var(--color-text);
+  color: #25233d;
   white-space: pre-wrap;
   word-break: break-word;
 }
 .detail-meta {
   margin-top: 22rpx;
   font-size: 22rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .detail-hint {
   font-size: 22rpx;
   line-height: 1.6;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .detail-back,
 .detail-retry {
+  font-family: var(--font-display, var(--font-ui));
   display: block;
   width: 100%;
   min-width: 44px;
@@ -81,11 +88,11 @@
   margin-top: 20rpx;
   padding: 14rpx 24rpx;
   background: transparent;
-  border: 2rpx solid var(--color-border);
-  color: var(--color-primary);
+  border: 1rpx solid var(--border-veil);
+  color: var(--color-brand-ink);
   font-size: 26rpx;
   line-height: 1.6;
-  border-radius: 12rpx;
+  border-radius: var(--radius-control);
 }
 .detail-retry {
   background: var(--color-brand-soft);
@@ -96,11 +103,19 @@
   border: none;
 }
 
-/* Use the submitted W1 type and card spacing on secondary pages too. */
-.page,
-.review-page,
-.task-page {
-  font-family: var(--font-ui);
-  padding-left: 46rpx;
-  padding-right: 46rpx;
+.sky-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 255, 0.78),
+    rgba(248, 244, 255, 0.58) 52%,
+    rgba(248, 244, 255, 0.38)
+  );
+}
+.sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

@@ -4,7 +4,20 @@ const { cloudSessionState } = require('../services/session-state');
 const { activeGardenKey } = require('../modules/garden/storage-key');
 const { isTimelinePreview } = require('../modules/share/app-share');
 const { scenes, items, levels, getLevel } = require('./catalogue');
-const { start, move, nextHint, windCells } = require('./game');
+const {
+  start,
+  move,
+  nextHint,
+  windCells,
+  careActions,
+  checkInDew,
+  dailyCareLimit,
+  localDateKey,
+  getGrowthStage,
+  currentStreak,
+  dailyCheckIn,
+  nurtureCloud,
+} = require('./game');
 const studio = require('./studio-page');
 const { initial, createStore, settle } = require('./store');
 
@@ -13,6 +26,20 @@ const slots = ['花圃', '树下', '窗边'];
 function storageKey(platform) {
   const workspace = getWorkspace(config, platform);
   return activeGardenKey(config, workspace, cloudSessionState);
+}
+function nurtureView(save, today = localDateKey()) {
+  const { nurture } = save;
+  return {
+    growthStage: getGrowthStage(nurture.exp),
+    streak: currentStreak(nurture, today),
+    checkedIn: nurture.lastCheckInDate === today,
+    carePills: careActions.map(({ id, name, icon }) => ({
+      id,
+      name,
+      icon,
+      done: nurture.careLog.date === today && nurture.careLog[id] >= dailyCareLimit,
+    })),
+  };
 }
 function present(save) {
   const level = getLevel(save.round?.id);
@@ -23,6 +50,7 @@ function present(save) {
   return {
     save,
     ...studio.options(save),
+    ...nurtureView(save),
     level: level || null,
     pieces,
     wind: level?.kind === 'wind' ? windCells(save.round) : [],
@@ -44,6 +72,7 @@ const freshView = {
   result: null,
   pick: '',
   notice: '',
+  nurtureNotice: '',
   effect: '',
   broken: false,
   drag: null,
@@ -54,6 +83,7 @@ Page({
   data: {
     ...freshView,
     ...present(initial()),
+    checkInDew,
     scenes,
     corners,
     busyError: '',
@@ -70,6 +100,7 @@ Page({
     this._unsubscribe?.();
     this._unsubscribe = cloudSessionState.subscribe(() => this.read());
     this.read();
+    this.scheduleGardenDay();
   },
   onHide() {
     this.release();
@@ -84,17 +115,33 @@ Page({
     this._visible = false;
     this._gesture = null;
     clearTimeout(this._timer);
+    clearTimeout(this._gardenDayTimer);
     this._audio?.destroy();
     this._audio = null;
     this.setData({
       visible: false,
       effect: '',
+      nurtureNotice: '',
       drag: null,
       resetOpen: false,
       shooting: false,
       playing: false,
       beat: -1,
     });
+  },
+  scheduleGardenDay() {
+    clearTimeout(this._gardenDayTimer);
+    const now = new Date();
+    const nextDay = new Date(now.getTime());
+    nextDay.setHours(24, 0, 0, 0);
+    this._gardenDayTimer = setTimeout(() => {
+      if (this._visible && this.current()) {
+        this.setData({ ...nurtureView(this.data.save), nurtureNotice: '' });
+      }
+      if (this._visible) {
+        this.scheduleGardenDay();
+      }
+    }, nextDay - now);
   },
   read() {
     const key = storageKey(wx),
@@ -184,6 +231,34 @@ Page({
   assetFailed() {
     this.setData({ broken: true });
   },
+  tendCloud(event) {
+    if (!this.current() || this.data.screen !== 'island' || this.data.busyError) {
+      return;
+    }
+    const { action } = event.currentTarget.dataset;
+    const today = localDateKey();
+    const save = this.data.save;
+    const result =
+      action === 'check-in' ? dailyCheckIn(save, today) : nurtureCloud(save, action, today);
+    if (result.save === save) {
+      this.setData({ ...nurtureView(save, today), nurtureNotice: result.feedback });
+      return;
+    }
+    const nurtureNotice = result.leveledUp
+      ? result.feedback + ' 小云长成' + result.stage.name + '啦！'
+      : result.feedback;
+    if (
+      this.change(
+        (draft) => {
+          draft.dew = result.save.dew;
+          draft.nurture = result.save.nurture;
+        },
+        { nurtureNotice },
+      )
+    ) {
+      this.showEffect({ effect: action });
+    }
+  },
   interact(event) {
     if (!this.current()) {
       return;
@@ -200,6 +275,9 @@ Page({
       // A fresh key replays even two consecutive taps on the same action.
       feedback.careTakes = [{ id: this.data.careTakes[0].id + 1, action }];
     }
+    this.showEffect(feedback);
+  },
+  showEffect(feedback) {
     this.setData(feedback);
     if (this.data.save.sound) {
       this.ring();

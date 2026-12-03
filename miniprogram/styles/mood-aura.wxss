@@ -1,0 +1,114 @@
+/* Mood Aura UI v5.0 — Ethereal Cloud-Veil Glass & Cute Typography Mini Program Tokens */
+page {
+  --color-sky-top: #636ea0;
+  --color-sky-bottom: #eadceb;
+  --color-background: #f2eef9;
+  --gradient-canvas:
+    radial-gradient(circle at 82% 14%, rgba(246, 206, 206, 0.48), transparent 44%),
+    radial-gradient(circle at 14% 68%, rgba(232, 198, 228, 0.5), transparent 48%),
+    linear-gradient(180deg, #636ea0 0%, #a9aad4 28%, #d2cbe6 62%, #eadceb 100%);
+  --color-surface: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.3);
+  --color-surface-glass-strong: rgba(255, 255, 255, 0.48);
+  --surface-veil: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(249, 244, 255, 0.22) 52%,
+    rgba(255, 240, 248, 0.28) 100%
+  );
+  --surface-veil-strong: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(250, 246, 255, 0.34) 100%
+  );
+  --surface-veil-tile: rgba(255, 255, 255, 0.22);
+  --surface-gauze: var(--surface-veil);
+  --surface-gauze-strong: var(--surface-veil-strong);
+  --surface-gauze-tile: var(--surface-veil-tile);
+  --color-surface-muted: rgba(255, 255, 255, 0.24);
+  --color-text: #262344;
+  --color-muted: #4a466b;
+  --color-subtle: #66628a;
+  --color-sky-text: #ffffff;
+  --color-cta-start: #5d57ce;
+  --color-cta-end: #8674e6;
+  --gradient-cta: linear-gradient(
+    135deg,
+    rgba(104, 98, 222, 0.92) 0%,
+    rgba(152, 134, 242, 0.88) 100%
+  );
+  --color-cta-ink: #ffffff;
+  --color-primary: #5d57ce;
+  --color-brand-soft: #ece9fa;
+  --color-brand-ink: #4c45b5;
+  --color-dock-bg: rgba(255, 255, 255, 0.32);
+  --surface-veil-dock: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(250, 244, 255, 0.26) 100%
+  );
+  --surface-gauze-dock: var(--surface-veil-dock);
+  --gradient-dock-active: linear-gradient(
+    135deg,
+    rgba(100, 94, 212, 0.94) 0%,
+    rgba(141, 122, 232, 0.9) 100%
+  );
+  --color-dock-active-ink: #ffffff;
+  --color-border: rgba(255, 255, 255, 0.28);
+  --color-border-glass: rgba(255, 255, 255, 0.3);
+  --border-veil: rgba(255, 255, 255, 0.22);
+  --border-gauze: var(--border-veil);
+  --color-border-indigo: rgba(93, 87, 206, 0.14);
+  --color-danger: #b33b55;
+  --color-danger-soft: #fcecf0;
+
+  --color-sunny: #fff4d9;
+  --color-sunny-border: #e8c15d;
+  --color-sunny-ink: #6a4d0d;
+
+  --color-partly: #eaf6ef;
+  --color-partly-border: #8ccba8;
+  --color-partly-ink: #26533d;
+
+  --color-cloudy: #eceefb;
+  --color-cloudy-border: #a5b2e6;
+  --color-cloudy-ink: #343d6e;
+
+  --color-rainy: #e4f1fe;
+  --color-rainy-border: #82bbe9;
+  --color-rainy-ink: #1e4d7b;
+
+  --color-stormy: #efe8fa;
+  --color-stormy-border: #b39ce8;
+  --color-stormy-ink: #463578;
+
+  --color-typhoon: #fceaf0;
+  --color-typhoon-border: #e699b1;
+  --color-typhoon-ink: #752b46;
+
+  --color-custom: #f8e8f6;
+  --color-custom-border: #dba0d4;
+  --color-custom-ink: #6a2c63;
+
+  --radius-card: 42rpx;
+  --radius-tile: 32rpx;
+  --radius-control: 26rpx;
+  --radius-pill: 999rpx;
+  --shadow-card:
+    inset 0 0 42rpx rgba(255, 255, 255, 0.28), 0 0 44rpx rgba(248, 240, 255, 0.24),
+    0 16rpx 40rpx rgba(96, 84, 146, 0.07);
+  --shadow-veil-edge:
+    inset 0 0 42rpx rgba(255, 255, 255, 0.28), 0 0 44rpx rgba(248, 240, 255, 0.24),
+    0 16rpx 40rpx rgba(96, 84, 146, 0.07);
+  --shadow-gauze-edge: var(--shadow-veil-edge);
+  --shadow-dock:
+    inset 0 0 36rpx rgba(255, 255, 255, 0.3), 0 0 40rpx rgba(248, 240, 255, 0.24),
+    0 14rpx 36rpx rgba(84, 72, 132, 0.1);
+  --shadow-cta: 0 10rpx 26rpx rgba(104, 98, 222, 0.26);
+  --font-display:
+    'MoodCuteDisplay', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
+    sans-serif;
+  --font-ui:
+    'MoodCuteBody', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
+    sans-serif;
+}

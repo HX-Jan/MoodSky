@@ -1,7 +1,8 @@
 /* 分布与时间线：统计口径演示样式。 */
 .review-page {
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  padding: 32rpx 24rpx 48rpx;
+  color: #25233d;
+  font-family: var(--font-ui);
+  padding: 32rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
 }
 .title {
   font-size: 42rpx;
@@ -9,7 +10,7 @@
   margin-bottom: 10rpx;
 }
 .intro {
-  color: var(--color-muted);
+  color: #5d5a7e;
   font-size: 26rpx;
   line-height: 1.7;
   margin-bottom: 26rpx;
@@ -17,13 +18,16 @@
 .demo-banner {
   padding: 12rpx 18rpx;
   margin-bottom: 22rpx;
-  color: var(--color-primary);
+  color: var(--color-brand-ink);
   background: var(--color-brand-soft);
-  border-radius: 12rpx;
+  border-radius: var(--radius-control);
   font-size: 24rpx;
 }
 .card {
-  background: var(--color-surface);
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
   padding: 26rpx 22rpx;
   border-radius: var(--radius-card);
   margin-bottom: 22rpx;
@@ -33,7 +37,7 @@
 }
 .picker-caption {
   font-size: 24rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .picker-options {
   display: flex;
@@ -44,14 +48,15 @@
   border: none;
 }
 .picker-option {
+  font-family: var(--font-display, var(--font-ui));
   margin: 0 12rpx 12rpx 0;
   padding: 12rpx 22rpx;
-  background: var(--color-surface);
-  color: var(--color-muted);
+  background: var(--surface-veil-tile);
+  color: #5d5a7e;
   font-size: 24rpx;
   line-height: 1.6;
   border-radius: 16rpx;
-  border: 2rpx solid var(--color-border);
+  border: 1rpx solid var(--border-veil);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -59,22 +64,23 @@
 }
 .picker-option--active {
   background: var(--color-brand-soft);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: var(--color-brand-ink);
+  color: var(--color-brand-ink);
 }
 .loading {
-  color: var(--color-muted);
+  color: #5d5a7e;
   font-size: 25rpx;
   margin-bottom: 16rpx;
 }
 .field-heading {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 28rpx;
   font-weight: 600;
 }
 .window-meta {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .dist-row {
   display: flex;
@@ -86,14 +92,15 @@
   font-size: 28rpx;
 }
 .dist-label {
+  word-break: break-all;
   width: 140rpx;
   font-size: 24rpx;
-  color: var(--color-text);
+  color: #25233d;
 }
 .dist-bar-track {
   flex: 1;
   height: 18rpx;
-  background: var(--color-background);
+  background: var(--surface-veil-tile);
   border-radius: 9rpx;
   overflow: hidden;
 }
@@ -106,7 +113,7 @@
   width: 110rpx;
   text-align: right;
   font-size: 22rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .timeline-item {
   display: flex;
@@ -116,7 +123,7 @@
 .timeline-date {
   width: 220rpx;
   font-size: 25rpx;
-  color: var(--color-text);
+  color: #25233d;
 }
 .timeline-icon {
   width: 60rpx;
@@ -126,21 +133,21 @@
   min-width: 0;
   word-break: break-all;
   font-size: 24rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .rule-note {
   margin-top: 14rpx;
   font-size: 22rpx;
   line-height: 1.6;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .empty-note {
   margin-top: 14rpx;
   font-size: 24rpx;
   line-height: 1.6;
-  color: var(--color-muted);
-  background: var(--color-background);
-  border-radius: 12rpx;
+  color: #5d5a7e;
+  background: var(--surface-veil-tile);
+  border-radius: var(--radius-control);
   padding: 14rpx 16rpx;
 }
 .operation-notice {
@@ -150,11 +157,19 @@
   color: #a33a42;
 }
 
-/* Use the submitted W1 type and card spacing on secondary pages too. */
-.page,
-.review-page,
-.task-page {
-  font-family: var(--font-ui);
-  padding-left: 46rpx;
-  padding-right: 46rpx;
+.sky-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 255, 0.78),
+    rgba(248, 244, 255, 0.58) 52%,
+    rgba(248, 244, 255, 0.38)
+  );
+}
+.sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

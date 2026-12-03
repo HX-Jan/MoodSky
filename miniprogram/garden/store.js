@@ -1,5 +1,5 @@
 const { items, scenes, getLevel } = require('./catalogue');
-const { validRound, nextHint } = require('./game');
+const { validRound, nextHint, normalizeNurture } = require('./game');
 const { additions, validStudio } = require('./studio');
 function initial() {
   return {
@@ -15,6 +15,7 @@ function initial() {
     owned: ['pinwheel'],
     slots: [null, null, null],
     round: null,
+    nurture: normalizeNurture(),
   };
 }
 function distinct(list, predicate) {
@@ -50,12 +51,14 @@ function createStore(platform, key) {
     if (!validate(raw)) {
       throw new Error('这份花园存档无法读取。可以重试，或在确认后重置。');
     }
+    const nurture = normalizeNurture(raw.nurture);
     if (raw.version === 1) {
       return {
         ...raw,
         ...additions(),
         version: 3,
         owned: [...new Set([...raw.owned, 'pinwheel'])],
+        nurture,
       };
     }
     if (raw.version === 2) {
@@ -66,9 +69,10 @@ function createStore(platform, key) {
         wear: dress(raw.wear),
         hangers: raw.hangers.map((w) => (w ? dress(w) : null)),
         strip: raw.strip?.map((f) => ({ ...f, wear: dress(f.wear) })) ?? null,
+        nurture,
       };
     }
-    return raw;
+    return { ...raw, nurture };
   }
   return {
     load,
@@ -84,6 +88,7 @@ function createStore(platform, key) {
       if (!validate(after)) {
         throw new Error('花园状态有误，请重新读取。');
       }
+      after.nurture = normalizeNurture(after.nurture);
       platform.setStorageSync(key, after);
       return after;
     },

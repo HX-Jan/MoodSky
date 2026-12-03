@@ -11,6 +11,8 @@ const {
 const { backOrHome } = require('../../modules/system/navigation');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS } = require('../../shared/constants');
+const { AppError } = require('../../shared/result');
+const { isObject } = require('../../shared/validation');
 const { openPrivacyContract } = require('../../modules/system/privacy');
 const {
   TEMPLATES,
@@ -1111,9 +1113,13 @@ Component({
     },
     saveEntry() {
       return this.perform(async () => {
-        const { weather, text } = this.entryInput();
+        const input = this.entryInput();
+        const { weather, text } = input;
         const edited = this.data.entries.find(({ id }) => id === this.data.editId);
-        await this.call(this.entrySaveAction(), this.entryInput());
+        const saved = await this.call(this.entrySaveAction(), input);
+        if (!isObject(saved) || Object.keys(saved).length === 0) {
+          throw new AppError('INTERNAL_ERROR', '保存结果还没确认，请重试。');
+        }
         this.clearEntry();
         await this.refresh();
         if (

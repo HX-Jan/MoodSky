@@ -185,12 +185,17 @@ async function call(request) {
     return await createApiClient(typeof wx === 'undefined' ? null : wx, environment).call(request);
   } catch (error) {
     const destination = requestEnvironments.get(request);
+    // Task writes can be paused for an authenticated account.
+    const revoked =
+      error.code === 'UNAUTHENTICATED' ||
+      error.code === 'ACCOUNT_DISABLED' ||
+      (error.code === 'FORBIDDEN' && request.action !== 'tasks.transition');
     if (
       pilot &&
       privateOperation &&
       cloudSessionState.isCurrent(binding) &&
       (request.action === 'account.session' || destination?.scope === binding.scope) &&
-      ['UNAUTHENTICATED', 'ACCOUNT_DISABLED', 'FORBIDDEN'].includes(error.code)
+      revoked
     ) {
       cloudSessionState.clear();
     }

@@ -31,9 +31,10 @@
 <template name="strip">
   <view class="strip"><view wx:for="{{photos}}" wx:key="index" class="paper"><template is="portrait" data="{{...item}}"/><text>{{item.pose === 'laugh' ? '偷笑' : item.pose === 'listen' ? '听风' : '坐好啦'}}</text></view></view>
 </template>
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view class="garden {{save.quiet || !visible ? 'quiet' : ''}}">
   <view wx:if="{{preview}}" class="welcome">在 MoodSky 的天气宇宙里打开你的云岛温室。</view>
-  <view wx:elif="{{resetOpen}}" class="panel"><view class="title">清空这个花园？</view><view class="copy">这座花园的衣服、照片、小曲、露珠和关卡都会清空。</view>
+  <view wx:elif="{{resetOpen}}" class="panel"><view class="title">清空这个花园？</view><view class="copy">这座花园的成长进度、衣服、照片、小曲、露珠和关卡都会清空。</view>
     <button id="keep-garden" class="primary" bindtap="cancelReset">保留花园</button><button id="confirm-reset" class="danger" bindtap="confirmReset">确认清空</button></view>
   <view wx:elif="{{busyError}}" class="panel">
     <view class="title">本机存档</view><view class="muted">{{busyError}}</view>
@@ -54,19 +55,41 @@
         <image wx:if="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
         <button id="sky-menu" class="forecast" bindtap="toggleSky">{{sky.icon}}　{{sky.name}} ▾</button>
         <button aria-label="摸摸云朵精灵" class="pet {{effect ? 'greet' : ''}}" data-action="pet" bindtap="interact">
-          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape}}"/>
+          <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,pose: effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
         </button>
-        <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' ? '〰 ♪' : '✧ ✦'}}</text>
+        <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' || effect === 'breeze' ? '〰 ♪' : effect === 'dew' ? '◈' : '✧ ✦'}}</text>
         <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>
         <button wx:if="{{save.strip}}" class="wall-stamp" id="wall" bindtap="viewWall">▧ 照片墙</button>
       </view>
       <view wx:if="{{skyMenu}}" class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" data-id="{{item.id}}" class="{{save.scene===item.id?'active':''}}" bindtap="setSky">{{item.name}}</button></view>
+      <view class="nurture-panel">
+        <view class="nurture-head">
+          <view class="nurture-companion">
+            <text class="growth-badge">{{growthStage.title}}</text>
+            <text class="nurture-streak">连续陪伴 {{streak}} 天</text>
+          </view>
+          <button id="garden-check-in" class="primary check-in-pill" data-action="check-in" disabled="{{checkedIn}}" bindtap="tendCloud">
+            {{checkedIn ? '今日已签到 ✓' : '今日签到 +' + checkInDew + ' 云露'}}
+          </button>
+        </view>
+        <view class="growth-track" aria-hidden="true"><view class="growth-fill" style="width: {{growthStage.progressPct}}%;"></view></view>
+        <view class="nurture-meta">
+          <text>{{growthStage.nextExp === null ? '已到最高阶段' : '成长 ' + save.nurture.exp + ' / ' + growthStage.nextExp}}</text>
+          <text>小云心情 {{save.nurture.moodValue}}</text>
+        </view>
+        <view class="nurture-actions">
+          <button wx:for="{{carePills}}" wx:key="id" id="nurture-{{item.id}}" class="nurture-pill" data-action="{{item.id}}" disabled="{{item.done}}" bindtap="tendCloud" aria-label="{{item.name}}{{item.done ? '，今日已完成' : ''}}">
+            <text class="nurture-icon" aria-hidden="true">{{item.done ? '✓' : item.icon}}</text><text>{{item.name}}</text>
+          </button>
+        </view>
+        <view class="nurture-note" role="status">{{nurtureNotice || '每种照料每天可做一次'}}</view>
+      </view>
       <view class="doorways">
         <button id="wardrobe" data-screen="wardrobe" bindtap="studioNav"><image mode="aspectFit" src="/garden/assets/studio/hanger.png"/>小云衣柜</button>
         <button id="shop" data-screen="shop" bindtap="studioNav"><image mode="aspectFit" src="/garden/assets/studio/pinwheel.png"/>摆件盒</button>
       </view>
       <view wx:if="{{notice}}" class="notice" role="status">{{notice}}</view>
-      <view class="section">陪小云玩</view>
+      <view class="section">云间工坊</view>
       <view class="play-shelf">
         <button wx:for="{{features}}" wx:key="screen" id="go-{{item.screen}}" data-screen="{{item.screen}}" bindtap="studioNav">
           <image mode="aspectFit" src="/garden/assets/studio/{{item.icon}}.png"/><text>{{item.name}}</text>
@@ -118,7 +141,7 @@
       <view class="title">花园设置</view>
       <button class="line" bindtap="toggle" data-field="sound">风铃音效 <text>{{save.sound ? '已开启' : '已关闭'}}</text></button>
       <button id="reduce-motion" class="line" bindtap="toggle" data-field="quiet">减少动效 <text>{{save.quiet ? '已开启' : '已关闭'}}</text></button>
-      <view class="copy">首通关卡收集露珠，在收纳里兑换摆件。精灵随你选择的花园天气变换形态。</view>
+      <view class="copy">每日签到和首次通关都能收集露珠，在摆件盒里兑换摆件。小云随你选择的花园天气变换形态。</view>
       <view class="muted">进度仅保存在这台设备，清除缓存或更换设备可能丢失。游客使用本机游客花园，登录后使用该账号自己的本机花园。</view>
       <button id="reset-garden" class="danger" bindtap="resetGarden">清空当前花园</button>
     </block>

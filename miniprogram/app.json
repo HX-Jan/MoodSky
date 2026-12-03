@@ -17,14 +17,14 @@
   "subPackages": [{ "root": "garden", "pages": ["index"] }],
   "window": {
     "navigationBarTitleText": "MoodSky",
-    "navigationBarBackgroundColor": "#FAF8F3",
-    "navigationBarTextStyle": "black",
-    "backgroundColor": "#FAF8F3"
+    "navigationBarBackgroundColor": "#636EA0",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#EADCEB"
   },
   "tabBar": {
-    "color": "#56656D",
-    "selectedColor": "#386E61",
-    "backgroundColor": "#FFFFFF",
+    "color": "#625F88",
+    "selectedColor": "#FFFFFF",
+    "backgroundColor": "#F2EEF9",
     "list": [
       {
         "pagePath": "pages/today/index",

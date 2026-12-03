@@ -46,8 +46,8 @@
 }
 .garden .scene .forecast {
   z-index: 3;
-  background: #fff4d7;
-  color: #564b39;
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.6));
+  color: #25233d;
   min-height: 44px;
   padding: 0 19rpx;
 }
@@ -65,14 +65,8 @@
 .garden .doorways button {
   flex: 1;
   min-height: 86rpx;
-  color: #513f33;
-  background: #f1dcc4;
   gap: 10rpx;
   font-weight: 650;
-}
-.garden .doorways button + button {
-  background: #d9e7d8;
-  color: #334d43;
 }
 .doorways image {
   height: 48rpx;
@@ -80,17 +74,23 @@
 }
 .stage,
 .mirror,
-.camera-view {
-  border-radius: 24rpx;
+.camera-view,
+.music-window {
+  border-radius: 34rpx;
   overflow: hidden;
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  box-shadow: var(--shadow-veil-edge);
+}
+.stage,
+.mirror,
+.camera-view {
   height: 350rpx;
   margin: 16rpx 0;
-  background: #d3e3d5;
 }
 .mirror {
   height: 310rpx;
-  border: 6rpx solid #d1ae80;
-  box-sizing: border-box;
 }
 .mirror .backdrop {
   filter: blur(4px);
@@ -160,10 +160,10 @@
 .prop-target text,
 .hide-object text {
   font-size: 22rpx;
-  background: #fff5dc;
-  border: 1px dashed #947e56;
+  background: rgba(249, 244, 255, 0.88);
+  color: #463c82;
   padding: 4rpx 12rpx;
-  border-radius: 12rpx;
+  border-radius: 20rpx;
 }
 .actions {
   margin: 12rpx 0;
@@ -183,9 +183,8 @@
   min-height: 108rpx;
   flex-direction: column;
   padding: 10rpx;
-  background: #fffcf2;
-  color: #4e4c3c;
-  border: 1px solid #d9cdba;
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  box-shadow: var(--shadow-veil-edge);
 }
 .swatch image {
   height: 44rpx;
@@ -193,20 +192,20 @@
   margin-bottom: 4rpx;
 }
 .garden .selected {
-  outline: 3px solid #497669;
-  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2rpx #7668c1;
 }
 .garden .sleepy {
-  background: #ece8dd;
+  background: rgba(230, 226, 245, 0.74);
 }
 .small {
+  font-family: var(--font-ui);
   font-size: 20rpx;
-  color: #655e51;
+  color: var(--garden-soft-ink);
 }
 .say {
-  border-radius: 18rpx;
-  background: #f1e4c7;
-  color: #584c3a;
+  border-radius: 22rpx;
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+  color: var(--garden-soft-ink);
   font-size: 26rpx;
   padding: 14rpx 20rpx;
   margin: 14rpx 0;
@@ -287,16 +286,11 @@
 .garden .sound-toggle {
   border-radius: 30rpx;
   min-height: 44px;
-  background: #e4ecdf;
   font-size: 24rpx;
 }
 .music-window {
   position: relative;
   height: 436rpx;
-  overflow: hidden;
-  border: 3rpx solid #a68b73;
-  border-radius: 22rpx 22rpx 12rpx 12rpx;
-  background: #aed2cf;
 }
 .bell-rail {
   position: absolute;
@@ -311,7 +305,7 @@
 .garden .bell-key[disabled] {
   flex: 1;
   background: transparent;
-  color: #3e4c47;
+  color: #25233d;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -324,8 +318,7 @@
   transform-origin: 50% 1%;
 }
 .pitch-name {
-  background: #fff3da;
-  border: 2rpx solid #a79474;
+  background: rgba(250, 244, 255, 0.87);
   border-radius: 30rpx;
   padding: 1rpx 15rpx;
   font-size: 21rpx;
@@ -343,9 +336,8 @@
   animation: bell-sway 0.48s ease-out;
 }
 .lit-bell .pitch-name {
-  background: #305f59;
-  border-color: #305f59;
-  color: #fff8df;
+  background: rgba(212, 203, 250, 0.95);
+  color: #3c3377;
 }
 @keyframes bell-sway {
   0% {
@@ -382,10 +374,12 @@
 }
 .music-sheet {
   margin: 20rpx 0;
-  border: 2rpx solid #dfcfad;
-  border-radius: 16rpx;
+  border-radius: 28rpx;
   padding: 10rpx 20rpx;
-  background: #fff9e9;
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  box-shadow: var(--shadow-veil-edge);
 }
 .music-row {
   gap: 20rpx;
@@ -394,7 +388,7 @@
 .music-player {
   width: 2.4em;
   font-weight: 650;
-  color: #685642;
+  color: var(--garden-soft-ink);
 }
 .music-staff {
   flex: 1;
@@ -403,8 +397,8 @@
     to bottom,
     transparent 0,
     transparent 10rpx,
-    #ddcfb3 10rpx,
-    #ddcfb3 12rpx
+    rgba(112, 98, 168, 0.2) 10rpx,
+    rgba(112, 98, 168, 0.2) 12rpx
   );
   height: 38rpx;
 }
@@ -419,21 +413,21 @@
   font-size: 22rpx;
 }
 .pitch-empty {
-  color: #877c6d;
+  color: var(--garden-soft-ink);
 }
 .pitch-0 {
-  background: #aad1c6;
+  background: #c8d9f6;
   transform: translateY(7rpx);
 }
 .pitch-1 {
-  background: #f0bfac;
+  background: #efd3ee;
 }
 .pitch-2 {
-  background: #f1d58f;
+  background: #dcd0fc;
   transform: translateY(-7rpx);
 }
 .on-beat {
-  outline: 4rpx solid #49675c;
+  outline: 3rpx solid #6454ad;
 }
 .garden .hide-object {
   bottom: 15%;
@@ -464,8 +458,7 @@
   z-index: 2;
 }
 .clay-mat {
-  background: repeating-linear-gradient(45deg, #efdfc5 0, #efdfc5 16px, #eddac0 17px, #eddac0 18px);
-  border-color: #d1b59b;
+  background: radial-gradient(ellipse at 50% 72%, #faf4ffc9, #e7dbff38 72%);
 }
 .photo-cloud,
 .print-prop {
@@ -482,8 +475,9 @@
 }
 .strip {
   padding: 12rpx;
-  background: #ccb28c;
-  border-radius: 8rpx;
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  border-radius: 22rpx;
+  box-shadow: var(--shadow-veil-edge);
   gap: 7rpx;
   margin: 20rpx 0;
 }
@@ -491,20 +485,22 @@
   flex: 1;
   min-width: 0;
   padding: 6rpx;
-  background: #fffaec;
+  background: rgba(251, 246, 255, 0.72);
+  border-radius: 12rpx;
   text-align: center;
-  color: #625138;
+  color: var(--garden-soft-ink);
   font-size: 20rpx;
 }
 .paper .print {
   height: 140rpx;
   overflow: hidden;
+  border-radius: 8rpx;
 }
 .garden .wall-stamp {
   position: absolute;
   right: 12rpx;
   bottom: 12rpx;
-  background: #fff9e5;
+  background: rgba(250, 244, 255, 0.78);
   min-height: 44px;
 }
 .quiet .rain-lines {
@@ -677,15 +673,16 @@
   display: flex;
   gap: 4rpx;
   padding: 4rpx;
-  border-radius: 18rpx;
-  background: #eae5d8;
+  border-radius: 28rpx;
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
 }
 .garden .closet-tabs button {
   flex: 1;
+  min-height: 40px;
   padding: 6rpx 0;
   background: transparent;
 }
 .garden .closet-tabs .current {
-  color: #fffaf0;
-  background: #436a61;
+  color: #3c3377;
+  background: rgba(212, 203, 250, 0.85);
 }

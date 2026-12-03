@@ -1,0 +1,42 @@
+{
+  "id": "mood-aura-ui",
+  "name": "Mood Aura UI",
+  "displayName": "云纱融境 UI 风格包 (Ethereal Cloud-Veil Glass & Cute Clay)",
+  "version": "5.0.0",
+  "description": "Painterly pastel cloudscape sky backdrop (assets/cloud-sky-bg.jpg), borderless mist-bloom frosted cloud-veil cards with seamless sky blending, offline cute rounded typography (ZCOOL KuaiLe + LXGW Marker Gothic), and custom 3D glossy-clay weather mood characters.",
+  "inspiration": {
+    "platform": "Xiaohongshu",
+    "title": "情绪 APP 设计灵感｜把心情做成界面",
+    "author": "小椰UI设计",
+    "url": "https://www.xiaohongshu.com/explore/6affedef000000001f017b00",
+    "slidesAnalyzed": 7,
+    "primaryReference": "Slide 1 bottom-center / Slide 6 (Dreamy Cloudscape & Seamless Cloud-Veil Glass)",
+    "principles": [
+      "Dreamy painterly pastel cloudscape sky backdrop seamlessly merging with the top bar",
+      "Borderless cloud-veil frosted widgets with diffuse mist-bloom edge blending",
+      "Cute rounded Chinese typography (ZCOOL KuaiLe + LXGW Marker Gothic)",
+      "Custom 3D glossy-clay pastel weather characters floating on airy cloud pockets"
+    ]
+  },
+  "targets": ["web", "wechat-miniprogram"],
+  "files": {
+    "tokens": "tokens.json",
+    "cloudBackdrop": "assets/cloud-sky-bg.jpg",
+    "displayFont": "assets/mood-cute-display.woff",
+    "bodyFont": "assets/mood-cute-body.woff",
+    "webCss": "styles/mood-aura.css",
+    "miniprogramWxss": "styles/mood-aura.wxss",
+    "previewHtml": "preview/index.html",
+    "tests": "tests/style-pack.test.js",
+    "docs": "README.md"
+  },
+  "weatherEmotionCodes": [
+    "SUNNY",
+    "PARTLY_CLOUDY",
+    "CLOUDY",
+    "RAINY",
+    "STORMY",
+    "TYPHOON",
+    "CUSTOM"
+  ]
+}

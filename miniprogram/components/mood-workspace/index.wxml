@@ -1,6 +1,6 @@
 <template name="cardContent">
   <view class="postcard-top">
-    <image wx:if="{{card.fields.weather}}" class="postcard-weather" src="/assets/jiaqi/{{card.fields.weather}}.png" mode="aspectFit" />
+    <image wx:if="{{card.fields.weather}}" class="postcard-weather" src="/assets/mood-aura/{{card.fields.weather}}.png" mode="aspectFit" />
     <view class="card-meta" wx:if="{{card.fields.date || card.weather || card.fields.place}}">
       <text wx:if="{{card.weather}}">{{card.weather}}</text>
       <text wx:if="{{card.fields.date}}">{{card.fields.date}}</text>
@@ -12,9 +12,9 @@
 
 <template name="weatherChoices">
   <view class="weather-grid">
-    <button wx:for="{{weatherTypes}}" wx:key="code" class="weather-cell {{entry.weather === item.code ? 'selected' : ''}}"
+    <button wx:for="{{weatherTypes}}" wx:key="code" class="weather-cell weather-{{item.code}} {{entry.weather === item.code ? 'selected' : ''}}"
       data-id="{{item.code}}" bindtap="selectWeather" aria-label="{{item.label}}" aria-pressed="{{entry.weather === item.code}}">
-      <image class="weather-icon" src="/assets/jiaqi/{{item.code}}.png" mode="aspectFit" />
+      <image class="weather-icon" src="/assets/mood-aura/{{item.code}}.png" mode="aspectFit" />
       <text class="weather-label">{{item.label}}</text>
     </button>
   </view>
@@ -89,12 +89,12 @@
   <view wx:if="{{message}}" class="notice" role="alert">{{message}}</view>
   <view wx:if="{{busy}}" class="muted" role="status">请稍候…</view>
   <view wx:if="{{retryPending && !busy}}" class="panel pending-retry">
-    <text wx:if="{{!message}}" class="muted" role="status">刚才的保存还没同步，点此重试。</text>
+    <text wx:if="{{!message}}" class="muted" role="status">上次操作还没确认，点此重试。</text>
     <button class="choice" bindtap="retryOriginal">重试</button>
   </view>
   <button wx:if="{{message && cloud && !busy && !retryPending}}" class="choice" bindtap="retryReading">刷新</button>
   <view wx:if="{{cloud && !actor && scope !== 'campus'}}" class="panel sign-in-panel">
-    <image class="signin-weather" src="/assets/jiaqi/PARTLY_CLOUDY.png" mode="aspectFit" />
+    <image class="signin-weather" src="/assets/mood-aura/PARTLY_CLOUDY.png" mode="aspectFit" />
     <view class="heading">{{scope === 'today' ? '记心情' : scope === 'tasks' ? '好友约伴' : scope === 'cards' ? '天气卡' : scope === 'record' ? '心情日记' : '登录后使用'}}</view>
     <view class="muted signin-copy">登录后，把每天的心情和校园回忆留在这里。</view>
     <button class="primary-button" bindtap="openLogin">登录 / 注册</button>
@@ -106,7 +106,7 @@
           <view class="date-caption">{{dateYear}}年<text wx:if="{{date === today}}"> · 今天</text></view>
           <view class="date-value">
             <text class="date-month-day">{{dateMonthDay}}</text>
-            <image class="date-icon" src="/assets/jiaqi/calendar-active.png" mode="aspectFit" />
+            <image class="date-icon" src="/assets/mood-aura/calendar-active.png" mode="aspectFit" />
           </view>
         </view>
       </picker>
@@ -116,11 +116,11 @@
         <button class="nav-btn" data-offset="{{1}}" bindtap="shiftDate" aria-label="后一天" disabled="{{date === today}}">›</button>
       </view>
     </view>
-    <view wx:if="{{!cloud}}" class="demo-banner">本地演示 · 仅保留本次记录</view>
+    <view wx:if="{{!cloud}}" class="demo-banner">体验记录只在这次打开时保留</view>
     <view class="panel today-panel" wx:if="{{canCreate}}">
       <view class="row today-heading">
         <view class="heading">记心情</view>
-        <view class="privacy-label"><image src="/assets/jiaqi/lock-active.png" />仅自己可见</view>
+        <view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />仅自己可见</view>
       </view>
       <template is="weatherChoices" data="{{weatherTypes, entry}}" />
       <view class="today-actions">
@@ -128,9 +128,9 @@
         <button class="choice" bindtap="openDay">写日记</button>
       </view>
     </view>
-    <view wx:else class="muted hint-line">30 天前的记录仅支持查看和修改。</view>
+    <view wx:else class="muted hint-line">30 天前的记录可查看和修改。</view>
     <view wx:if="{{recommendation && date === today}}" class="recommendation">
-      <view class="grow"><view class="item-title">{{recommendation.title}}</view><text class="muted">想换个心情？花 {{recommendation.duration}} 分钟走一走。</text></view>
+      <view class="grow"><view class="item-title">{{recommendation.title}}</view><text class="muted">约 {{recommendation.duration}} 分钟</text></view>
       <button class="text-button" bindtap="openRecommendedCampus">去看看</button>
       <button class="text-button" bindtap="dismissRecommendation" aria-label="关闭路线推荐">×</button>
     </view>
@@ -141,7 +141,7 @@
       </view>
       <view wx:if="{{!entries.length && !busy && !message}}" class="muted">这天还没有记录。</view>
       <button wx:for="{{entries}}" wx:key="id" class="list-button journal-summary" data-id="{{item.id}}" bindtap="openDay" aria-label="{{'查看' + item.label + '记录' + (item.createdTime ? '，' + item.createdTime : '')}}">
-        <image class="summary-weather" src="/assets/jiaqi/{{item.weather}}.png" mode="aspectFit" />
+        <image class="summary-weather" src="/assets/mood-aura/{{item.weather}}.png" mode="aspectFit" />
         <view class="grow summary-copy">
           <view class="journal-label">{{item.label}}</view>
           <view class="entry-chips">
@@ -157,7 +157,7 @@
   <block wx:elif="{{scope === 'record' && actor}}">
     <view class="record-header">
       <view class="date-chip">{{date}}<text wx:if="{{date === today}}" class="date-today"> · 今天</text></view>
-      <view class="privacy-label"><image src="/assets/jiaqi/lock-active.png" />日记仅自己可见</view>
+      <view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />日记仅自己可见</view>
     </view>
       <view wx:if="{{sourceId}}" class="panel">
         <view class="row">
@@ -169,12 +169,12 @@
           <view class="muted hint-line">{{card.audienceIndex === 2 ? '仅选中的好友可见' : '除选中的好友外，其他好友可见'}}</view>
           <view wx:if="{{!friends.length}}" class="muted">请先添加好友。</view>
           <checkbox-group bindchange="changeAudienceFriends">
-            <label wx:for="{{friends}}" wx:key="id" class="selector"><checkbox value="{{item.id}}" checked="{{selectedFriends[item.id]}}" color="#386e61" />{{item.name}}</label>
+            <label wx:for="{{friends}}" wx:key="id" class="selector"><checkbox value="{{item.id}}" checked="{{selectedFriends[item.id]}}" color="#645ed4" />{{item.name}}</label>
           </checkbox-group>
         </block>
-        <view class="row toggle-line"><text>天气</text><switch checked="{{card.includeWeather}}" data-field="includeWeather" bindchange="setCardField" color="#386e61" /></view>
-        <view class="row toggle-line"><text>日期</text><switch checked="{{card.includeDate}}" data-field="includeDate" bindchange="setCardField" color="#386e61" /></view>
-        <view wx:if="{{cardSourceHasPlace}}" class="row toggle-line"><text>打卡地点</text><switch checked="{{card.includePlace}}" data-field="includePlace" bindchange="setCardField" color="#386e61" /></view>
+        <view class="row toggle-line"><text>天气</text><switch checked="{{card.includeWeather}}" data-field="includeWeather" bindchange="setCardField" color="#645ed4" /></view>
+        <view class="row toggle-line"><text>日期</text><switch checked="{{card.includeDate}}" data-field="includeDate" bindchange="setCardField" color="#645ed4" /></view>
+        <view wx:if="{{cardSourceHasPlace}}" class="row toggle-line"><text>打卡地点</text><switch checked="{{card.includePlace}}" data-field="includePlace" bindchange="setCardField" color="#645ed4" /></view>
         <textarea wx:if="{{card.audienceIndex === 0}}" class="field text-entry" value="{{card.note}}" maxlength="-1" placeholder="写一句话（选填）" data-field="note" bindinput="setCardField"></textarea>
         <view class="controls card-editor-actions">
           <button class="choice" bindtap="previewCard">预览</button>
@@ -208,7 +208,7 @@
       <view wx:for="{{entries}}" wx:key="id" wx:if="{{!focusedEntryId || focusedEntryId === item.id}}" class="item diary-item" data-id="{{item.id}}" bindtap="editEntry">
         <view class="row diary-heading">
           <button class="diary-content" data-id="{{item.id}}" catchtap="editEntry" aria-label="{{'编辑' + item.label + '日记'}}">
-            <image class="diary-weather" src="/assets/jiaqi/{{item.weather}}.png" mode="aspectFit" />
+            <image class="diary-weather" src="/assets/mood-aura/{{item.weather}}.png" mode="aspectFit" />
             <view class="grow"><view class="item-title journal-label">{{item.label}}</view>
               <text wx:if="{{item.createdTime}}" class="muted journal-time">{{item.createdTime}}</text></view>
           </button>
@@ -231,7 +231,7 @@
     <block wx:if="{{!profileSection}}">
     <view wx:if="{{profile}}" class="profile-top">
       <button class="profile-identity profile-card-button" bindtap="editProfile" aria-expanded="{{!!avatarEditor}}">
-        <image class="profile-avatar-icon" src="/assets/jiaqi/{{profileAvatarIcon}}.png" mode="aspectFit" />
+        <image class="profile-avatar-icon" src="/assets/mood-aura/{{profileAvatarIcon}}.png" mode="aspectFit" />
         <view class="grow profile-card-copy">
           <view class="profile-name">{{profile.name}}</view>
           <view class="muted profile-account">ID：{{profile.username || actor}}</view>
@@ -253,18 +253,18 @@
     </view>
     <view class="profile-menu">
       <button class="list-button profile-menu-row" data-section="friends" bindtap="selectProfileSection">
-        <image class="profile-menu-icon" src="/assets/jiaqi/user.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/user.png" mode="aspectFit" />
         <text class="grow">我的好友</text>
         <text class="muted">{{friends.length}} 位</text><text class="entry-arrow">›</text>
       </button>
       <button class="list-button profile-menu-row" data-section="messages" bindtap="selectProfileSection">
-        <image class="profile-menu-icon" src="/assets/jiaqi/book.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/book.png" mode="aspectFit" />
         <text class="grow">我的消息</text>
         <text wx:if="{{incomingFriendRequests.length}}" class="count-badge">{{incomingFriendRequests.length}} 条待处理</text>
         <text class="entry-arrow">›</text>
       </button>
       <button class="list-button profile-menu-row" data-section="settings" bindtap="selectProfileSection">
-        <image class="profile-menu-icon" src="/assets/jiaqi/settings.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/settings.png" mode="aspectFit" />
         <text class="grow">个人设置</text><text class="entry-arrow">›</text>
       </button>
     </view>
@@ -317,12 +317,12 @@
       <block wx:elif="{{profileSection === 'messages'}}">
         <view class="panel">
           <view class="heading">收到的好友申请</view>
-          <view wx:if="{{!incomingFriendRequests.length}}" class="muted">暂无待处理的好友申请。</view>
+          <view wx:if="{{!incomingFriendRequests.length}}" class="muted">还没有新的好友申请。</view>
           <template is="friendRows" data="{{people: incomingFriendRequests}}" />
         </view>
         <view class="panel">
           <view class="heading">发出的申请</view>
-          <view wx:if="{{!friendResults.length && !sentFriendRequests.length}}" class="muted">暂无好友申请消息。</view>
+          <view wx:if="{{!friendResults.length && !sentFriendRequests.length}}" class="muted">还没有好友申请回复。</view>
           <view wx:for="{{sentFriendRequests}}" wx:key="id" class="friend-row message-row">
             <text class="item-title">{{item.name}}</text><text class="muted">等待对方通过</text>
           </view>
@@ -334,7 +334,7 @@
       </block>
       <view wx:else class="profile-menu">
       <button class="list-button profile-menu-row" data-section="tags" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'tags'}}">
-        <image class="profile-menu-icon" src="/assets/jiaqi/filter.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/filter.png" mode="aspectFit" />
         <text class="grow">标签管理</text><text class="entry-arrow">{{profileSection === 'tags' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'tags'}}" class="profile-section">
@@ -343,7 +343,7 @@
             <view class="heading">{{kind.label}}</view>
             <button class="choice tag-chip" data-kind="{{kind.id}}" bindtap="editCustomTag">+ 添加</button>
           </view>
-          <view wx:if="{{!customTags[kind.id].length}}" class="muted">暂无自定义标签。</view>
+          <view wx:if="{{!customTags[kind.id].length}}" class="muted">还没有自定义标签。</view>
           <view wx:for="{{customTags[kind.id]}}" wx:for-item="label" wx:key="*this" class="friend-row">
             <text class="grow">{{label}}</text>
             <button class="text-button" data-kind="{{kind.id}}" data-name="{{label}}" bindtap="editCustomTag">编辑</button>
@@ -352,18 +352,18 @@
         </view>
       </view>
       <button class="list-button profile-menu-row" data-section="privacy" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'privacy'}}">
-        <image class="profile-menu-icon" src="/assets/jiaqi/lock.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/lock.png" mode="aspectFit" />
         <text class="grow">隐私设置</text><text class="entry-arrow">{{profileSection === 'privacy' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'privacy'}}" class="profile-section">
         <button class="list-button" bindtap="showPrivacy"><text>微信小程序隐私指引</text><text>›</text></button>
         <button wx:if="{{profile.friendCode}}" class="list-button" bindtap="rotateFriendCode"><text>更换好友邀请码</text><text>›</text></button>
         <view class="heading settings-subtitle">已屏蔽的用户</view>
-        <view wx:if="{{!blockedFriends.length}}" class="muted">暂无已屏蔽的用户。</view>
+        <view wx:if="{{!blockedFriends.length}}" class="muted">你还没有屏蔽任何人。</view>
         <template is="friendRows" data="{{people: blockedFriends}}" />
       </view>
       <button class="list-button profile-menu-row" data-section="help" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'help'}}">
-        <image class="profile-menu-icon" src="/assets/jiaqi/help.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/help.png" mode="aspectFit" />
         <text class="grow">支持与说明</text><text class="entry-arrow">{{profileSection === 'help' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'help'}}" class="profile-section">
@@ -371,12 +371,12 @@
         <button class="list-button" open-type="feedback"><text>问题反馈</text><text>›</text></button>
       </view>
       <button class="list-button profile-menu-row" data-section="account" bindtap="selectProfileSection" aria-expanded="{{profileSection === 'account'}}">
-        <image class="profile-menu-icon" src="/assets/jiaqi/settings.png" mode="aspectFit" />
+        <image class="profile-menu-icon" src="/assets/mood-aura/settings.png" mode="aspectFit" />
         <text class="grow">账号与安全</text>
         <text class="entry-arrow">{{profileSection === 'account' ? '⌃' : '›'}}</text>
       </button>
       <view wx:if="{{profileSection === 'account'}}" class="profile-section">
-        <view wx:if="{{!cloud}}" class="muted">当前为本地演示账号，可在「我的」切换演示身份。</view>
+        <view wx:if="{{!cloud}}" class="muted">正在使用演示账号，可在「我的」切换。</view>
         <block wx:else>
         <button class="list-button" bindtap="togglePassword"><text>修改密码</text><text>›</text></button>
         <form wx:if="{{passwordOpen}}" bindsubmit="changePassword">
@@ -469,7 +469,7 @@
       <textarea class="field text-entry" data-field="description" value="{{campusDraft.description}}" maxlength="-1" aria-label="简介" bindinput="changeCampusField" placeholder="最多 {{campusLimits.description}} 个字符" />
       <view class="field-heading">到访提示 <text class="muted">（选填）</text></view>
       <textarea class="field text-entry" data-field="tip" value="{{campusDraft.tip}}" maxlength="-1" aria-label="到访提示" bindinput="changeCampusField" placeholder="例如：傍晚人少，雨天路滑" />
-      <view class="muted hint-line">{{cloud ? '文字审核通过后，其他试用用户可在校园路线中查看。' : '本地演示，切换演示账号可查看推荐。'}}</view>
+      <view class="muted hint-line">{{cloud ? '审核通过后，其他试用用户可以看到这条推荐。' : '切换演示账号也能看到这条推荐。'}}</view>
       <button class="primary-button" bindtap="publishCampusPlace" disabled="{{busy || !campusDraft.place || !campusDraft.tags.length || !campusDraft.description}}">确认发布</button>
       <button class="choice quiet centered-cancel" bindtap="closeCampusDraft">取消</button>
     </view>
@@ -488,7 +488,7 @@
           <view class="muted hint-line">{{item.deadlineLabel}}</view>
           <view wx:if="{{scope === 'tasks' && actor}}" wx:for="{{item.people}}" wx:for-item="person" wx:key="index" class="muted node-label">
             <view class="row picker-row"><text>{{person.self ? '我' : person.name}}</text><text>{{person.total}} / {{item.nodes.length}}</text></view>
-            <progress percent="{{person.percent}}" show-info="{{false}}" stroke-width="4" activeColor="#386e61" backgroundColor="#eaf1ea" border-radius="99" />
+            <progress percent="{{person.percent}}" show-info="{{false}}" stroke-width="4" activeColor="#645ed4" backgroundColor="#ece9fa" border-radius="99" />
           </view>
           <view wx:if="{{item.needsReply}}" class="controls">
             <button class="primary" data-id="{{item.id}}" data-accept="{{true}}" bindtap="decideTask">接受</button>
@@ -514,7 +514,7 @@
           <button class="choice" disabled="{{!visibleRoutes.length}}" bindtap="randomCampusRoute">{{randomRoute ? '再选一次' : '随机选路线'}}</button>
         </view>
         <view class="campus-filters">
-          <input class="field" value="{{campusQuery}}" bindinput="searchCampus" confirm-type="search" maxlength="80" aria-label="搜索校园路线和地点" placeholder="搜索路线、地点、标签或简介" />
+          <input class="field" value="{{campusQuery}}" bindinput="searchCampus" confirm-type="search" maxlength="80" aria-label="搜索校园路线和地点" placeholder="搜路线或地点" />
           <picker mode="selector" range="{{campusDurationRanges}}" value="{{campusDurationIndex}}" bindchange="selectCampusDuration">
             <view class="choice duration-picker">时长 · {{campusDurationRanges[campusDurationIndex]}} <text aria-hidden="true">⌄</text></view>
           </picker>
@@ -529,7 +529,7 @@
           <button wx:elif="{{actor && randomRoute.available}}" class="primary" data-id="{{randomRoute.id}}" bindtap="startActivity">开始</button>
           <text wx:elif="{{!randomRoute.available}}" class="muted">暂停打卡</text>
         </view>
-        <view wx:if="{{!visibleRoutes.length && !visibleCampusPublications.length && !busy}}" class="muted hint-line">没有符合条件的路线或地点。</view>
+        <view wx:if="{{!visibleRoutes.length && !visibleCampusPublications.length && !busy}}" class="muted hint-line">没找到路线或地点，试试换个关键词或时长。</view>
         <view wx:for="{{visibleRoutes}}" wx:key="id" class="item campus-route {{randomRouteId === item.id ? 'campus-route-selected' : ''}}">
           <view class="grow">
             <view class="item-title">{{item.title}}</view>

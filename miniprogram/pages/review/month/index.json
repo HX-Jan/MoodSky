@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "月份档案" }
+{
+  "navigationBarTitleText": "月份档案",
+  "navigationBarBackgroundColor": "#636EA0",
+  "navigationBarTextStyle": "white"
+}

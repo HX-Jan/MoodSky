@@ -1,6 +1,15 @@
 .share-page {
-  padding: 72rpx 48rpx;
-  color: #30423d;
+  position: relative;
+  z-index: 1;
+  margin: 48rpx 32rpx;
+  padding: 44rpx 36rpx;
+  border-radius: var(--radius-card);
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+  font-family: var(--font-ui);
+  color: #25233d;
 }
 .share-image {
   width: 112rpx;
@@ -11,6 +20,7 @@
   margin: 16rpx 0 44rpx;
 }
 .share-title {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 44rpx;
   font-weight: 600;
   margin-bottom: 28rpx;
@@ -23,5 +33,28 @@
   font-size: 26rpx;
   line-height: 1.9;
   margin-top: 44rpx;
-  color: #596b65;
+  color: #5d5a7e;
+}
+
+.sky-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.sky-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 255, 0.78),
+    rgba(248, 244, 255, 0.58) 52%,
+    rgba(248, 244, 255, 0.38)
+  );
+}
+.sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

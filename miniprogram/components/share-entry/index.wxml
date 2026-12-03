@@ -1,1 +1,2 @@
-<view class="share-page"><image class="share-image" src="/assets/jiaqi/PARTLY_CLOUDY.png" mode="aspectFit" /><view class="share-brand">校园情绪天气</view><view class="share-title">{{title}}</view><view class="share-description">{{description}}</view><view class="share-note">分享的是页面入口，不包含你的私人记录或个人资料。</view></view>
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
+<view class="share-page"><image class="share-image" src="/assets/mood-aura/PARTLY_CLOUDY.png" mode="aspectFit" /><view class="share-brand">校园情绪天气</view><view class="share-title">{{title}}</view><view class="share-description">{{description}}</view><view class="share-note">朋友打开的是页面入口，你的记录和资料仍然私密。</view></view>

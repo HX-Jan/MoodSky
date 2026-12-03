@@ -85,7 +85,7 @@ const pageDefinition = {
     if (this._enabled) {
       this._reload();
     } else {
-      this.setData({ phase: 'error', errorMessage: '记录服务尚未连接，当前不展示模拟内容。' });
+      this.setData({ phase: 'error', errorMessage: '暂时看不到这条记录。' });
     }
   },
   onShow() {

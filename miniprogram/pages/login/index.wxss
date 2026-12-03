@@ -1,17 +1,19 @@
 page {
-  background: #f7faf7;
-  color: #263c32;
+  background: var(--gradient-canvas, var(--color-background));
+  color: var(--color-text);
 }
 .login-page {
+  position: relative;
+  z-index: 1;
   min-height: calc(100vh - 100rpx);
-  padding: 0 64rpx calc(32rpx + env(safe-area-inset-bottom));
+  padding: 0 40rpx calc(32rpx + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
 .login-brand {
   text-align: center;
-  padding-top: 80rpx;
+  padding-top: 72rpx;
 }
 .app-logo {
   display: flex;
@@ -26,27 +28,39 @@ page {
   height: 144rpx;
 }
 .brand-name {
-  font-size: 48rpx;
+  font-family: var(--font-display, var(--font-ui));
+  font-size: 50rpx;
   font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 4rpx 14rpx rgba(45, 43, 74, 0.24);
   margin-top: 18rpx;
   letter-spacing: 1rpx;
 }
 .login-description {
   font-size: 26rpx;
   line-height: 1.7;
-  color: #718077;
+  color: rgba(255, 255, 255, 0.88);
   margin-top: 10rpx;
 }
 .login-actions {
-  margin-top: 76rpx;
+  margin-top: 56rpx;
+  padding: 36rpx 32rpx;
+  border-radius: 36rpx;
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  -webkit-backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
 }
 .login-heading {
+  font-family: var(--font-display, var(--font-ui));
+  color: #25233d;
   font-size: 36rpx;
   font-weight: 600;
 }
 .login-help {
   font-size: 26rpx;
-  color: #718077;
+  color: #5d5a7e;
   line-height: 1.8;
   margin-top: 14rpx;
 }
@@ -59,7 +73,7 @@ page {
   align-items: center;
   font-size: 25rpx;
   line-height: 1.8;
-  color: #65756b;
+  color: #5d5a7e;
 }
 .agreement checkbox {
   transform: scale(0.75);
@@ -67,7 +81,7 @@ page {
   margin-left: -12rpx;
 }
 .privacy-link {
-  color: #386e61;
+  color: var(--color-brand-ink);
 }
 .login-button {
   width: 100%;
@@ -75,12 +89,13 @@ page {
   margin: 0;
   padding: 24rpx 28rpx;
   box-sizing: border-box;
-  background: #386e61;
-  color: #fff;
+  background: var(--gradient-cta);
+  color: var(--color-cta-ink);
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.8;
-  border-radius: 52rpx;
+  border-radius: 999rpx;
+  box-shadow: var(--shadow-cta);
 }
 .login-button::after,
 .alternate-button::after,
@@ -88,8 +103,8 @@ page {
   border: 0;
 }
 .login-button[disabled] {
-  background: #92b0a5;
-  color: #fff;
+  background: var(--color-border);
+  color: var(--color-muted);
 }
 .alternate-button,
 .browse-button {
@@ -100,7 +115,7 @@ page {
   background: transparent;
   padding: 16rpx 24rpx;
   box-sizing: border-box;
-  color: #386e61;
+  color: var(--color-brand-ink);
   font-size: 27rpx;
   line-height: 1.8;
 }
@@ -121,13 +136,13 @@ page {
 }
 .browse-button {
   margin: 0 auto;
-  color: #65756b;
+  color: var(--color-muted);
 }
 .login-footnote {
   text-align: center;
   font-size: 22rpx;
   line-height: 1.8;
-  color: #718077;
+  color: var(--color-subtle);
   padding-top: 12rpx;
 }
 @media (max-height: 650px) {
@@ -173,7 +188,7 @@ page {
   min-height: 100vh;
   padding-right: 40rpx;
   padding-left: 40rpx;
-  background: var(--color-background);
+  background: transparent;
 }
 .expansion-login-page .login-brand {
   padding-top: 42rpx;

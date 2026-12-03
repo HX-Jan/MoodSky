@@ -1,6 +1,7 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
+<view class="sky-bg-layer" aria-hidden="true"><image class="sky-bg-img" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" /></view>
 <view class="profile-page">
   <form bindsubmit="onSave" wx:if="{{loaded}}">
     <view class="profile-fields"><button class="avatar-picker button-motion {{buttonMotionStates['b1']}} {{((busy || pending)) ? 'button-motion-disabled' : ''}}" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{busy || pending}}" aria-label="选择头像" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
@@ -11,8 +12,8 @@
       bindtouchcancel="onButtonPressRelease"
       bindanimationend="onButtonPressAnimationEnd"
     ><text class="field-label">头像</text><view wx:if="{{!avatarPath && !avatarData}}" class="profile-avatar avatar-placeholder"><view class="avatar-head" /><view class="avatar-body" /></view><image wx:else class="profile-avatar" src="{{avatarPath || avatarData}}" mode="aspectFill" /><image class="field-arrow" src="/assets/jiaqi/chevron.png" /></button>
-    <view class="nickname-field"><label class="field-label" for="nickname">昵称</label><input id="nickname" name="nickname" type="nickname" value="{{nickname}}" bindinput="onNicknameInput" bindblur="onNicknameInput" maxlength="40" placeholder="填写昵称" disabled="{{busy || pending}}" aria-label="昵称，最多20个字" /><image class="field-arrow" src="/assets/jiaqi/chevron.png" /></view></view>
-    <view class="profile-help">头像、昵称均为选填。昵称最多20个字，未填写时显示“微信用户”。</view>
+    <view class="nickname-field"><label class="field-label" for="nickname">昵称</label><input id="nickname" name="nickname" type="nickname" value="{{nickname}}" bindinput="onNicknameInput" bindblur="onNicknameInput" maxlength="40" placeholder="你的昵称" disabled="{{busy || pending}}" aria-label="昵称，最多20个字" /><image class="field-arrow" src="/assets/jiaqi/chevron.png" /></view></view>
+    <view class="profile-help">头像和昵称都可留空。昵称最多 20 个字，留空时显示「微信用户」。</view>
     <button class="reset-avatar button-motion {{buttonMotionStates['b2']}} {{((busy || pending)) ? 'button-motion-disabled' : ''}}" wx:if="{{avatarPath || avatarData}}" bindtap="onDefaultAvatar" disabled="{{busy || pending}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
       data-motion-key="{{'b2'}}"
       data-motion-disabled="{{(busy || pending)}}"
@@ -48,7 +49,7 @@
     bindtouchend="onButtonPressRelease"
     bindtouchcancel="onButtonPressRelease"
     bindanimationend="onButtonPressAnimationEnd"
-  >重新读取资料</button>
+  >刷新资料</button>
 </view>
 
 </block>

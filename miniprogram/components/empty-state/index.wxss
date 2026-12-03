@@ -1,12 +1,14 @@
 .empty {
+  font-family: var(--font-ui);
   padding: 28rpx 0;
 }
 .empty-title {
-  color: #25333a;
+  font-family: var(--font-display, var(--font-ui));
+  color: #25233d;
   font-weight: 600;
   margin-bottom: 16rpx;
 }
 .empty-description {
-  color: #56656d;
+  color: #5d5a7e;
   line-height: 1.8;
 }

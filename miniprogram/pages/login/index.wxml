@@ -1,9 +1,10 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
   <app-status id="app-status" hide-home="{{true}}" />
+  <image class="sky-bg-layer" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" aria-hidden="true" />
   <view class="login-page {{independentLogin ? 'expansion-login-page' : ''}}">
     <view class="login-brand">
-      <view class="app-logo"><image src="/assets/jiaqi/PARTLY_CLOUDY.png" mode="aspectFit" /></view>
+      <view class="app-logo"><image src="/assets/mood-aura/PARTLY_CLOUDY.png" mode="aspectFit" /></view>
       <view class="brand-name">MoodSky</view>
       <view wx:if="{{!independentLogin}}" class="login-description">记录心情，回顾自己的每一天</view>
     </view>
@@ -41,7 +42,7 @@
     </view>
     <view wx:else class="login-actions">
       <view class="login-heading">{{wechatAuthenticated ? '欢迎回来' : registrationAvailable ? '重新开始' : '登录 MoodSky'}}</view>
-      <view class="login-help">{{wechatAuthenticated ? '当前账号已登录，可继续查看自己的记录。' : registrationAvailable ? '重新注册将创建空账号，旧数据不会恢复。' : phoneLoginEnabled ? '使用微信授权的手机号登录，未注册的号码将自动创建账号。' : '使用微信登录，首次使用将自动注册账号。'}}</view>
+      <view class="login-help">{{wechatAuthenticated ? '已登录，可继续查看记录。' : registrationAvailable ? '重新注册将创建空账号，旧数据不会恢复。' : phoneLoginEnabled ? '首次用这个手机号登录会创建账号。' : '首次用微信登录会创建账号。'}}</view>
       <checkbox-group class="agreement-group" bindchange="onAgreement">
         <label class="agreement">
           <checkbox value="agree" checked="{{agreed}}" color="#386e61" aria-label="同意隐私保护指引" />
@@ -63,7 +64,7 @@
       <button class="browse-button button-motion {{buttonMotionStates['browse']}}" bindtap="onBrowse" disabled="{{wechatLoginBusy}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="browse" data-motion-disabled="{{wechatLoginBusy}}" bindtouchstart="onButtonPressStart" bindtouchend="onButtonPressRelease" bindtouchcancel="onButtonPressRelease" bindanimationend="onButtonPressAnimationEnd"
       >{{independentLogin ? '先看看校园路线' : '暂不登录，先看看'}}</button>
-      <view wx:if="{{!independentLogin}}" class="login-footnote">{{phoneLoginEnabled ? '手机号用于登录和识别账号，记录仅自己可见' : '微信用于识别账号，记录仅自己可见'}}</view>
+      <view wx:if="{{!independentLogin}}" class="login-footnote">{{phoneLoginEnabled ? '用手机号登录，记录仅自己可见' : '用微信登录，记录仅自己可见'}}</view>
     </view>
   </view>
 </block>
