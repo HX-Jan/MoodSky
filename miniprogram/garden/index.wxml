@@ -83,6 +83,7 @@
         <button id="sky-menu" class="forecast" bindtap="toggleSky"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/{{save.scene}}.png"/>{{sky.name}} ▾</button>
         <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" bindtouchcancel="putDownCloud" id="room-cloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect || greeting ? 'greet' : ''}}" data-action="pet" bindtap="interact">
           <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,idle:visible && !save.quiet,pose: greeting ? greeting.pose : effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
+          <text wx:if="{{greeting}}" class="pet-heart" aria-hidden="true">♥</text>
         </button>
         <text wx:if="{{effect}}" class="spark">{{effect === 'water' ? '◦ ❀ ◦' : effect === 'wind' || effect === 'breeze' ? '〰 ♪' : effect === 'dew' ? '◈' : '✧ ✦'}}</text>
         <block wx:for="{{spots}}" wx:key="i"><button wx:if="{{roomIndex===3 && item.item}}" class="island-prop pos-{{index}}" data-id="{{item.item.id}}" bindtap="useProp" aria-label="{{item.item.name}}"><image src="/garden/assets/studio/{{item.item.id}}.png"/></button></block>

@@ -20,6 +20,7 @@ const {
 } = require('./game');
 const studio = require('./studio-page');
 const fold = require('./fold-rooms');
+const cloudDragThreshold = 9;
 const { initial, createStore, settle } = require('./store');
 
 const corners = ['左上', '右上', '左下', '右下'];
@@ -280,8 +281,9 @@ Page({
   },
   pickUpCloud(event) {
     this._carried = false;
-    this._dragEndedAt = 0;
-    if (this.data.folding) {
+    this._cloudTouchEndedAt = 0;
+    if (event.touches.length !== 1 || this.data.folding) {
+      this._grip = null;
       return;
     }
     const touch = event.touches[0];
@@ -307,7 +309,7 @@ Page({
     }
     const dx = touch.clientX - grip.x,
       dy = touch.clientY - grip.y;
-    if (!this._carried && Math.hypot(dx, dy) < 5) {
+    if (!this._carried && Math.hypot(dx, dy) < cloudDragThreshold) {
       return;
     }
     if (!this._carried) {
@@ -325,19 +327,24 @@ Page({
   putDownCloud(event) {
     const end = event.changedTouches?.[0];
     const grip = this._grip;
-    if (
-      this._carried ||
-      event.type === 'touchcancel' ||
-      (end && grip && Math.hypot(end.clientX - grip.x, end.clientY - grip.y) >= 5)
-    ) {
-      this._dragEndedAt = Date.now();
-    }
+    this._cloudTouchEndedAt = Date.now();
+    const tapped =
+      grip &&
+      event.type !== 'touchcancel' &&
+      !this._carried &&
+      (!end || Math.hypot(end.clientX - grip.x, end.clientY - grip.y) < cloudDragThreshold);
     this._carried = false;
     this._grip = null;
+    if (tapped && this.current() && this.data.screen === 'island') {
+      this.greetInRoom();
+    }
   },
   interact(event) {
-    if (event.currentTarget.dataset.action === 'pet' && Date.now() - this._dragEndedAt < 350) {
-      this._dragEndedAt = 0;
+    // Some clients also deliver tap after touchend. That gesture has already been handled.
+    if (
+      event.currentTarget.dataset.action === 'pet' &&
+      (this._grip || Date.now() - this._cloudTouchEndedAt < 400)
+    ) {
       return;
     }
     if (!this.current()) {
