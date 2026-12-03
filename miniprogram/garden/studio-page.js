@@ -13,6 +13,19 @@ const {
   poses,
   places,
 } = require('./studio');
+const photoTickMs = 950;
+const shutterMs = 240;
+function showStudioNotice(title, content) {
+  const fallback = () => wx.showToast?.({ title, icon: 'none' });
+  if (typeof wx.showModal === 'function') {
+    wx.showModal({ title, content, showCancel: false, confirmText: '知道了', fail: fallback });
+  } else {
+    fallback();
+  }
+}
+function propShortfall(prop, dew) {
+  return `兑换「${prop.name}」需要 ${prop.cost} 颗露珠，当前有 ${dew} 颗，还差 ${prop.cost - dew} 颗。`;
+}
 const pitchNames = ['低', '中', '高'];
 const labelNotes = (notes) => notes.map((n) => pitchNames[n]).join(' · ');
 const features = [
@@ -64,6 +77,9 @@ const initialView = {
   photoPose: 'sit',
   frames: [],
   shooting: false,
+  countdown: 0,
+  shutterFlash: false,
+  previewPhoto: null,
 };
 function options(save) {
   return {
@@ -103,6 +119,16 @@ const methods = {
     this._studioAudio = null;
     this._clayTouch = null;
     this._rainTouch = null;
+    this.stopGardenFeedback();
+    this.setData({
+      countdown: 0,
+      shutterFlash: false,
+      previewPhoto: null,
+      shooting: false,
+      playing: false,
+      beat: -1,
+      activePitch: -1,
+    });
   },
   openStudio(screen) {
     if (!this.current()) {
@@ -171,6 +197,7 @@ const methods = {
     }
     if (!unlocked(this.data.save, c.id)) {
       this.setData({ notice: c.tip });
+      showStudioNotice('还没解锁', c.tip);
       return;
     }
     const next = { ...this.data.fitting, [c.slot]: this.data.fitting[c.slot] === c.id ? '' : c.id };
@@ -232,14 +259,19 @@ const methods = {
     if (!selectedProp) {
       return;
     }
+    const { save } = this.data;
+    const selectedOwned = save.owned.includes(pick);
     this.setData({
       pick,
       selectedProp,
-      selectedOwned: this.data.save.owned.includes(pick),
+      selectedOwned,
       canRemove: this.data.save.slots.includes(pick),
       dest: -1,
       draftSlots: this.data.save.slots.slice(),
-      notice: '点个位置，看看放这儿好不好。',
+      notice:
+        !selectedOwned && save.dew < selectedProp.cost
+          ? propShortfall(selectedProp, save.dew)
+          : '点个位置，看看放这儿好不好。',
     });
   },
   spot(e) {
@@ -264,11 +296,19 @@ const methods = {
   },
   commitProp() {
     const { pick, dest, save, selectedProp } = this.data;
-    if (!this.current() || !pick || dest < 0) {
+    if (!this.current() || !selectedProp) {
       return;
     }
     if (!save.owned.includes(pick) && save.dew < selectedProp.cost) {
-      this.setData({ notice: '还差 ' + (selectedProp.cost - save.dew) + ' 颗露珠。' });
+      const notice = propShortfall(selectedProp, save.dew);
+      this.setData({ notice });
+      showStudioNotice('露珠不够', notice + '去每日签到或通关小游戏可以收集露珠。');
+      return;
+    }
+    if (dest < 0) {
+      const notice = '先选一个摆放位置。';
+      this.setData({ notice });
+      wx.showToast?.({ title: notice, icon: 'none' });
       return;
     }
     const slots = previewPlacement(save, pick, dest);
@@ -303,8 +343,11 @@ const methods = {
     );
   },
   quickBell() {
-    this.openStudio('shop');
-    this.pickProp({ currentTarget: { dataset: { id: 'chime' } } });
+    if (this.current()) {
+      this.openStudio('shop');
+      this.setData({ shopTab: this.data.ownsBell ? 'owned' : 'market' });
+      this.pickProp({ currentTarget: { dataset: { id: 'chime' } } });
+    }
   },
   useProp(e) {
     if (!this.current()) {
@@ -414,8 +457,9 @@ const methods = {
     }
     if (!this._studioAudio) {
       this._studioAudio = wx.createInnerAudioContext();
-      this._studioAudio.onError(() => {
-        if (this._visible) {
+      const audio = this._studioAudio;
+      audio.onError(() => {
+        if (this._studioAudio === audio && this.current()) {
           this.setData({ notice: '声音没响，跟着亮起的音符也能玩。' });
         }
       });
@@ -596,29 +640,45 @@ const methods = {
     if (!this.current() || this.data.shooting) {
       return;
     }
-    this.setData({ frames: [], shooting: true, notice: '看镜头。还可以敲风铃、挠挠它。' });
+    this.setData({
+      frames: [],
+      shooting: true,
+      previewPhoto: null,
+      replacing: false,
+      notice: '倒数时可以随时换动作。',
+    });
     const visit = this._visit;
-    const snap = () => {
-      if (visit !== this._visit || !this.current() || this.data.screen !== 'photo') {
-        return;
-      }
-      const frames = [
-        ...this.data.frames,
-        frame(this.data.save, this.data.photoPose, this.data.photoSpot),
-      ];
-      this.setData({
-        frames,
-        shooting: frames.length < 3,
-        notice: frames.length === 3 ? '三张都洗好了。' : '咔嚓。换个表情？',
-      });
-      if (frames.length < 3) {
-        this._photoTimer = setTimeout(snap, 1600);
-      }
+    const schedule = (callback, delay) => {
+      this._photoTimer = setTimeout(() => {
+        if (visit === this._visit && this.current() && this.data.screen === 'photo') {
+          callback();
+        }
+      }, delay);
     };
-    this._photoTimer = setTimeout(snap, 550);
+    const count = (remaining) => {
+      this.setData({ countdown: remaining, shutterFlash: false });
+      schedule(() => (remaining > 1 ? count(remaining - 1) : snap()), photoTickMs);
+    };
+    const snap = () => {
+      const { save, photoPose, photoSpot, frames } = this.data;
+      const nextFrames = [...frames, frame(save, photoPose, photoSpot)];
+      this.setData({ frames: nextFrames, countdown: 0, shutterFlash: true });
+      schedule(() => {
+        if (nextFrames.length < 3) {
+          count(3);
+        } else {
+          this.setData({
+            shooting: false,
+            shutterFlash: false,
+            notice: '拍好了。点任意照片可放大查看。',
+          });
+        }
+      }, shutterMs);
+    };
+    count(3);
   },
   mountPhoto() {
-    if (!this.current() || this.data.frames.length !== 3) {
+    if (!this.current() || this.data.shooting || this.data.frames.length !== 3) {
       return;
     }
     if (this.data.save.strip && !this.data.replacing) {
@@ -631,12 +691,27 @@ const methods = {
       })
     ) {
       this.openStudio('island');
+      this.setData({ notice: '照片已挂上墙，可以去放大查看。' });
     }
   },
   keepOldPhoto() {
     if (this.current()) {
       this.setData({ replacing: false, notice: '原来的还挂在墙上。' });
     }
+  },
+  previewStripPhoto(event) {
+    if (!this.current() || this.data.shooting) {
+      return;
+    }
+    const { screen, frames, save } = this.data;
+    const photos = screen === 'wall' ? save.strip : screen === 'photo' ? frames : null;
+    const index = Number(event.currentTarget.dataset.index);
+    if (Number.isInteger(index) && photos?.[index]) {
+      this.setData({ previewPhoto: { photo: photos[index], index: index + 1 } });
+    }
+  },
+  closePhotoPreview() {
+    this.setData({ previewPhoto: null });
   },
   viewWall() {
     if (this.current()) {

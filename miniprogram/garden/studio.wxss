@@ -497,11 +497,108 @@
   border-radius: 8rpx;
 }
 .garden .wall-stamp {
-  position: absolute;
-  right: 12rpx;
-  bottom: 12rpx;
-  background: rgba(250, 244, 255, 0.78);
+  width: 100%;
+  margin: 14rpx 0 12rpx;
   min-height: 44px;
+  background: var(--surface-veil, rgba(250, 244, 255, 0.78));
+  box-shadow: var(--shadow-veil-edge);
+}
+.camera-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.shot-number,
+.countdown-number,
+.shutter-flash,
+.print-date {
+  color: #fff;
+  background: rgba(31, 26, 51, 0.84);
+  border-radius: 12rpx;
+}
+.shot-number,
+.print-date {
+  position: absolute;
+  padding: 4rpx 9rpx;
+}
+.shot-number {
+  top: 16rpx;
+  right: 16rpx;
+  font-size: 24rpx;
+}
+.countdown-number,
+.shutter-flash {
+  padding: 8rpx 24rpx;
+  font-weight: 700;
+}
+.countdown-number {
+  font-size: 76rpx;
+  animation: garden-countdown 180ms ease-out;
+}
+.shutter-flash {
+  font-size: 34rpx;
+}
+.quiet .countdown-number {
+  animation: none;
+}
+@keyframes garden-countdown {
+  from {
+    transform: scale(0.84);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.print-date {
+  z-index: 2;
+  top: 6rpx;
+  left: 6rpx;
+  font-size: 17rpx;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.photo-preview,
+.photo-preview-backdrop {
+  position: fixed;
+  inset: 0;
+}
+.photo-preview {
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photo-preview-backdrop {
+  background: rgba(29, 24, 43, 0.55);
+}
+.photo-preview-card {
+  position: relative;
+  width: 84vw;
+  max-width: 670rpx;
+  box-sizing: border-box;
+  padding: 18rpx;
+  border-radius: 24rpx;
+  background: #fbf6ff;
+}
+.photo-preview-card .print {
+  height: 420rpx;
+  max-height: 50vh;
+  overflow: hidden;
+  border-radius: 14rpx;
+}
+.photo-preview-card .print-date {
+  font-size: 23rpx;
+  top: 12rpx;
+  left: 12rpx;
+}
+.photo-preview-caption {
+  display: flex;
+  justify-content: space-between;
+  padding: 16rpx 0;
+  color: var(--garden-soft-ink);
 }
 .quiet .rain-lines {
   animation: none;

@@ -150,17 +150,39 @@ test('independent accounts and business data survive every fresh production hand
   await a.call('campus.deletePublication', { id: secondPlace.id });
   assert.deepEqual((await b.call('campus.publications')).recommendations, [visible]);
   await a.call('activity.start', {
-    templateId: 'walk',
+    templateId: 'route',
     friendId: bProfile.id,
     deadline: clock().getTime() + 60000,
   });
   const [task] = await b.call('activity.list');
-  await b.call('activity.decide', { activityId: task.id, accept: true });
+  assert.equal(task.status, 'pending');
+  assert.deepEqual(
+    task.nodes.map(({ name, available }) => [name, available]),
+    [
+      ['阳光园', true],
+      ['望舒湖', true],
+      ['福友阁', true],
+    ],
+  );
   const visit = { activityId: task.id, nodeId: task.nodes[0].id };
-  await a.call('activity.checkIn', visit);
-  assert.equal((await b.call('activity.list'))[0].status, 'active');
-  await b.call('activity.checkIn', visit);
-  assert.equal((await a.call('activity.list'))[0].status, 'completed');
+  await assert.rejects(a.call('activity.checkIn', visit), { code: 'CONFLICT' });
+  await b.call('activity.decide', { activityId: task.id, accept: true });
+  for (const { id: nodeId } of task.nodes) {
+    await a.call('activity.checkIn', { activityId: task.id, nodeId });
+  }
+  const [partnerView] = await b.call('activity.list');
+  assert.equal(partnerView.status, 'active');
+  assert.deepEqual(
+    partnerView.progress.find(({ self }) => !self).completedNodes,
+    task.nodes.map(({ id }) => id),
+  );
+  assert.ok(partnerView.nodes.every(({ checkedInDate }) => checkedInDate === ''));
+  for (const { id: nodeId } of task.nodes) {
+    await b.call('activity.checkIn', { activityId: task.id, nodeId });
+  }
+  const [completed] = await a.call('activity.list');
+  assert.equal(completed.status, 'completed');
+  assert.ok(completed.progress.every(({ completedNodes }) => completedNodes.length === 3));
 
   await a.call('profile.saveTag', { kind: 'journal', name: '本人的合成日记标签' });
   const draft = {

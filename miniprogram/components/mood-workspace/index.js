@@ -47,6 +47,8 @@ const STATUS = {
 };
 const DAY = 24 * 60 * 60 * 1000;
 const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DEADLINE_STEP_MS = 2 * 60 * 60 * 1000;
+const DEADLINE_LEAD_MS = 30 * 60 * 1000;
 const addFriendIntents = new WeakMap();
 const CLIENT_BUILD = /^[a-f0-9]{40}$/.test(environment.buildCommit) ? environment.buildCommit : '';
 
@@ -117,13 +119,32 @@ function presentEntry(entry) {
   return { ...display, createdTime };
 }
 
+function formatDeadline(deadline, today) {
+  const shifted = deadline + BUSINESS_TIME_OFFSET_MS;
+  const midnight = shifted % DAY === 0;
+  const iso = new Date(midnight ? shifted - DAY : shifted).toISOString();
+  const day = iso.slice(0, 10);
+  const daysAway = (Date.parse(day) - Date.parse(today)) / DAY;
+  const dayLabel = ['今天', '明天', '后天'][daysAway] || day.slice(5).replace('-', '月') + '日';
+  return dayLabel + ' ' + (midnight ? '24:00' : iso.slice(11, 16)) + ' 前';
+}
+
+function deadlineOptions(now, today) {
+  const localTime = now + BUSINESS_TIME_OFFSET_MS;
+  const last = (Math.floor(localTime / DAY) + 3) * DAY - BUSINESS_TIME_OFFSET_MS;
+  const first =
+    Math.ceil((localTime + DEADLINE_LEAD_MS) / DEADLINE_STEP_MS) * DEADLINE_STEP_MS -
+    BUSINESS_TIME_OFFSET_MS;
+  const options = [];
+  for (let deadline = first; deadline <= last; deadline += DEADLINE_STEP_MS) {
+    options.push({ deadline, label: formatDeadline(deadline, today) });
+  }
+  return options;
+}
+
 function presentActivity(activity, self, today) {
-  const date = new Date(activity.deadline + BUSINESS_TIME_OFFSET_MS - 1).toISOString();
-  const day = date.slice(0, 10);
-  const tomorrow = new Date(Date.parse(today + 'T00:00:00Z') + DAY).toISOString().slice(0, 10);
-  const dayLabel =
-    day === today ? '今天' : day === tomorrow ? '明天' : day.slice(5).replace('-', '月') + '日';
   const mine = activity.progress.find((item) => item.self);
+  const partner = activity.progress.find((item) => !item.self);
   const needsReply = activity.status === 'pending' && activity.from !== self;
   return {
     ...activity,
@@ -133,12 +154,17 @@ function presentActivity(activity, self, today) {
           ? '待你回复'
           : '等对方回复'
         : STATUS[activity.status],
-    deadlineLabel:
-      dayLabel + ' ' + (date.slice(11, 16) === '23:59' ? '24:00' : date.slice(11, 16)) + ' 前',
+    deadlineLabel: formatDeadline(activity.deadline, today),
     needsReply,
+    partnerName: partner?.name || '',
+    myTotal: mine.completedNodes.length,
     canEnd:
       activity.status === 'active' || (activity.status === 'pending' && activity.from === self),
-    nodes: activity.nodes.map((node) => ({ ...node, done: mine.completedNodes.includes(node.id) })),
+    nodes: activity.nodes.map((node) => ({
+      ...node,
+      done: mine.completedNodes.includes(node.id),
+      partnerDone: partner?.completedNodes.includes(node.id) === true,
+    })),
     people: activity.progress.map((person, index) => ({
       ...person,
       index,
@@ -186,6 +212,7 @@ Component({
     incomingFriendRequests: [],
     sentFriendRequests: [],
     friendResults: [],
+    pendingInvitations: [],
     addingFriend: false,
     blockedFriends: [],
     entries: [],
@@ -225,10 +252,10 @@ Component({
     selectedFriends: {},
     templateIndex: 0,
     friendIndex: 0,
-    taskDays: ['今天 24:00 前', '明天 24:00 前', '后天 24:00 前'],
+    taskDeadlines: [],
     nicknameLimit: NICKNAME_LIMIT,
     avatarLabels: ['默认头像', ...AVATAR_WEATHERS.map(({ label }) => label)],
-    taskDaysIndex: 0,
+    taskDeadlineIndex: 0,
   },
   lifetimes: {
     async attached() {
@@ -248,6 +275,9 @@ Component({
       });
       this.initialRecord = this.data.scope === 'record' ? { query, date } : null;
       await this.perform(() => this.syncActor());
+      if (this.data.scope === 'tasks' && query.focusProgress) {
+        this.showCampusProgress();
+      }
     },
     detached() {
       this.hidden = true;
@@ -395,7 +425,7 @@ Component({
         actor && contact ? this.call('friend.list') : [],
         actor && journal ? this.call('journal.listDay', { date }) : [],
         actor && readsCards ? this.call('weatherCard.list') : [],
-        actor && activity ? this.call('activity.list') : [],
+        actor && (activity || scope === 'profile') ? this.call('activity.list') : [],
         actor && scope === 'profile' ? this.call('account.me') : null,
         actor && scope === 'profile' ? this.call('friend.results') : [],
         actor && scope === 'campus' ? this.call('campus.publications') : null,
@@ -416,7 +446,28 @@ Component({
       const visibleCards = cards
         .filter((item) => scope !== 'record' || (item.mine && entryIds.has(item.sourceId)))
         .map(presentCard);
-      const visibleActivities = activities
+      const pendingInvitations =
+        scope === 'profile'
+          ? activities
+              .filter(
+                ({ memberIds, status, from }) =>
+                  memberIds.length > 1 && status === 'pending' && from !== actor,
+              )
+              .map((item) => presentActivity(item, actor, this.preview.today()))
+          : [];
+      const companions = new Map();
+      if (scope === 'campus') {
+        for (const { memberIds, status, templateId, from } of activities) {
+          if (memberIds.length > 1 && (status === 'active' || status === 'pending')) {
+            const label =
+              status === 'active' ? '约伴进行中' : from === actor ? '等对方回复' : '待你回复';
+            if (!companions.has(templateId) || status === 'active') {
+              companions.set(templateId, label);
+            }
+          }
+        }
+      }
+      const visibleActivities = (activity ? activities : [])
         .filter(({ memberIds }) =>
           scope === 'tasks' ? memberIds.length > 1 : memberIds.length === 1,
         )
@@ -434,6 +485,7 @@ Component({
           ...item,
           available,
           started: scope === 'campus' && startedRoutes.has(item.id),
+          companionStatus: companions.get(item.id) || '',
           label: available ? item.title : item.title + '（暂停）',
         };
       });
@@ -459,6 +511,7 @@ Component({
         ),
         blockedFriends: contacts.filter(({ status }) => status === 'blocked'),
         friendResults: results,
+        pendingInvitations,
         profile,
         profileAvatarIcon: AVATAR_WEATHERS.some(({ code }) => code === profile?.avatarWeather)
           ? profile.avatarWeather
@@ -471,6 +524,7 @@ Component({
         activeActivities,
         friendIndex: Math.max(0, friendIndex),
         templateIndex: Math.max(0, templateIndex),
+        ...(scope === 'tasks' ? this.inviteDeadlineData(this.data.inviteOpen) : {}),
         ...(closeInvite ? { inviteOpen: false, message: '好友或路线有变化，请重新选择。' } : {}),
         otherProfiles: this.data.profiles.filter(
           ({ id }) => id !== actor && !contacts.some((other) => other.id === id),
@@ -505,6 +559,7 @@ Component({
       }
     },
     resetActor(actor) {
+      this.copyingFriendCode = null;
       this.actorRevision = (this.actorRevision || 0) + 1;
       this.entryBaseline = '';
       if (this.data.rotatedRecoveryCode) {
@@ -532,6 +587,7 @@ Component({
         incomingFriendRequests: [],
         sentFriendRequests: [],
         friendResults: [],
+        pendingInvitations: [],
         addingFriend: false,
         blockedFriends: [],
         friends: [],
@@ -794,36 +850,62 @@ Component({
     },
     async copyFriendCode() {
       const code = this.data.profile?.friendCode;
-      if (!code || this.hidden) {
+      const actor = this.data.actor;
+      if (!code || !actor || this.hidden || this.copyingFriendCode) {
         return;
       }
-      const revision = this.actorRevision;
-      const current = () => !this.hidden && revision === this.actorRevision;
+      const attempt = {};
+      this.copyingFriendCode = attempt;
+      const current = () =>
+        !this.detachedFromPage &&
+        this.copyingFriendCode === attempt &&
+        actor === this.data.actor &&
+        actor === this.preview.currentActor() &&
+        code === this.data.profile?.friendCode;
       const notify = (title, icon) => {
         if (current()) {
           wx.showToast?.({ title, icon });
         }
       };
-      const fail = () => notify('暂时无法复制好友码', 'none');
-      if (typeof wx.setClipboardData !== 'function') {
-        fail();
-        return;
-      }
       try {
-        if (this.data.cloud && typeof wx.requirePrivacyAuthorize === 'function') {
-          await new Promise((resolve, reject) =>
-            wx.requirePrivacyAuthorize({ success: resolve, fail: reject }),
-          );
+        if (typeof wx.setClipboardData !== 'function') {
+          throw new Error('Clipboard unavailable');
+        }
+        if (this.data.cloud) {
+          let authorized = false;
+          if (typeof wx.getPrivacySetting === 'function') {
+            authorized = await new Promise((resolve) => {
+              wx.getPrivacySetting({
+                success: (setting) => resolve(setting?.needAuthorization === false),
+                fail: () => resolve(false),
+              });
+            }).catch(() => false);
+          }
+          if (!authorized && current() && typeof wx.requirePrivacyAuthorize === 'function') {
+            authorized = await new Promise((resolve) => {
+              wx.requirePrivacyAuthorize({
+                success: () => resolve(true),
+                fail: () => resolve(false),
+              });
+            }).catch(() => false);
+          }
+          if (!authorized) {
+            notify('请先同意隐私指引，或长按好友码复制', 'none');
+            return;
+          }
         }
         if (current()) {
-          wx.setClipboardData({
-            data: code,
-            success: () => notify('好友码已复制', 'success'),
-            fail,
+          await new Promise((resolve, reject) => {
+            wx.setClipboardData({ data: String(code), success: resolve, fail: reject });
           });
+          notify('好友码已复制', 'success');
         }
       } catch {
-        fail();
+        notify('未能自动复制，可长按好友码手动复制', 'none');
+      } finally {
+        if (this.copyingFriendCode === attempt) {
+          this.copyingFriendCode = null;
+        }
       }
     },
     changeNickname(event) {
@@ -1349,18 +1431,65 @@ Component({
     },
     chooseTaskOption(event) {
       const field = event.currentTarget.dataset.field;
-      if (['templateIndex', 'friendIndex', 'taskDaysIndex'].includes(field)) {
+      if (['templateIndex', 'friendIndex', 'taskDeadlineIndex'].includes(field)) {
         this.setData({ [field]: Number(event.detail.value) });
       }
     },
+    inviteDeadlineData(preserve, now = Date.now()) {
+      const { taskDeadlines, taskDeadlineIndex } = this.data;
+      const selected = taskDeadlines[taskDeadlineIndex]?.deadline;
+      const options = deadlineOptions(now, this.preview.today());
+      const index = preserve ? options.findIndex(({ deadline }) => deadline === selected) : 0;
+      if (index < 0) {
+        options.unshift({ label: '请选择', deadline: null });
+      }
+      return { taskDeadlines: options, taskDeadlineIndex: Math.max(0, index) };
+    },
     toggleInvite() {
-      this.setData({ inviteOpen: !this.data.inviteOpen });
+      const inviteOpen = !this.data.inviteOpen;
+      this.setData({ inviteOpen, ...(inviteOpen ? this.inviteDeadlineData(false) : {}) });
     },
     toggleActivityHistory() {
       this.setData({ activityHistoryOpen: !this.data.activityHistoryOpen });
     },
     showCampusProgress() {
-      wx.pageScrollTo?.({ selector: 'mood-workspace >>> #campus-progress', duration: 160 });
+      const locate = () => {
+        if (this.hidden || this.detachedFromPage || typeof wx.pageScrollTo !== 'function') {
+          return;
+        }
+        if (
+          typeof this.createSelectorQuery !== 'function' ||
+          typeof wx.createSelectorQuery !== 'function'
+        ) {
+          wx.pageScrollTo({ scrollTop: 0, duration: 160 });
+          return;
+        }
+        const componentQuery = this.createSelectorQuery();
+        componentQuery.select('#campus-progress').boundingClientRect((rect) => {
+          if (!rect) {
+            return;
+          }
+          const pageQuery = wx.createSelectorQuery();
+          pageQuery.selectViewport().scrollOffset((offset) => {
+            if (Number.isFinite(offset?.scrollTop) && !this.hidden && !this.detachedFromPage) {
+              wx.pageScrollTo({
+                scrollTop: Math.max(0, rect.top + offset.scrollTop),
+                duration: 160,
+              });
+            }
+          });
+          pageQuery.exec();
+        });
+        componentQuery.exec();
+      };
+      if (typeof wx.nextTick === 'function') {
+        wx.nextTick(locate);
+      } else {
+        locate();
+      }
+    },
+    showPartnerProgress() {
+      this.triggerEvent('showpartnerprogress');
     },
     campusCatalogue(
       routes,
@@ -1476,7 +1605,8 @@ Component({
     },
     startActivity(event) {
       return this.perform(async () => {
-        const { templates, templateIndex, friends, friendIndex, taskDaysIndex } = this.data;
+        const { templates, templateIndex, friends, friendIndex, taskDeadlines, taskDeadlineIndex } =
+          this.data;
         const today = this.preview.today();
         const soloId = event.currentTarget.dataset.id;
         if (soloId && templates.some(({ id, started }) => id === soloId && started)) {
@@ -1486,13 +1616,18 @@ Component({
         if (!soloId && (!friends[friendIndex] || !templates[templateIndex])) {
           throw new Error('请先添加一位好友。');
         }
+        const now = Date.now();
         const midnight = Date.parse(today + 'T00:00:00+08:00') + DAY;
-        const days = soloId
-          ? Number(midnight - Date.now() < 6 * 3600000)
-          : [0, 1, 2][taskDaysIndex];
+        const deadline = soloId
+          ? midnight + (midnight - now < 6 * 3600000 ? DAY : 0)
+          : taskDeadlines[taskDeadlineIndex]?.deadline;
+        if (!deadline || deadline <= now) {
+          this.setData(this.inviteDeadlineData(true, now));
+          throw new Error('截止时间已过，请重新选择。');
+        }
         await this.call('activity.start', {
           templateId: soloId || templates[templateIndex].id,
-          deadline: midnight + days * DAY,
+          deadline,
           ...(!soloId ? { friendId: friends[friendIndex]?.id } : {}),
         });
         await this.refresh();
@@ -1505,7 +1640,13 @@ Component({
     decideTask(event) {
       const { id, accept } = event.currentTarget.dataset;
       return this.perform(async () => {
-        await this.call('activity.decide', { activityId: id, accept });
+        if (![true, false, 'true', 'false'].includes(accept)) {
+          throw new Error('请选择接受或拒绝。');
+        }
+        await this.call('activity.decide', {
+          activityId: id,
+          accept: accept === true || accept === 'true',
+        });
         await this.refresh();
       });
     },

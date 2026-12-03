@@ -7,8 +7,8 @@
     <button class="expansion-switch-button {{campusView === 'campus' ? 'active' : ''}}" data-view="campus" bindtap="selectCampusView" aria-pressed="{{campusView === 'campus'}}">校园路线</button>
     <button class="expansion-switch-button {{campusView === 'tasks' ? 'active' : ''}}" data-view="tasks" bindtap="selectCampusView" aria-pressed="{{campusView === 'tasks'}}">好友约伴</button>
   </view>
-  <mood-workspace id="campus-workspace" wx:if="{{campusView === 'campus'}}" scope="campus" />
-  <mood-workspace id="partner-workspace" wx:else scope="tasks" />
+  <mood-workspace id="campus-workspace" wx:if="{{campusView === 'campus'}}" scope="campus" bind:showpartnerprogress="openPartnerProgress" />
+  <mood-workspace id="partner-workspace" wx:else scope="tasks" context="{{partnerProgressContext}}" />
 </view>
 <view wx:else class="page task-page">
   <view class="card" wx:if="{{tasksClosed}}"><empty-state title="小任务暂未开放" description="开放后可在这里选择任务。" /></view>
