@@ -1,7 +1,7 @@
 const { createHmac, timingSafeEqual } = require('node:crypto');
 const APP_ID = 'wxf602e991ff44e6c8';
 const ENV_ID = 'mood-sky-d5gqy3spkff37566d';
-const RELEASE_VERSION = '0.8.0';
+const RELEASE_VERSION = '0.9.0';
 const PACKAGED_RELEASE = process.env.MOODSKY_PACKAGED_RELEASE === 'true';
 const PACKAGED_CHECKINS_PAUSED =
   PACKAGED_RELEASE && process.env.MOODSKY_PACKAGED_CHECKINS_PAUSED !== 'false';
