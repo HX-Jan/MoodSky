@@ -1,7 +1,14 @@
+const {
+  availableActions,
+  hitWear,
+  actionMethods,
+} = require('../../modules/garden/wardrobe-actions');
 const { model } = require('./model');
 const { render } = require('./render');
 Component({
   properties: {
+    quiet: Boolean,
+    sound: Boolean,
     scene: { type: String, value: 'sun' },
     wear: { type: Object, value: null },
     shape: { type: String, value: 'round' },
@@ -9,11 +16,21 @@ Component({
     reaction: { type: String, value: '' },
   },
   observers: {
+    wear(value) {
+      const signature = ['head', 'body', 'side', 'neck', 'face']
+        .map((slot) => value?.[slot] || '')
+        .join('/');
+      if (signature !== this._wearSignature) {
+        this._wearSignature = signature;
+        this.clearWearAction();
+        this.setData({ wearHints: availableActions(value) });
+      }
+    },
     'scene, wear, shape, reaction': function () {
       this.requestFrame();
     },
   },
-  data: { angle: 0, ready: false, failed: false },
+  data: { wearHints: [], wearLine: '', instantPhoto: '', angle: 0, ready: false, failed: false },
   lifetimes: {
     ready() {
       this.createSelectorQuery()
@@ -32,6 +49,8 @@ Component({
             );
             canvas.width = this._size;
             canvas.height = this._size;
+            this._surface = canvas;
+            this._hitMap = new Uint8Array(this._size * this._size);
             this._ctx = canvas.getContext('2d');
             this._frame = this._ctx.createImageData(this._size, this._size);
             this.paint();
@@ -43,17 +62,45 @@ Component({
     detached() {
       this._gone = true;
       clearTimeout(this._timer);
+      this.clearWearAction();
+    },
+  },
+  pageLifetimes: {
+    hide() {
+      this.clearWearAction();
+    },
+    show() {
+      this.requestFrame();
     },
   },
   methods: {
+    ...actionMethods,
+    wornOutfit() {
+      return this.properties;
+    },
     paint() {
       if (!this._ctx || this._gone) {
         return;
       }
       const { scene, wear, shape, reaction } = this.properties;
       const outfit = reaction ? { ...wear, face: reaction } : wear || {};
-      const options = { angle: ((this._angle || 0) * Math.PI) / 180, bread: shape === 'bread' };
-      const pixels = render(model({ scene, wear: outfit, shape }), this._size, this._size, options);
+      const options = {
+        hitMap: this._hitMap,
+        angle: ((this._angle || 0) * Math.PI) / 180,
+        bread: shape === 'bread',
+      };
+      const pixels = render(
+        model({
+          scene,
+          wear: outfit,
+          shape,
+          gesture: this._wearRun?.key,
+          amount: this._wearAmount,
+        }),
+        this._size,
+        this._size,
+        options,
+      );
       this._frame.data.set(pixels);
       this._ctx.putImageData(this._frame, 0, 0);
       if (!this.data.ready) {
@@ -92,10 +139,29 @@ Component({
         this.turn(this._startAngle + dx * 1.55);
       }
     },
-    pet() {
-      if (!this._turned || Date.now() - this._turnedAt >= 350) {
-        this.triggerEvent('pet');
+    pet(e) {
+      if (this._turned && Date.now() - this._turnedAt < 350) {
+        return;
       }
+      const point = e?.changedTouches?.[0];
+      if (!point || !this._hitMap) {
+        return this.triggerEvent('pet');
+      }
+      this.createSelectorQuery()
+        .select('.turn-canvas')
+        .boundingClientRect((rect) => {
+          if (this._gone) {
+            return;
+          }
+          const key = hitWear(this._hitMap, this._size, rect, point);
+          if (key) {
+            this.playWearAction(key);
+          } else {
+            this.clearWearAction();
+            this.triggerEvent('pet');
+          }
+        })
+        .exec();
     },
     release(e) {
       const end = e?.changedTouches?.[0];

@@ -468,7 +468,7 @@ page {
   height: 120rpx;
   background: rgba(249, 244, 255, 0.72);
   color: #5d5a7e;
-  font: 75rpx/1 monospace;
+  font: 75rpx/1 var(--font-ui);
 }
 .garden .rock {
   background: rgba(227, 224, 241, 0.52);
@@ -482,7 +482,7 @@ page {
   position: absolute;
   bottom: 1rpx;
   left: 4rpx;
-  font: 20rpx/1.1 sans-serif;
+  font: 20rpx/1.1 var(--font-ui);
 }
 .result {
   text-align: center;
@@ -667,7 +667,7 @@ page {
   position: absolute;
   right: 5rpx;
   top: 3rpx;
-  font: 20rpx/1 sans-serif;
+  font: 20rpx/1 var(--font-ui);
   color: #31594b;
 }
 .book-stamp {
@@ -786,11 +786,6 @@ page {
   background: radial-gradient(ellipse, #66516c48, transparent 72%);
   pointer-events: none;
 }
-.cloud-body.pose-listen .hat,
-.cloud-body.pose-listen .ears {
-  transform-origin: 50% 56%;
-  transform: rotate(-5.4deg);
-}
 
 .garden .room-scene .room-pet {
   width: 29%;
@@ -811,8 +806,4 @@ page {
 .reacting .cloud-body {
   rotate: none;
   translate: none;
-}
-.reacting .cloud-body.pose-listen .hat,
-.reacting .cloud-body.pose-listen .ears {
-  transform: none;
 }

@@ -176,7 +176,7 @@
     </block>
     <block wx:elif="{{screen === 'settings'}}">
       <view class="title">花园设置</view>
-      <button class="line" bindtap="toggle" data-field="sound">风铃音效 <text>{{save.sound ? '已开启' : '已关闭'}}</text></button>
+      <button class="line" bindtap="toggle" data-field="sound">小花园声音 <text>{{save.sound ? '已开启' : '已关闭'}}</text></button>
       <button id="reduce-motion" class="line" bindtap="toggle" data-field="quiet">减少动效 <text>{{save.quiet ? '已开启' : '已关闭'}}</text></button>
       <view class="copy">每日签到和首次通关都能收集露珠，在摆件盒里兑换摆件。小云随你选择的花园天气变换形态。</view>
       <view class="muted">进度仅保存在这台设备，清除缓存或更换设备可能丢失。游客使用本机游客花园，登录后使用该账号自己的本机花园。</view>
@@ -184,11 +184,17 @@
     </block>
 <block wx:if="{{screen === 'wardrobe'}}">
   <view class="title">小云的衣柜</view>
-  <clay-turntable id="fitting-mirror" motion="{{save.quiet ? '' : greeting.motion}}" bind:pet="greetInStudio" reaction="{{greeting ? greeting.pose : ''}}" scene="{{save.scene}}" wear="{{fitting}}" shape="{{save.shape}}">
+  <clay-turntable id="fitting-mirror" quiet="{{save.quiet}}" sound="{{save.sound}}" motion="{{save.quiet ? '' : greeting.motion}}" bind:pet="greetInStudio" reaction="{{greeting ? greeting.pose : ''}}" scene="{{save.scene}}" wear="{{fitting}}" shape="{{save.shape}}">
     <template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/>
   </clay-turntable>
   <view class="closet-tabs"><button wx:for="{{closetTabs}}" wx:key="id" id="tab-{{item.id}}" data-id="{{item.id}}" bindtap="closetSection" class="{{closetTab === item.id ? 'current' : ''}}">{{item.name}}</button></view>
-  <view wx:if="{{closetTab === 'face'}}" class="swatches">
+  <view wx:if="{{closetTab === 'looks'}}" class="look-rack">
+    <button wx:for="{{looks}}" wx:key="id" id="look-{{item.id}}" class="look look-{{item.id}}" data-id="{{item.id}}" bindtap="tryLook" aria-label="试穿{{item.name}}">
+      <image class="look-portrait" mode="aspectFit" src="/garden/assets/studio/look-{{item.id}}.png" aria-hidden="true"/>
+      <text>{{item.name}}</text>
+    </button>
+  </view>
+  <view wx:elif="{{closetTab === 'face'}}" class="swatches">
     <button wx:for="{{faces}}" wx:key="id" id="face-{{item.id}}" data-id="{{item.id}}" bindtap="tryFace" class="swatch {{fitting.face === item.id ? 'selected' : ''}}">
       <image mode="aspectFit" src="/garden/assets/studio/face-{{item.id}}.png"/><text>{{item.name}}</text>
     </button>

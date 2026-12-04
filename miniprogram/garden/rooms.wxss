@@ -240,7 +240,7 @@
   left: 88%;
   top: 25%;
   color: #ad4160;
-  font: 600 34rpx/1 sans-serif;
+  font: 600 34rpx/1 var(--font-ui);
   text-shadow: 0 2rpx 0 #fff4ec;
   pointer-events: none;
 }

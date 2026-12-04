@@ -28,14 +28,14 @@
   transform-origin: 50% 85%;
 }
 .shape-bread {
-  transform: scale(1.35, 0.74);
+  transform: scale(1.17, 0.87);
 }
 .pose-listen {
-  rotate: -12deg;
+  rotate: -5deg;
 }
 .pose-laugh {
-  rotate: 8deg;
-  translate: 0 -6%;
+  rotate: 3deg;
+  translate: 0 -2%;
 }
 .expression {
   position: absolute;
@@ -775,6 +775,34 @@
 .quiet .care-take .care-prop,
 .quiet .care-take .care-drop {
   animation: none;
+}
+
+.look-rack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+  margin: 16rpx 0;
+}
+.garden .look {
+  flex-direction: column;
+  padding: 6rpx 2rpx 12rpx;
+  border-radius: 42rpx 42rpx 19rpx 19rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #473a49;
+}
+.garden .look-picnic {
+  background: #f3ddd3;
+}
+.garden .look-seaside {
+  background: #d7e8e5;
+}
+.garden .look-bedtime {
+  background: #e4dff0;
+}
+.look-portrait {
+  width: 100%;
+  height: 126rpx;
 }
 
 .closet-tabs {

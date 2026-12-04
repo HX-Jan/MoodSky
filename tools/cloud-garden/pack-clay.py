@@ -31,5 +31,8 @@ for job in json.loads(sys.stdin.buffer.readline()):
     else:
         save(art, job['name'])
 
+if '--layers-only' in sys.argv:
+    sys.exit(0)
+
 paint(root)
 subprocess.run([sys.executable, str(Path(__file__).with_name("fold-rooms.py")), str(root / "studio")], check=True)

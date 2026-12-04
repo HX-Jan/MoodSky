@@ -1,4 +1,11 @@
 @import '../reactions.wxss';
+@import '../../components/cloud-sill/wear-actions.wxss';
+.wear-line {
+  text-align: center;
+  font: 28rpx/1.5 var(--font-ui);
+  color: #4b3e59;
+  padding: 10rpx;
+}
 .mirror-doll {
   position: absolute;
   inset: 0;

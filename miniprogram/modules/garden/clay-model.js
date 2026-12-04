@@ -1,4 +1,5 @@
 // Coordinates are in doll units. +Y points up and +Z points towards its face.
+const { wardrobeActions } = require('./wardrobe-actions');
 const palette = {
   cream: 'fff0da',
   butter: 'ffcf80',
@@ -94,18 +95,48 @@ function sculpt() {
     },
   };
 }
-function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink = false } = {}) {
+function model({
+  scene = 'sun',
+  wear = {},
+  shape = 'round',
+  pose = 'sit',
+  blink = false,
+  gesture = '',
+  amount = 0,
+} = {}) {
   const art = sculpt(),
     { oval, rod, line, daisy, group } = art;
+  const lift = gesture === 'blossomdress' && wear.body === gesture ? amount : 0;
+  const snap = gesture === 'filmcase' && wear.side === gesture ? amount : 0;
+  const sleepy = gesture === 'sleepcap' && wear.head === gesture ? amount : 0;
   const [head, tummy, feet] = weather[scene] || weather.sun;
   for (const s of [-1, 1]) {
     oval(0.244 * s, 0.17, 0.11, 0.203, 0.169, 0.212, feet, s * -0.09);
-    oval(0.465 * s, 0.82, 0.11, 0.177, 0.24, 0.195, head, s * 0.36);
+    const raise = s === 1 ? snap * 0.42 : lift * 0.1;
+    oval(
+      s * (0.465 + 0.09 * raise),
+      0.82 + raise,
+      0.11 + raise * 0.67,
+      0.177,
+      0.24,
+      0.195,
+      head,
+      s * (0.36 - raise),
+    );
   }
   oval(0, 0.72, 0, 0.51, 0.6, 0.42, tummy);
   if (wear.body) {
     group(wear.body);
-    const coat = { sailor: 'blue', denim: 'navy', slicker: 'butter', berry: 'berry' }[wear.body];
+    const coat = {
+      sailor: 'blue',
+      denim: 'navy',
+      slicker: 'butter',
+      berry: 'berry',
+      blossomdress: 'eaa1a1',
+      tidedress: '739ead',
+      cardigan: '85ae91',
+      stardust: '797fa8',
+    }[wear.body];
     oval(0, 0.75, 0, 0.526, 0.51, 0.436, coat);
     if (wear.body === 'sailor') {
       oval(0, 0.97, -0.3, 0.4, 0.22, 0.12, 'ivory');
@@ -148,6 +179,98 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
       if (wear.body === 'berry') {
         daisy(0.02, 0.62, 0.459, 0.067);
       }
+    } else if (wear.body === 'blossomdress') {
+      oval(0, 0.51, 0, 0.635, 0.182, 0.48, 'e7a4a4');
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5;
+        oval(
+          0.46 * Math.cos(a),
+          0.49 + lift * Math.max(0, -Math.cos(a)) * 0.19,
+          (0.346 + lift * 0.025) * Math.sin(a),
+          0.201,
+          0.185,
+          0.152,
+          i % 2 ? 'f4b6b3' : 'efaaa7',
+          (-0.32 + lift * 0.3) * Math.cos(a),
+        );
+      }
+      oval(0, 0.743, 0, 0.543, 0.078, 0.45, 'mint');
+      daisy(-0.17, 0.76, 0.437, 0.105);
+    } else if (wear.body === 'tidedress') {
+      // Alternating the hem radius gives the pleats a silhouette from any angle.
+      const point = (i, lower) => {
+        const a = (i * Math.PI) / 12,
+          inset = lower && i % 2 ? 0.91 : 1;
+        return [
+          (lower ? 0.645 : 0.48) * inset * Math.cos(a),
+          lower ? 0.36 : 0.77,
+          (lower ? 0.49 : 0.41) * inset * Math.sin(a),
+        ];
+      };
+      for (let i = 0; i < 24; i++) {
+        const a = point(i, false),
+          b = point(i + 1, false),
+          c = point(i + 1, true),
+          d = point(i, true);
+        const color = i % 2 ? '82abb9' : '9bbdc6';
+        art.triangle(a, b, c, color);
+        art.triangle(a, c, d, color);
+        rod(d, c, 0.021, 'ivory');
+      }
+      line(
+        [
+          [-0.3, 1.02, 0.32],
+          [0, 0.8, 0.45],
+          [0.3, 1.02, 0.32],
+        ],
+        0.041,
+        'ivory',
+      );
+      oval(0, 0.8, 0.46, 0.044, 0.048, 0.028, 'clay');
+    } else if (wear.body === 'cardigan') {
+      line(
+        [
+          [-0.29, 1.08, 0.28],
+          [-0.14, 0.93, 0.42],
+          [0.025, 0.83, 0.439],
+          [0.025, 0.53, 0.404],
+        ],
+        0.036,
+        'cream',
+      );
+      line(
+        [
+          [0.29, 1.08, 0.28],
+          [0.14, 0.93, 0.42],
+          [0.025, 0.83, 0.439],
+        ],
+        0.036,
+        'cream',
+      );
+      for (const y of [0.74, 0.61]) {
+        oval(0.055, y, 0.453, 0.038, 0.038, 0.019, 'toast');
+      }
+      for (const side of [-1, 1]) {
+        oval(side * 0.28, 0.6, 0.343, 0.091, 0.08, 0.037, 'a9cfa8', side * 0.26);
+      }
+    } else if (wear.body === 'stardust') {
+      oval(-0.18, 0.68, 0.406, 0.156, 0.13, 0.046, '9ba4c7', -0.08);
+      const middle = [-0.17, 0.74, 0.463];
+      const edge = Array.from({ length: 10 }, (_, i) => {
+        const angle = Math.PI / 2 + (i * Math.PI) / 5,
+          radius = i % 2 ? 0.054 : 0.119;
+        return [middle[0] + radius * Math.cos(angle), middle[1] + radius * Math.sin(angle), 0.454];
+      });
+      edge.forEach((point, i) =>
+        art.triangle(middle, point, edge[(i + 1) % 10], i % 2 ? 'butter' : 'cream'),
+      );
+      for (const [x, y, z] of [
+        [0.18, 0.86, 0.408],
+        [0.22, 0.63, 0.389],
+        [-0.2, 0.77, -0.406],
+      ]) {
+        oval(x, y, z, 0.031, 0.031, 0.025, 'ivory');
+      }
     } else {
       oval(0, 1.03, -0.27, 0.37, 0.27, 0.19, 'gold');
       for (const y of [0.6, 0.76, 0.92]) {
@@ -157,8 +280,24 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
   }
   if (wear.neck) {
     group(wear.neck);
-    oval(0, 1.045, 0, 0.496, 0.142, 0.407, wear.neck === 'bow' ? 'mint' : 'butter');
-    if (wear.neck === 'bow') {
+    oval(
+      0,
+      1.045,
+      0,
+      0.496,
+      0.142,
+      0.407,
+      wear.neck === 'daisychain' ? 'leaf' : wear.neck === 'bow' ? 'mint' : 'butter',
+    );
+    if (wear.neck === 'daisychain') {
+      for (const [x, y, z] of [
+        [-0.29, 1.02, 0.32],
+        [0, 0.96, 0.415],
+        [0.29, 1.02, 0.32],
+      ]) {
+        daisy(x, y, z + 0.025, 0.13);
+      }
+    } else if (wear.neck === 'bow') {
       for (const s of [-1, 1]) {
         oval(s * 0.11, 0.99, 0.397, 0.133, 0.079, 0.051, 'leaf', s * 0.35);
       }
@@ -166,7 +305,9 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
       oval(0.17, 0.89, 0.39, 0.085, 0.17, 0.055, 'butter', 0.45);
       oval(0.25, 0.92, 0.33, 0.073, 0.13, 0.056, 'gold', 0.56);
     }
-    oval(0.025, 0.989, 0.429, 0.07, 0.068, 0.04, wear.neck === 'bow' ? 'gold' : 'butter');
+    if (wear.neck !== 'daisychain') {
+      oval(0.025, 0.989, 0.429, 0.07, 0.068, 0.04, wear.neck === 'bow' ? 'gold' : 'butter');
+    }
   }
   if (wear.side) {
     group(wear.side);
@@ -191,6 +332,22 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
       oval(0.439, 0.55, 0.34, 0.218, 0.158, 0.108, 'clay', 0.055);
       oval(0.437, 0.609, 0.415, 0.211, 0.1, 0.066, 'toast', 0.055);
       oval(0.43, 0.57, 0.478, 0.032, 0.028, 0.016, 'butter');
+    } else if (wear.side === 'filmcase') {
+      line(
+        [
+          [0.5, 0.81, 0.22],
+          [0.6, 0.89, 0.24],
+          [0.68, 0.83, 0.26],
+          [0.72, 0.65, 0.27],
+        ],
+        0.029,
+        'toast',
+      );
+      oval(0.65, 0.58, 0.29, 0.208, 0.145, 0.106, 'butter');
+      oval(0.65, 0.57, 0.374, 0.2, 0.101, 0.053, 'mint');
+      oval(0.67, 0.58, 0.419, 0.091, 0.09, 0.035, 'ivory');
+      oval(0.67, 0.58, 0.452, 0.058, 0.058, 0.028, 'navy');
+      oval(0.54, 0.72, 0.29, 0.042, 0.023, 0.034, 'toast');
     } else if (wear.side === 'bouquet') {
       for (const [x, y] of [
         [0.65, 0.88],
@@ -300,7 +457,16 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
     }
   }
   group('face');
-  const face = pose === 'laugh' || pose === 'listen' ? pose : wear.face || 'sit';
+  const face =
+    sleepy > 0.1
+      ? 'doze'
+      : snap > 0.2
+        ? 'wink'
+        : lift > 0.2
+          ? 'laugh'
+          : pose === 'laugh' || pose === 'listen'
+            ? pose
+            : wear.face || 'sit';
   for (const s of [-1, 1]) {
     oval(s * 0.49, 1.57, 0.518, 0.104, 0.045, 0.023, 'pink', s * 0.07);
     if (blink || face === 'doze' || face === 'laugh' || (face === 'wink' && s === 1)) {
@@ -354,11 +520,24 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
         ];
       });
     const trim = (points, r, c) => line(points, r, c);
-    if (wear.head === 'beret') {
-      oval(-0.13, 2.43, -0.035, 0.468, 0.12, 0.39, 'a57061', -0.11);
-      oval(-0.16, 2.53, -0.039, 0.527, 0.187, 0.429, 'bb8171', -0.13);
-      trim(ring(0.456, 0.362, 2.435), 0.031, 'a87361');
-      rod([-0.17, 2.67, -0.025], [-0.225, 2.77, -0.014], 0.039, 'toast');
+    if (wear.head === 'sleepcap') {
+      oval(-0.13, 2.42, -0.03, 0.44, 0.22, 0.366, '888bb6', 0.09);
+      oval(-0.39, 2.56, -0.035, 0.3, 0.13, 0.21, '999bc4', -0.1);
+      oval(-0.61, 2.49, -0.015, 0.15, 0.09, 0.103, '999bc4', 0.59);
+      oval(-0.73, 2.39, 0.015, 0.1, 0.1, 0.1, 'cream');
+      trim(ring(0.428, 0.34, 2.397), 0.054, 'ivory');
+      oval(-0.28, 2.53, 0.27, 0.072, 0.073, 0.023, 'butter');
+      oval(-0.249, 2.554, 0.287, 0.057, 0.058, 0.02, '888bb6');
+    } else if (wear.head === 'petalclip') {
+      rod([-0.72, 2.05, 0.25], [-0.46, 2.22, 0.31], 0.038, 'gold');
+      oval(-0.68, 2.13, 0.3, 0.12, 0.055, 0.058, 'leaf', -0.32);
+      daisy(-0.52, 2.2, 0.334, 0.155);
+      oval(-0.68, 2.1, 0.363, 0.084, 0.081, 0.052, 'pink');
+    } else if (wear.head === 'beret') {
+      oval(-0.13, 2.39, -0.035, 0.468, 0.135, 0.39, 'a57061', -0.11);
+      oval(-0.16, 2.5, -0.039, 0.527, 0.187, 0.429, 'bb8171', -0.13);
+      trim(ring(0.456, 0.362, 2.395), 0.031, 'a87361');
+      rod([-0.17, 2.65, -0.025], [-0.225, 2.74, -0.014], 0.039, 'toast');
     } else if (wear.head === 'leaf') {
       oval(-0.1, 2.43, -0.03, 0.55, 0.129, 0.425, '7ead87', -0.1);
       oval(-0.13, 2.53, -0.035, 0.421, 0.198, 0.36, 'a7ca93', -0.11);
@@ -440,6 +619,26 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
   // this lower-body transform so the clasp and the back collar travel with it.
   const upper = new Set(['head', 'face', 'weather', 'ears', wear.head]);
   for (const part of art.pieces) {
+    const touchId = wardrobeActions[part.part]?.id;
+    if (touchId) {
+      part.touchId = touchId;
+    }
+    if (snap && part.part === 'filmcase') {
+      part.center[0] -= 0.13 * snap;
+      part.center[1] += 0.52 * snap;
+      part.center[2] += 0.22 * snap;
+    }
+    if (sleepy && part.part === 'sleepcap') {
+      // Roll around the crown's center so the front brim travels down its surface.
+      const a = 0.24 * sleepy,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      const roll = ([x, y, z]) => [x, y * c - z * s, y * s + z * c];
+      const [x, y, z] = part.center;
+      const moved = roll([x, y - 1.9, z + 0.035]);
+      part.center = [x, moved[1] + 1.9 + 0.025 * sleepy, moved[2] - 0.035 + 0.04 * sleepy];
+      part.axes = part.axes.map(roll);
+    }
     const isHead = upper.has(part.part);
     const scaleX = isHead ? 1 : 1.12,
       scaleY = isHead ? 1 : 0.83,
