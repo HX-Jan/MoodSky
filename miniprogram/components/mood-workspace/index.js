@@ -51,6 +51,7 @@ const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DEADLINE_STEP_MS = 2 * 60 * 60 * 1000;
 const DEADLINE_LEAD_MS = 30 * 60 * 1000;
 const addFriendIntents = new WeakMap();
+const PROFILE_SECTION_URL = '/pages/me/section/index?section=';
 const CLIENT_BUILD = /^[a-f0-9]{40}$/.test(environment.buildCommit) ? environment.buildCommit : '';
 
 // The Mini Program runtime applies dotted setData paths in place.
@@ -306,6 +307,14 @@ Component({
       });
       this.initialRecord = this.data.scope === 'record' ? { query, date } : null;
       await this.perform(() => this.syncActor());
+      if (
+        !this.hidden &&
+        query.addFriend &&
+        this.data.profileSection === 'friends' &&
+        this.data.actor
+      ) {
+        this.setData({ addingFriend: true });
+      }
       if (this.data.scope === 'tasks' && query.focusProgress) {
         this.showCampusProgress();
       }
@@ -328,6 +337,8 @@ Component({
       this.hidden = false;
       if (this.data.rotatedRecoveryCode) {
         this.guardProfileRecovery();
+      } else if (this.data.closeUnconfirmed) {
+        this.guardProfileClose();
       }
       resetPageNavigation(this);
       return this.refreshAfterShow();
@@ -580,12 +591,12 @@ Component({
         this.initialRecord = null;
         this.openInitialRecord(query, date);
       }
-      if (this.data.scope === 'profile') {
+      if (this.data.scope === 'profile' && !this.data.context?.section) {
         const intent = addFriendIntents.get(this.preview);
         addFriendIntents.delete(this.preview);
         if (intent?.actor === actor) {
-          this.showProfileSection('friends');
-          this.setData({ addingFriend: true });
+          this.setData({ avatarEditor: null });
+          navigateOnce(this, wx, PROFILE_SECTION_URL + 'friends&add=1');
         }
       }
     },
@@ -593,7 +604,7 @@ Component({
       this.copyingFriendCode = null;
       this.actorRevision = (this.actorRevision || 0) + 1;
       this.entryBaseline = '';
-      if (this.data.rotatedRecoveryCode) {
+      if (!this.detachedFromPage && (this.data.rotatedRecoveryCode || this.data.closeUnconfirmed)) {
         syncLeaveGuard(this, wx, '');
       }
       this.setData({
@@ -642,7 +653,7 @@ Component({
         activityHistoryOpen: false,
         inviteOpen: false,
         profile: null,
-        profileSection: '',
+        profileSection: this.data.scope === 'profile' ? this.data.context?.section || '' : '',
         openCard: null,
         selectedTags: {},
         selectedFriends: {},
@@ -791,11 +802,15 @@ Component({
       return this.perform(async () => {
         const actor = this.data.actor;
         this.setData({ closeUnconfirmed: true });
+        this.guardProfileClose();
         try {
           await this.call('account.close', { confirm: 'CLOSE', password: this.data.closePassword });
         } catch (error) {
           if (error.code !== 'INTERNAL_ERROR') {
             this.setData({ closeUnconfirmed: false });
+            if (!this.detachedFromPage) {
+              syncLeaveGuard(this, wx, '');
+            }
           }
           throw error;
         }
@@ -804,6 +819,9 @@ Component({
           await this.syncActor();
         }
       });
+    },
+    guardProfileClose() {
+      syncLeaveGuard(this, wx, '注销结果还没确认，确定离开吗？');
     },
     toggleRecoveryRotation() {
       if (this.data.rotatedRecoveryCode) {
@@ -1022,25 +1040,30 @@ Component({
         openPrivacyContract(wx, this);
       }
     },
+    openProfileSection(event) {
+      const section = event.currentTarget.dataset.section;
+      if (
+        !this.data.busy &&
+        this.data.actor === this.preview?.currentActor() &&
+        this.data.actor &&
+        ['friends', 'messages', 'settings'].includes(section) &&
+        navigateOnce(this, wx, PROFILE_SECTION_URL + section)
+      ) {
+        this.setData({ avatarEditor: null });
+      }
+    },
     selectProfileSection(event) {
       const section = event.currentTarget.dataset.section;
       if (
         this.data.busy ||
         this.data.rotatedRecoveryCode ||
         this.data.closeUnconfirmed ||
-        !['friends', 'messages', 'settings', 'privacy', 'account', 'help', 'tags', 'home'].includes(
-          section,
-        )
+        !['privacy', 'account', 'help', 'tags'].includes(section)
       ) {
         return;
       }
-      const nested = ['privacy', 'account', 'help', 'tags'].includes(section);
-      const destination = section === 'home' ? '' : section;
-      const next = this.data.profileSection === section ? (nested ? 'settings' : '') : destination;
+      const next = this.data.profileSection === section ? 'settings' : section;
       this.showProfileSection(next);
-      if (next === 'friends' || next === 'messages') {
-        return this.perform(() => this.refresh());
-      }
     },
     showProfileSection(section) {
       this.setData({

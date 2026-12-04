@@ -1,0 +1,3 @@
+.page.expansion-page.profile-section-page {
+  padding-bottom: calc(36rpx + env(safe-area-inset-bottom));
+}

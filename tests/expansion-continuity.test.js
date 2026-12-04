@@ -523,6 +523,7 @@ test('a data copy shows counts first and stays cleared when its old response arr
     return response;
   };
   record.data.scope = 'profile';
+  record.data.context = { section: 'settings' };
   await record.lifetimes.attached.call(record);
   record.selectProfileSection({ currentTarget: { dataset: { section: 'account' } } });
   const old = record.toggleExport();
@@ -540,7 +541,7 @@ test('a data copy shows counts first and stays cleared when its old response arr
   assert.equal(record.data.exportRawOpen, false);
   record.toggleExportRaw();
   assert.equal(record.data.exportRawOpen, true);
-  record.selectProfileSection({ currentTarget: { dataset: { section: 'friends' } } });
+  record.selectProfileSection({ currentTarget: { dataset: { section: 'account' } } });
   assert.equal(record.data.exportView, null);
   assert.equal(record.data.exportRawOpen, false);
 });

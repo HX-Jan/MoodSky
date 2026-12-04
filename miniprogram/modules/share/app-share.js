@@ -22,6 +22,7 @@ const PAGES = Object.freeze({
     '用月历回顾自己的天气，按月份整理记录，并查看天气分布与时间线。',
   ],
   'pages/me/index': ['我的', '管理自己的微信账号、头像昵称和私人数据，可申请导出或注销账号。'],
+  'pages/me/section/index': ['我的', '在「我的」管理自己的好友、消息和账号设置。'],
   'pages/review/archive/index': [
     '月份档案',
     '按月份整理自己的天气记录。档案卡片默认隐藏正文，记录只向本人展示。',
@@ -215,7 +216,8 @@ function prepareSharedPage(page, platform, config, route, options = {}) {
   if (
     isTimelinePreview(platform) ||
     previousAccountPage ||
-    (name === 'pages/campus/index' && options.fromShare === 'page')
+    (['pages/campus/index', 'pages/me/section/index'].includes(name) &&
+      options.fromShare === 'page')
   ) {
     const [title, description] = pageCopy(name, page._expansionShare);
     page.setData({

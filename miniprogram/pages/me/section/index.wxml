@@ -1,0 +1,8 @@
+<share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
+<block wx:if="{{!shareSinglePage}}">
+<app-status />
+<image class="sky-bg-layer" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" aria-hidden="true" />
+<view wx:if="{{context}}" class="page expansion-page profile-section-page">
+  <mood-workspace id="profile-section-workspace" scope="profile" context="{{context}}" />
+</view>
+</block>

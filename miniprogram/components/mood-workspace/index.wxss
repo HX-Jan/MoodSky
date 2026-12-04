@@ -845,15 +845,6 @@ button[disabled] {
   color: var(--color-muted);
   font-size: 25rpx;
 }
-.profile-view-header {
-  margin-bottom: 18rpx;
-}
-.profile-view-header .heading {
-  margin-bottom: 0;
-}
-.profile-back {
-  padding-left: 0;
-}
 .invite-code {
   display: flex;
   align-items: center;
