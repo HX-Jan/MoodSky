@@ -94,6 +94,34 @@ function cardVisibilityLabel(card) {
   return AUDIENCES.find(({ id }) => id === card.audience)?.label || '';
 }
 
+function clipboardDeclarationUnavailable(error) {
+  return (
+    Number(error?.errno) === 112 ||
+    /not declared in the privacy agreement/i.test(error?.errMsg || '')
+  );
+}
+
+function friendCodePlatformCall(invoke, timeout) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Clipboard request timed out')), timeout);
+    try {
+      invoke({
+        success: (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        },
+        fail: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      reject(error);
+    }
+  });
+}
+
 function presentEntry(entry) {
   const label = weatherLabel(entry.weather, entry.weatherName);
   const tagLabels = (entry.tags || [])
@@ -248,6 +276,8 @@ Component({
     selectedCampusTags: {},
     activityHistoryOpen: false,
     inviteOpen: false,
+    copyingCode: false,
+    copyCodeStatus: '',
     entry: newEntryDraft(),
     selectedTags: {},
     selectedFriends: {},
@@ -568,6 +598,8 @@ Component({
       }
       this.setData({
         actor,
+        copyingCode: false,
+        copyCodeStatus: '',
         avatarEditor: null,
         recommendation: null,
         passwordOpen: false,
@@ -850,62 +882,105 @@ Component({
       });
     },
     async copyFriendCode() {
-      const code = this.data.profile?.friendCode;
-      const actor = this.data.actor;
-      if (!code || !actor || this.hidden || this.copyingFriendCode) {
+      const { actor, cloud, profile } = this.data;
+      const code = profile?.friendCode;
+      if (!code || !actor || this.hidden || this.detachedFromPage || this.copyingFriendCode) {
         return;
       }
       const attempt = {};
       this.copyingFriendCode = attempt;
+      this.setData({ copyingCode: true, copyCodeStatus: '' });
       const current = () =>
         !this.detachedFromPage &&
         this.copyingFriendCode === attempt &&
         actor === this.data.actor &&
         actor === this.preview.currentActor() &&
         code === this.data.profile?.friendCode;
-      const notify = (title, icon) => {
-        if (current()) {
-          wx.showToast?.({ title, icon });
+      const notify = (message, failure = false) => {
+        if (!current()) {
+          return;
+        }
+        this.setData({ copyCodeStatus: message });
+        if (failure && !this.hidden) {
+          wx.showToast?.({ title: message, icon: 'none' });
         }
       };
+      let requestedConsent = false;
+      const authorize = async () => {
+        if (!current() || typeof wx.requirePrivacyAuthorize !== 'function') {
+          return false;
+        }
+        requestedConsent = true;
+        try {
+          await friendCodePlatformCall((callbacks) => wx.requirePrivacyAuthorize(callbacks), 60000);
+          return true;
+        } catch (error) {
+          if (clipboardDeclarationUnavailable(error)) {
+            throw error;
+          }
+          return false;
+        }
+      };
+      const writeClipboard = () =>
+        friendCodePlatformCall(
+          (callbacks) => wx.setClipboardData({ data: String(code), ...callbacks }),
+          8000,
+        );
+      const consentMessage = '请先同意隐私指引，或长按好友码复制';
       try {
         if (typeof wx.setClipboardData !== 'function') {
           throw new Error('Clipboard unavailable');
         }
-        if (this.data.cloud) {
-          let authorized = false;
-          if (typeof wx.getPrivacySetting === 'function') {
-            authorized = await new Promise((resolve) => {
-              wx.getPrivacySetting({
-                success: (setting) => resolve(setting?.needAuthorization === false),
-                fail: () => resolve(false),
-              });
-            }).catch(() => false);
-          }
-          if (!authorized && current() && typeof wx.requirePrivacyAuthorize === 'function') {
-            authorized = await new Promise((resolve) => {
-              wx.requirePrivacyAuthorize({
-                success: () => resolve(true),
-                fail: () => resolve(false),
-              });
-            }).catch(() => false);
-          }
-          if (!authorized) {
-            notify('请先同意隐私指引，或长按好友码复制', 'none');
+        if (cloud) {
+          const setting =
+            typeof wx.getPrivacySetting === 'function'
+              ? await friendCodePlatformCall(
+                  (callbacks) => wx.getPrivacySetting(callbacks),
+                  4000,
+                ).catch(() => null)
+              : null;
+          if (setting?.needAuthorization !== false && !(await authorize())) {
+            notify(consentMessage, true);
             return;
           }
         }
-        if (current()) {
-          await new Promise((resolve, reject) => {
-            wx.setClipboardData({ data: String(code), success: resolve, fail: reject });
-          });
-          notify('好友码已复制', 'success');
+        if (!current()) {
+          return;
         }
-      } catch {
-        notify('未能自动复制，可长按好友码手动复制', 'none');
+        try {
+          await writeClipboard();
+        } catch (error) {
+          // A newer policy can require consent after the initial settings response.
+          if (
+            !cloud ||
+            requestedConsent ||
+            !/privacy permission is not authorized/i.test(error?.errMsg || '')
+          ) {
+            throw error;
+          }
+          if (!(await authorize())) {
+            notify(consentMessage, true);
+            return;
+          }
+          if (!current()) {
+            return;
+          }
+          await writeClipboard();
+        }
+        notify('好友码已复制');
+      } catch (error) {
+        notify(
+          clipboardDeclarationUnavailable(error)
+            ? '微信隐私指引暂不可用，可长按好友码复制'
+            : '未能自动复制，可长按好友码手动复制',
+          true,
+        );
       } finally {
         if (this.copyingFriendCode === attempt) {
           this.copyingFriendCode = null;
+          if (!this.detachedFromPage) {
+            this.setData({ copyingCode: false });
+          }
         }
       }
     },

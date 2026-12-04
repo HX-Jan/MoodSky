@@ -1,6 +1,7 @@
 const { URL } = require('node:url');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { setImmediate } = require('node:timers');
 const { createExpansionWorkspace } = require('../miniprogram/shared/expansion-workspace');
 const { getPreview } = require('../miniprogram/modules/expansion/preview');
 const { expansionPreviewReady } = require('../miniprogram/modules/system/capabilities');
@@ -439,11 +440,57 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   const disappearing = await mount('profile');
   disappearing.setData({ cloud: true });
   const detached = disappearing.copyFriendCode();
-  await Promise.resolve();
+  await new Promise(setImmediate);
   definition.lifetimes.detached.call(disappearing);
   approve();
   await detached;
   assert.equal(copied.length, 3, 'a detached component cannot write after authorization');
+  let clipboardAttempts = 0;
+  globalThis.wx.getPrivacySetting = ({ success }) => success({ needAuthorization: false });
+  globalThis.wx.requirePrivacyAuthorize = ({ success }) => {
+    requests++;
+    success();
+  };
+  globalThis.wx.setClipboardData = ({ data, success, fail }) => {
+    if (++clipboardAttempts === 1) {
+      fail({ errMsg: 'setClipboardData:fail privacy permission is not authorized' });
+    } else {
+      assert.equal(data, originalCode);
+      success();
+    }
+  };
+  const beforeRetry = requests;
+  await profile.copyFriendCode();
+  assert.equal(clipboardAttempts, 2);
+  assert.equal(requests, beforeRetry + 1);
+  assert.equal(profile.data.copyCodeStatus, '好友码已复制');
+  assert.equal(profile.data.copyingCode, false);
+
+  globalThis.wx.setClipboardData = ({ fail }) => fail({ errno: 112 });
+  await profile.copyFriendCode();
+  assert.equal(requests, beforeRetry + 1, 'a missing declaration cannot be repaired by prompting');
+  assert.match(profile.data.copyCodeStatus, /微信隐私指引暂不可用.*长按/);
+
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let lateSuccess;
+  globalThis.wx.setClipboardData = ({ success }) => {
+    lateSuccess = success;
+  };
+  const stalled = profile.copyFriendCode();
+  await new Promise(setImmediate);
+  assert.equal(profile.data.copyingCode, true);
+  t.mock.timers.tick(8000);
+  await stalled;
+  assert.equal(profile.data.copyingCode, false);
+  assert.match(profile.data.copyCodeStatus, /未能自动复制/);
+  lateSuccess();
+  assert.match(
+    profile.data.copyCodeStatus,
+    /未能自动复制/,
+    'a late callback cannot report success',
+  );
+  t.mock.timers.reset();
+  globalThis.wx.setClipboardData = write;
   profile.setData({ cloud: false });
   campus.randomCampusRoute();
   const firstRoute = campus.data.randomRoute.id;

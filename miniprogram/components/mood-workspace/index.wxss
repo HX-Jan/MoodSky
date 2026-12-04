@@ -836,6 +836,10 @@ button[disabled] {
   padding: 8rpx 0 4rpx;
   border-top: 1rpx solid var(--color-border);
 }
+.copy-code-status {
+  margin: 0 0 8rpx;
+  line-height: 1.5;
+}
 .profile-demo {
   margin: 24rpx 8rpx 0;
   color: var(--color-muted);

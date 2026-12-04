@@ -236,8 +236,9 @@
       <view wx:if="{{profile.friendCode}}" class="friend-code-row">
         <text class="muted">好友码</text>
         <text class="friend-code grow" user-select="{{true}}">{{profile.friendCode}}</text>
-        <button class="choice" bindtap="copyFriendCode" aria-label="复制好友码">复制</button>
+        <button id="copy-profile-friend-code" class="choice" bindtap="copyFriendCode" disabled="{{copyingCode}}" loading="{{copyingCode}}" aria-label="复制好友码">复制</button>
       </view>
+      <view wx:if="{{copyCodeStatus}}" class="muted copy-code-status" role="status">{{copyCodeStatus}}</view>
       <view wx:if="{{avatarEditor}}" class="profile-section">
         <view class="field-heading">昵称</view>
         <input class="field" value="{{avatarEditor.nickname}}" aria-label="昵称" placeholder="最多 {{nicknameLimit}} 个字符" maxlength="-1" bindinput="changeNickname" />
@@ -275,7 +276,8 @@
         <view wx:if="{{profile.friendCode}}" class="panel invite-code">
           <view class="muted">我的好友邀请码</view>
           <text class="invite-code-value" user-select="{{true}}">{{profile.friendCode}}</text>
-          <button class="choice" bindtap="copyFriendCode">复制我的邀请码</button>
+          <button id="copy-invite-friend-code" class="choice" bindtap="copyFriendCode" disabled="{{copyingCode}}" loading="{{copyingCode}}">复制我的邀请码</button>
+          <view wx:if="{{copyCodeStatus}}" class="muted copy-code-status" role="status">{{copyCodeStatus}}</view>
         </view>
         <view class="profile-add">
           <button class="primary" bindtap="toggleAddFriend" aria-expanded="{{addingFriend}}">{{addingFriend ? '收起' : '+ 添加好友'}}</button>
