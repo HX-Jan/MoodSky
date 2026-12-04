@@ -8,20 +8,18 @@
 <view class="portrait">
  <image wx:if="{{!ready}}" class="fallback" src="/assets/cloud-sill/cloud.png" mode="aspectFit"/>
  <canvas type="2d" class="pet-canvas" aria-hidden="true"></canvas>
- <button wx:if="{{!near && !closeup}}" class="whole" bindtap="comeCloser" id="sill-pet" aria-label="摸摸小云"></button>
+ <view wx:if="{{!near && !closeup}}" class="whole" bindtap="comeCloser" id="sill-pet" aria-label="摸摸小云" aria-role="button"><text class="cue pet-cue" aria-hidden="true">摸摸小云</text></view>
  <block wx:else>
-  <button class="hit head" id="touch-head" data-zone="head" bindtap="touchCloud" aria-label="摸摸头"></button>
-  <button class="hit cheek" id="touch-cheek" data-zone="cheek" bindtap="touchCloud" aria-label="戳脸颊"></button>
-  <button class="hit belly" id="touch-belly" data-zone="belly" bindtap="touchCloud" aria-label="点肚皮"></button>
-  <button class="hit foot-left" id="touch-left" data-zone="left" bindtap="touchCloud" aria-label="碰碰左边的小脚"></button>
-  <button class="hit foot-right" id="touch-right" data-zone="right" bindtap="touchCloud" aria-label="碰碰右边的小脚"></button>
+  <view class="hit head" id="touch-head" data-zone="head" bindtap="touchCloud" aria-label="摸摸头" aria-role="button"></view>
+  <view class="hit cheek" id="touch-cheek" data-zone="cheek" bindtap="touchCloud" aria-label="戳脸颊" aria-role="button"></view>
+  <view class="hit belly" id="touch-belly" data-zone="belly" bindtap="touchCloud" aria-label="点肚皮" aria-role="button"></view>
+  <view class="hit foot-left" id="touch-left" data-zone="left" bindtap="touchCloud" aria-label="碰碰左边的小脚" aria-role="button"></view>
+  <view class="hit foot-right" id="touch-right" data-zone="right" bindtap="touchCloud" aria-label="碰碰右边的小脚" aria-role="button"></view>
  </block>
 </view>
-<block wx:if="{{!near && !closeup}}"><button class="object cal" data-room="calendar" bindtap="openRoom" aria-label="墙历，翻月历"></button><button class="object journal" data-room="journal" bindtap="openRoom" aria-label="笔记本，写两句"></button></block>
+<block wx:if="{{!near && !closeup}}"><view class="object cal" data-room="calendar" bindtap="openRoom" aria-label="墙历，翻月历" aria-role="button"><text class="cue cal-cue" aria-hidden="true">翻月历</text></view><view class="object journal" data-room="journal" bindtap="openRoom" aria-label="笔记本，写两句" aria-role="button"><text class="cue journal-cue" aria-hidden="true">写两句</text></view></block>
 </view>
 <view wx:if="{{!near && !closeup}}" class="sill-links">
  <button data-room="wardrobe" bindtap="openRoom">换衣服</button>
- <button data-room="calendar" bindtap="openRoom">翻月历</button>
- <button data-room="journal" bindtap="openRoom">写两句</button>
  <button data-room="garden" bindtap="openRoom">进小屋　›</button>
 </view></view>

@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openSillShortcut } = require('../miniprogram/modules/garden/sill-navigation');
+const {
+  openSillShortcut,
+  takeSillCalendarRequest,
+} = require('../miniprogram/modules/garden/sill-navigation');
 const {
   navigateOnce,
   pausePageNavigation,
@@ -42,6 +45,12 @@ test('sill links and the parent journal button contend for one navigation lock',
   openSillShortcut(page, platform, 'unknown', write);
   openSillShortcut(page, platform, 'calendar', write);
   assert.equal(calls.at(-1).url, '/pages/universe/index');
+  assert.equal(takeSillCalendarRequest(), true);
+  assert.equal(takeSillCalendarRequest(), false);
+  resetPageNavigation(page);
+  openSillShortcut(page, platform, 'calendar', write);
+  calls.at(-1).fail();
+  assert.equal(takeSillCalendarRequest(), false);
   resetPageNavigation(page);
   openSillShortcut(page, platform, 'garden', write);
   assert.equal(calls.at(-1).url, '/garden/index?from=sill');

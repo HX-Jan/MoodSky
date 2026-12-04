@@ -188,7 +188,13 @@
     <template is="cloud" data="{{scene:save.scene,wear:fitting,shape:save.shape,pose:greeting ? greeting.pose : ''}}"/>
   </clay-turntable>
   <view class="closet-tabs"><button wx:for="{{closetTabs}}" wx:key="id" id="tab-{{item.id}}" data-id="{{item.id}}" bindtap="closetSection" class="{{closetTab === item.id ? 'current' : ''}}">{{item.name}}</button></view>
-  <view wx:if="{{closetTab === 'face'}}" class="swatches">
+  <view wx:if="{{closetTab === 'looks'}}" class="look-rack">
+    <button wx:for="{{looks}}" wx:key="id" id="look-{{item.id}}" class="look look-{{item.id}}" data-id="{{item.id}}" bindtap="tryLook" aria-label="试穿{{item.name}}">
+      <image class="look-portrait" mode="aspectFit" src="/garden/assets/studio/look-{{item.id}}.png" aria-hidden="true"/>
+      <text>{{item.name}}</text>
+    </button>
+  </view>
+  <view wx:elif="{{closetTab === 'face'}}" class="swatches">
     <button wx:for="{{faces}}" wx:key="id" id="face-{{item.id}}" data-id="{{item.id}}" bindtap="tryFace" class="swatch {{fitting.face === item.id ? 'selected' : ''}}">
       <image mode="aspectFit" src="/garden/assets/studio/face-{{item.id}}.png"/><text>{{item.name}}</text>
     </button>

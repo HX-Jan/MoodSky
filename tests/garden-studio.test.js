@@ -41,6 +41,33 @@ function memory() {
     },
   };
 }
+test('trying a look preserves expression and saved clothes until the mixed outfit is confirmed', (t) => {
+  const page = studioPage(t);
+  page.openStudio('wardrobe');
+  page.tryFace(tap({ id: 'wink' }));
+  const original = { ...page.data.save.wear };
+  for (const id of ['picnic', 'seaside', 'bedtime']) {
+    page.tryLook(tap({ id }));
+    assert.deepEqual(page.data.save.wear, original);
+    assert.equal(page.data.changedWear, true);
+    assert.equal(page.data.fitting.face, 'wink');
+    assert.ok(validStudio({ ...page.data.save, wear: page.data.fitting }));
+  }
+  assert.equal(page.data.fitting.side, '');
+  page.restoreWear();
+  assert.deepEqual(page.data.fitting, original);
+  page.tryLook(tap({ id: 'picnic' }));
+  page.wearItem(tap({ id: 'filmcase' }));
+  page.change = (fn) => {
+    fn(page.data.save);
+    return true;
+  };
+  page.saveWear();
+  assert.equal(page.data.save.wear.side, 'filmcase');
+  assert.equal(page.data.save.wear.body, 'blossomdress');
+  assert.equal(page.data.screen, 'island');
+});
+
 test('v1 migration retains furniture, currency, star discovery and the unfinished game without writing on read', () => {
   const { db, platform } = memory();
   const legacy = {

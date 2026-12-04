@@ -96,16 +96,16 @@ Component({
         scene: save.scene,
         wear,
         shape: save.shape,
-        pose: zone === 'head' ? 'listen' : 'sit',
+        pose: !save.quiet && zone === 'head' ? 'listen' : 'sit',
       });
-      if (zone === 'left' || zone === 'right') {
+      if (!save.quiet && (zone === 'left' || zone === 'right')) {
         const side = zone === 'left' ? -1 : 1;
         const foot = pieces.find(
           (p) => p.part === 'base' && p.center[1] < 0.3 && Math.sign(p.center[0]) === side,
         );
         if (foot) {
-          foot.center[1] += 0.24;
-          foot.center[2] += 0.09;
+          foot.center[1] += 0.075;
+          foot.center[2] += 0.035;
         }
       }
       const pixels = render(pieces, 240, 240, {

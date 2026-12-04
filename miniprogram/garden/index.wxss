@@ -16,6 +16,8 @@ page {
   height: 100%;
 }
 .garden {
+  --font-ui: var(--font-garden);
+  --font-display: var(--font-garden);
   --garden-iris: linear-gradient(135deg, #645ed4 0%, #8d7ae8 100%);
   --garden-soft-ink: #5d5a7e;
   position: relative;
@@ -786,11 +788,6 @@ page {
   background: radial-gradient(ellipse, #66516c48, transparent 72%);
   pointer-events: none;
 }
-.cloud-body.pose-listen .hat,
-.cloud-body.pose-listen .ears {
-  transform-origin: 50% 56%;
-  transform: rotate(-5.4deg);
-}
 
 .garden .room-scene .room-pet {
   width: 29%;
@@ -811,8 +808,4 @@ page {
 .reacting .cloud-body {
   rotate: none;
   translate: none;
-}
-.reacting .cloud-body.pose-listen .hat,
-.reacting .cloud-body.pose-listen .ears {
-  transform: none;
 }

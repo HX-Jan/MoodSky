@@ -108,6 +108,7 @@ page {
   --font-display:
     'MoodCuteDisplay', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
     sans-serif;
+  --font-garden: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-ui:
     'MoodCuteBody', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
     sans-serif;

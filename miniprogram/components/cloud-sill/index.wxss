@@ -1,4 +1,5 @@
 .sill-shell {
+  font-family: var(--font-ui);
   margin: 8rpx 0 20rpx;
   border-radius: 28rpx;
   background: #e9e6f1;
@@ -15,10 +16,9 @@
   min-height: 53rpx;
 }
 .sill-heading text {
-  font:
-    600 32rpx/1.4 'Songti SC',
-    'STSong',
-    serif;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 2rpx;
   color: #494765;
 }
@@ -103,7 +103,7 @@
 button {
   padding: 0;
   margin: 0;
-  font: 500 26rpx/1.4 system-ui;
+  font: 500 26rpx/1.4 var(--font-ui);
   color: #47465e;
 }
 button:after {
@@ -114,6 +114,8 @@ button:after {
 .object {
   background: transparent;
   border: 0;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .object {
   position: absolute;
@@ -168,7 +170,7 @@ button:after {
   color: #48465f;
   text-align: center;
   overflow-wrap: anywhere;
-  font: 500 29rpx/1.5 system-ui;
+  font: 500 29rpx/1.5 var(--font-ui);
 }
 .window-prop {
   position: absolute;
@@ -215,4 +217,41 @@ button:after {
 }
 .foot-right {
   left: 50%;
+}
+
+/* The labels and the objects share a tap handler. */
+.cue {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 2rpx 12rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 2rpx 4rpx #48354b26;
+}
+.pet-cue {
+  left: 50%;
+  bottom: -12%;
+  transform: translateX(-50%);
+  color: #fff8f1;
+  background: #665879;
+  border: 1rpx solid #9285a4;
+  border-radius: 16rpx;
+}
+.cal-cue {
+  right: -12%;
+  top: 91%;
+  background: #f7e6cd;
+  color: #634736;
+  border-radius: 3rpx 3rpx 9rpx 9rpx;
+  border-top: 4rpx solid #ba8b68;
+}
+.journal-cue {
+  right: 3%;
+  top: 96%;
+  color: #fff8f2;
+  background: #7e596a;
+  border-radius: 3rpx 9rpx 9rpx 3rpx;
+  border-left: 5rpx solid #d4aeb7;
 }
