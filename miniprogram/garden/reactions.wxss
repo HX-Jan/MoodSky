@@ -40,27 +40,27 @@
 @keyframes cloud-ear {
   30%,
   58% {
-    transform: translateX(-4%) rotate(-11deg);
+    transform: translateX(-4%) rotate(-5deg);
   }
 }
 @keyframes cloud-nuzzle {
   30%,
   58% {
-    transform: translate(-5%, 2%) rotate(-8deg) scale(1.035, 0.97);
+    transform: translate(-5%, 2%) rotate(-4deg) scale(1.035, 0.97);
   }
 }
 @keyframes cloud-shelter {
   35%,
   60% {
-    transform: translate(7%, 2%) rotate(7deg) scale(0.98);
+    transform: translate(3%, 1%) rotate(7deg) scale(0.98);
   }
 }
 @keyframes cloud-squish {
   20% {
-    transform: scale(1.16, 0.83);
+    transform: scale(1.065, 0.94);
   }
   48% {
-    transform: scale(0.94, 1.07);
+    transform: scale(0.98, 1.03);
   }
   72% {
     transform: scale(1.03, 0.98);
@@ -68,7 +68,7 @@
 }
 @keyframes cloud-settle {
   28% {
-    transform: translateY(2%) scale(1.1, 0.9);
+    transform: translateY(2%) scale(1.045, 0.96);
   }
   61% {
     transform: scale(0.98, 1.03);
@@ -76,7 +76,7 @@
 }
 @keyframes cloud-sway {
   25% {
-    transform: rotate(-10deg);
+    transform: rotate(-6deg);
   }
   58% {
     transform: rotate(6deg);
@@ -90,7 +90,7 @@
     transform: translateY(5%) scale(1.04, 0.94);
   }
   56% {
-    transform: translate(7%, -3%) rotate(8deg);
+    transform: translate(7%, -3%) rotate(4deg);
   }
 }
 @keyframes cloud-hop {
@@ -98,7 +98,7 @@
     transform: scale(1.08, 0.91);
   }
   45% {
-    transform: translateY(-13%) rotate(-4deg);
+    transform: translateY(-7%) rotate(-4deg);
   }
   73% {
     transform: scale(1.045, 0.96);
@@ -115,13 +115,13 @@
 @keyframes cloud-pose {
   25%,
   63% {
-    transform: translate(3%, -2%) rotate(9deg);
+    transform: translate(3%, -2%) rotate(5deg);
   }
 }
 @keyframes cloud-tuck {
   28%,
   52% {
-    transform: translateY(5%) rotate(-5deg) scale(1.05, 0.9);
+    transform: translateY(5%) rotate(-5deg) scale(1.03, 0.96);
   }
 }
 .quiet .cloud-performance {

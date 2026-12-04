@@ -857,7 +857,7 @@ button[disabled] {
 .invite-code-value {
   max-width: 100%;
   color: var(--color-primary);
-  font-family: monospace;
+  font-family: var(--font-ui);
   font-size: 40rpx;
   font-weight: 650;
   letter-spacing: 2rpx;
@@ -1022,7 +1022,7 @@ button[disabled] {
   border-radius: 10rpx;
   background: rgba(255, 255, 255, 0.75);
   color: var(--color-text);
-  font: 24rpx/1.5 monospace;
+  font: 24rpx/1.5 var(--font-ui);
   overflow-wrap: anywhere;
   word-break: break-all;
 }

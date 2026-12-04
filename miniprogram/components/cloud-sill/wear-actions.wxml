@@ -1,0 +1,6 @@
+<view wx:if="{{wearHints.length}}" class="wear-tools">
+  <button wx:for="{{wearHints}}" wx:key="key" class="wear-hint" data-item="{{item.key}}" bindtap="tapWearAction">{{item.hint}}</button>
+</view>
+<view wx:if="{{instantPhoto}}" class="wear-print" aria-role="button" aria-label="放大小云的照片" bindtap="seeCloudPortrait">
+  <image mode="aspectFit" src="{{instantPhoto}}"/><text>小云的快照　›</text>
+</view>

@@ -3,10 +3,12 @@ const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { model, sculpt, weather } = require('../../miniprogram/garden/clay/model');
 const { render } = require('../../miniprogram/garden/clay/render');
-const { clothes, faces } = require('../../miniprogram/garden/studio');
+const { clothes, faces, looks } = require('../../miniprogram/garden/studio');
 const { items, stamps } = require('../../miniprogram/garden/catalogue');
 const { object } = require('./clay-objects.cjs');
 const assets = path.resolve(__dirname, '../../miniprogram/garden/assets');
+// Optional asset names rebuild only the selected clay layers and inventory cards.
+const selected = new Set(process.argv.slice(2));
 const buffers = [],
   manifest = [];
 function queue(name, w, h, pixels, background = null, split = false) {
@@ -14,6 +16,9 @@ function queue(name, w, h, pixels, background = null, split = false) {
   buffers.push(Buffer.from(pixels));
 }
 function picture(name, p, w = 208, h = 208, options = {}, background = null, split = false) {
+  if (selected.size && !selected.has(name)) {
+    return;
+  }
   queue(name, w, h, render(p, w, h, options), background, split);
 }
 function place(pieces, x, y, z, s) {
@@ -30,13 +35,7 @@ const full = (options) => model(options);
 for (const scene of Object.keys(weather)) {
   picture('pet-' + scene, full({ scene }), 300, 326, portrait);
   for (const face of ['doze', 'wink', 'puff', 'laugh', 'listen']) {
-    picture(
-      'studio/' + face + '-' + scene,
-      full({ scene, wear: { face }, pose: face === 'listen' ? 'listen' : 'sit' }),
-      300,
-      326,
-      portrait,
-    );
+    picture('studio/' + face + '-' + scene, full({ scene, wear: { face } }), 300, 326, portrait);
   }
 }
 for (const { id, slot } of clothes) {
@@ -52,6 +51,13 @@ for (const { id, slot } of clothes) {
     centerY: mid(ys),
     centerX: mid(xs),
     angle: -0.14,
+  });
+}
+for (const look of looks) {
+  picture('studio/look-' + look.id, full({ wear: look.wear }), 186, 186, {
+    scale: 64,
+    centerY: 1.24,
+    angle: -0.12,
   });
 }
 picture('studio/ears', full({ shape: 'bunny' }), 300, 326, { ...portrait, only: 'ears' });
@@ -226,7 +232,7 @@ for (const mask of [0, 3, 5, 6, 9, 10, 12]) {
 const stream = Buffer.concat([Buffer.from(JSON.stringify(manifest) + '\n'), ...buffers]);
 const result = spawnSync(
   process.env.PYTHON || 'python3',
-  [path.join(__dirname, 'pack-clay.py'), assets],
+  [path.join(__dirname, 'pack-clay.py'), assets, ...(selected.size ? ['--layers-only'] : [])],
   { input: stream, stdio: ['pipe', 'inherit', 'inherit'] },
 );
 if (result.error) {

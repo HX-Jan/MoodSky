@@ -1,3 +1,4 @@
+const { takeSillCalendarRequest } = require('../../modules/garden/sill-navigation');
 const { withButtonPress } = require('../../modules/presentation/button-press');
 const {
   createAppShare,
@@ -269,6 +270,9 @@ const pageDefinition = {
   },
   onShow() {
     resetPageNavigation(this);
+    if (takeSillCalendarRequest()) {
+      this.onSelectCalendar();
+    }
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
       return;
     }

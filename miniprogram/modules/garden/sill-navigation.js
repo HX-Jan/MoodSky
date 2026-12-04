@@ -1,5 +1,12 @@
 const { isPageNavigationBlocked, navigateOnce } = require('../system/page-navigation');
 
+let calendarRequest;
+function takeSillCalendarRequest() {
+  const requested = !!calendarRequest;
+  calendarRequest = undefined;
+  return requested;
+}
+
 function openSillShortcut(page, platform, room, writeJournal) {
   if (isPageNavigationBlocked(page)) {
     return;
@@ -7,8 +14,15 @@ function openSillShortcut(page, platform, room, writeJournal) {
   switch (room) {
     case 'journal':
       return writeJournal();
-    case 'calendar':
-      return navigateOnce(page, platform, '/pages/universe/index', 'switchTab');
+    case 'calendar': {
+      const request = {};
+      calendarRequest = request;
+      return navigateOnce(page, platform, '/pages/universe/index', 'switchTab', undefined, () => {
+        if (calendarRequest === request) {
+          calendarRequest = undefined;
+        }
+      });
+    }
     case 'wardrobe':
       return navigateOnce(page, platform, '/garden/index?from=sill&room=wardrobe');
     case 'garden':
@@ -18,4 +32,4 @@ function openSillShortcut(page, platform, room, writeJournal) {
   }
 }
 
-module.exports = { openSillShortcut };
+module.exports = { openSillShortcut, takeSillCalendarRequest };

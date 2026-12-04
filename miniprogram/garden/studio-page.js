@@ -2,6 +2,7 @@ const { items } = require('./catalogue');
 const { buy, place } = require('./store');
 const {
   clothes,
+  looks,
   faces,
   unlocked,
   frame,
@@ -36,14 +37,15 @@ const features = [
   ['photo', '拍大头贴', 'camera'],
 ].map(([screen, name, icon]) => ({ screen, name, icon }));
 const closetTabs = [
-  ['body', '衣服'],
-  ['head', '帽子'],
+  ['looks', '搭一身'],
+  ['body', '衣裙'],
+  ['head', '头饰'],
   ['neck', '领饰'],
   ['side', '随身'],
   ['face', '表情'],
 ].map(([id, name]) => ({ id, name }));
 const initialView = {
-  closetTab: 'body',
+  closetTab: 'looks',
   careTakes: [{ id: 0, action: '' }],
   fitting: null,
   changedWear: false,
@@ -84,6 +86,7 @@ const initialView = {
 function options(save) {
   return {
     faces,
+    looks,
     closetTabs,
     closet: clothes.map((c) => ({ ...c, ready: unlocked(save, c.id) })),
     hiding: hidingPlaces(save.slots),
@@ -190,6 +193,16 @@ const methods = {
     if (this.current() && closetTabs.some((tab) => tab.id === id)) {
       this.setData({ closetTab: id, notice: '' });
     }
+  },
+  tryLook(e) {
+    const look = looks.find((item) => item.id === e.currentTarget.dataset.id);
+    if (!this.current() || this.data.screen !== 'wardrobe' || !look) {
+      return;
+    }
+    if (Object.values(look.wear).some((id) => id && !unlocked(this.data.save, id))) {
+      return;
+    }
+    this.previewWear({ ...this.data.fitting, ...look.wear }, '小云说：“' + look.line + '”');
   },
   tryFace(e) {
     const face = e.currentTarget.dataset.id;

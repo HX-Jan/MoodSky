@@ -5,6 +5,14 @@ const clothes = [
   ['slicker', 'body', '柠檬雨衣', '下雨也能出门。'],
   ['sailor', 'body', '海盐水手衫', '领口系好了。'],
   ['berry', 'body', '草莓围裙', '摘草莓去。'],
+  ['blossomdress', 'body', '杏桃花瓣裙', '裙边开了一圈花。'],
+  ['tidedress', 'body', '海盐百褶裙', '转一下，白边也跟着转。'],
+  ['sleepcap', 'head', '月牙睡帽', '绒球垂在耳朵旁。'],
+  ['cardigan', 'body', '抹茶开衫', '扣好两颗木扣。'],
+  ['stardust', 'body', '晚安星星衫', '兜里缝着一颗星。'],
+  ['petalclip', 'head', '杏花发夹', '夹在云卷边上。'],
+  ['daisychain', 'neck', '雏菊花领', '花瓣绕了一小圈。'],
+  ['filmcase', 'side', '奶油小相机', '咔嚓，拍到你啦。'],
   ['beret', 'head', '栗子贝雷帽', '帽子歪一点。'],
   ['bouquet', 'side', '雏菊花束', '刚从花圃回来。'],
   ['leaf', 'head', '叶子雨帽', '帽檐，抬一点。'],
@@ -14,6 +22,26 @@ const clothes = [
   ['bag', 'side', '邮差小挎包', '信装好了。'],
   ['lamp', 'side', '星星灯笼', '拼好「星夜」那幅天空。'],
 ].map(([id, slot, name, tip]) => ({ id, slot, name, tip }));
+const looks = [
+  {
+    id: 'picnic',
+    name: '杏花野餐',
+    line: '给你留了一朵。',
+    wear: { body: 'blossomdress', head: 'petalclip', neck: 'daisychain', side: 'bouquet' },
+  },
+  {
+    id: 'seaside',
+    name: '海边来信',
+    line: '等浪过来，帮我拍一张。',
+    wear: { body: 'tidedress', head: 'beret', neck: '', side: 'filmcase' },
+  },
+  {
+    id: 'bedtime',
+    name: '月亮晚安',
+    line: '再陪我数一颗星。',
+    wear: { body: 'stardust', head: 'sleepcap', neck: '', side: '' },
+  },
+];
 const faces = [
   ['sit', '微微笑'],
   ['laugh', '笑弯眼'],
@@ -144,6 +172,7 @@ function clue(wear) {
 }
 module.exports = {
   clothes,
+  looks,
   faces,
   shapes,
   poses,
