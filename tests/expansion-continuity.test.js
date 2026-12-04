@@ -773,7 +773,7 @@ test('expanded settings compare full cloud build identifiers via the public heal
           apiVersion,
           requestId,
           ok: true,
-          data: { releaseVersion: '0.7.0', buildCommit: cloudBuild },
+          data: { releaseVersion: '0.8.0', buildCommit: cloudBuild },
         },
       };
     }
@@ -782,16 +782,16 @@ test('expanded settings compare full cloud build identifiers via the public heal
   Object.assign(record.data, { scope: 'profile', context: {} });
   await record.lifetimes.attached.call(record);
   record.showProfileSection('account');
-  assert.equal(record.data.clientVersion, 'MoodSky 0.7.0 (aaaaaaa)');
+  assert.equal(record.data.clientVersion, 'MoodSky 0.8.0 (aaaaaaa)');
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '0.7.0 (aaaaaaa)',
+    version: '0.8.0 (aaaaaaa)',
     summary: '与客户端同一构建',
   });
   cloudBuild = buildCommit.slice(0, -1) + 'b';
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '0.7.0 (aaaaaaa)',
+    version: '0.8.0 (aaaaaaa)',
     summary: '与客户端构建不一致',
   });
   assert.deepEqual(requests, ['system.health', 'system.health']);
