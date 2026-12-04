@@ -515,21 +515,30 @@ test('the existing tabs share one actor through friend invitations, check-ins, j
   tasks.openAddFriend();
   assert.equal(links.pop().pathname, '/pages/me/index');
   await show(profile);
-  assert.equal(profile.data.profileSection, 'friends');
-  profile.selectProfileSection(tap({ section: 'friends' }));
+  const friendRoute = links.pop();
+  assert.equal(friendRoute.pathname, '/pages/me/section/index');
+  assert.equal(friendRoute.searchParams.get('section'), 'friends');
+  assert.equal(friendRoute.searchParams.get('add'), '1');
+  const friendPage = await mount('profile', { section: 'friends', addFriend: true });
+  assert.equal(friendPage.data.profileSection, 'friends');
+  assert.equal(friendPage.data.addingFriend, true);
   await show(profile);
-  assert.equal(profile.data.profileSection, '', 'the tab opens the friend section only once');
+  assert.equal(profile.data.profileSection, '');
+  assert.equal(links.length, 0, 'returning to the tab does not reopen the friend page');
 
-  await profile.sendFriendRequest(tap({ id: 'demo-b' }));
+  await friendPage.sendFriendRequest(tap({ id: 'demo-b' }));
   assert.deepEqual(
-    profile.data.sentFriendRequests.map(({ id }) => id),
+    friendPage.data.sentFriendRequests.map(({ id }) => id),
     ['demo-b'],
   );
   await select(profile, 1);
   await show(campus);
   assert.equal(campus.data.campusPublications.length, 0);
   assert.equal(campus.data.campusRecommendations[0].place, '合成小花园');
-  await profile.selectProfileSection(tap({ section: 'messages' }));
+  profile.openProfileSection(tap({ section: 'messages' }));
+  profile.openProfileSection(tap({ section: 'messages' }));
+  assert.equal(links.length, 1, 'repeated taps do not push duplicate pages');
+  assert.equal(links.pop().searchParams.get('section'), 'messages');
   assert.deepEqual(
     profile.data.incomingFriendRequests.map(({ id }) => id),
     ['demo-a'],

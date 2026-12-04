@@ -131,6 +131,8 @@ test('invalid or injected dates, windows, row IDs and form state never enter sha
         month: 'bad',
         id: 'PRIVATE',
         ownerId: 'PRIVATE',
+        section: 'PRIVATE',
+        add: '1',
         receipt: 'PRIVATE',
         returnTo: 'https://example.invalid',
       },

@@ -5,6 +5,7 @@
     "pages/campus/index",
     "pages/universe/index",
     "pages/me/index",
+    "pages/me/section/index",
     "pages/review/archive/index",
     "pages/review/month/index",
     "pages/review/detail/index",

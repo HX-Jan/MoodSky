@@ -247,18 +247,18 @@
       </view>
     </view>
     <view class="profile-menu">
-      <button class="list-button profile-menu-row" data-section="friends" bindtap="selectProfileSection">
+      <button class="list-button profile-menu-row" data-section="friends" bindtap="openProfileSection">
         <image class="profile-menu-icon" src="/assets/mood-aura/user.png" mode="aspectFit" />
         <text class="grow">我的好友</text>
         <text class="muted">{{friends.length}} 位</text><text class="entry-arrow">›</text>
       </button>
-      <button class="list-button profile-menu-row" data-section="messages" bindtap="selectProfileSection">
+      <button class="list-button profile-menu-row" data-section="messages" bindtap="openProfileSection">
         <image class="profile-menu-icon" src="/assets/mood-aura/book.png" mode="aspectFit" />
         <text class="grow">我的消息</text>
         <text wx:if="{{incomingFriendRequests.length || pendingInvitations.length}}" class="count-badge">{{incomingFriendRequests.length + pendingInvitations.length}} 条待处理</text>
         <text class="entry-arrow">›</text>
       </button>
-      <button class="list-button profile-menu-row" data-section="settings" bindtap="selectProfileSection">
+      <button class="list-button profile-menu-row" data-section="settings" bindtap="openProfileSection">
         <image class="profile-menu-icon" src="/assets/mood-aura/settings.png" mode="aspectFit" />
         <text class="grow">个人设置</text><text class="entry-arrow">›</text>
       </button>
@@ -268,10 +268,6 @@
     </picker>
     </block>
     <block wx:else>
-      <view class="row profile-view-header">
-        <button class="text-button profile-back" data-section="home" bindtap="selectProfileSection">‹ 我的</button>
-        <view class="heading">{{profileSection === 'friends' ? '我的好友' : profileSection === 'messages' ? '我的消息' : '个人设置'}}</view>
-      </view>
       <block wx:if="{{profileSection === 'friends'}}">
         <view wx:if="{{profile.friendCode}}" class="panel invite-code">
           <view class="muted">我的好友邀请码</view>
