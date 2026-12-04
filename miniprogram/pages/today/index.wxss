@@ -1,6 +1,4 @@
 .page {
-  --font-ui: var(--font-garden);
-  --font-display: var(--font-garden);
   font-family: var(--font-ui);
   position: relative;
   z-index: 1;

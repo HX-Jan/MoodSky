@@ -4,7 +4,15 @@ function render(
   pieces,
   width,
   height,
-  { angle = 0, scale = height / 3.16, centerY = 1.45, centerX = 0, only = '', bread = false } = {},
+  {
+    angle = 0,
+    scale = height / 3.16,
+    centerY = 1.45,
+    centerX = 0,
+    only = '',
+    bread = false,
+    hitMap,
+  } = {},
 ) {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const depth = new Float32Array(width * height).fill(-100);
@@ -21,6 +29,7 @@ function render(
       front = z * ca - x * sx * sa;
     return [side, y * sy * cp - front * sp, front * cp + y * sy * sp];
   }
+  hitMap?.fill(0);
   for (const p of pieces) {
     if (p.vertices) {
       const points = p.vertices
@@ -58,6 +67,9 @@ function render(
             continue;
           }
           depth[i] = z;
+          if (hitMap) {
+            hitMap[i] = p.touchId || 0;
+          }
           pixels.set([rgb[0], rgb[1], rgb[2], !only || only === p.part ? 255 : 0], 4 * i);
         }
       }
@@ -116,6 +128,9 @@ function render(
             Math.pow(Math.max(seam - Math.abs(difference), 0), 2) / (4 * seam)
           : z;
         depth[i] = fused;
+        if (hitMap) {
+          hitMap[i] = p.touchId || 0;
+        }
         if (p.part === 'head') {
           headDepth[i] = fused;
         }

@@ -16,8 +16,6 @@ page {
   height: 100%;
 }
 .garden {
-  --font-ui: var(--font-garden);
-  --font-display: var(--font-garden);
   --garden-iris: linear-gradient(135deg, #645ed4 0%, #8d7ae8 100%);
   --garden-soft-ink: #5d5a7e;
   position: relative;
@@ -470,7 +468,7 @@ page {
   height: 120rpx;
   background: rgba(249, 244, 255, 0.72);
   color: #5d5a7e;
-  font: 75rpx/1 monospace;
+  font: 75rpx/1 var(--font-ui);
 }
 .garden .rock {
   background: rgba(227, 224, 241, 0.52);
@@ -484,7 +482,7 @@ page {
   position: absolute;
   bottom: 1rpx;
   left: 4rpx;
-  font: 20rpx/1.1 sans-serif;
+  font: 20rpx/1.1 var(--font-ui);
 }
 .result {
   text-align: center;
@@ -669,7 +667,7 @@ page {
   position: absolute;
   right: 5rpx;
   top: 3rpx;
-  font: 20rpx/1 sans-serif;
+  font: 20rpx/1 var(--font-ui);
   color: #31594b;
 }
 .book-stamp {

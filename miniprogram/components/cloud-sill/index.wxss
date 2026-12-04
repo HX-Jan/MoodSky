@@ -1,3 +1,4 @@
+@import './wear-actions.wxss';
 .sill-shell {
   font-family: var(--font-ui);
   margin: 8rpx 0 20rpx;

@@ -1,3 +1,8 @@
+const {
+  availableActions,
+  hitWear,
+  actionMethods,
+} = require('../../modules/garden/wardrobe-actions');
 const config = require('../../config/environment.local');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { activeGardenKey } = require('../../modules/garden/storage-key');
@@ -24,7 +29,15 @@ const words = {
 };
 Component({
   properties: { weather: String, closeup: Boolean, outfit: { type: Object, value: null } },
-  data: { near: false, said: '', ready: false, reaction: '' },
+  data: {
+    wearHints: [],
+    wearLine: '',
+    instantPhoto: '',
+    near: false,
+    said: '',
+    ready: false,
+    reaction: '',
+  },
   observers: {
     outfit() {
       this.refresh();
@@ -45,6 +58,8 @@ Component({
             const surface = hit.node;
             surface.width = 240;
             surface.height = 240;
+            this._surface = surface;
+            this._hitMap = new Uint8Array(240 * 240);
             this._ctx = surface.getContext('2d');
             this._frame = this._ctx.createImageData(240, 240);
             this.paint();
@@ -55,6 +70,7 @@ Component({
     },
     detached() {
       this._live = false;
+      this.clearWearAction();
       clearTimeout(this._relax);
     },
   },
@@ -63,11 +79,16 @@ Component({
       this.refresh();
     },
     hide() {
+      this.clearWearAction();
       clearTimeout(this._relax);
       this.setData({ reaction: '', said: '' });
     },
   },
   methods: {
+    ...actionMethods,
+    wornOutfit() {
+      return this.data.outfit || this._saved || {};
+    },
     refresh() {
       if (!this._live) {
         return;
@@ -78,8 +99,13 @@ Component({
       } catch {
         this._saved = {};
       }
-      const prop = (this.data.outfit || this._saved).slots?.[2];
-      this.setData({ windowProp: windowsillProps.includes(prop) ? prop : '' });
+      this.clearWearAction();
+      const save = this.wornOutfit();
+      const prop = save.slots?.[2];
+      this.setData({
+        wearHints: availableActions(save.wear),
+        windowProp: windowsillProps.includes(prop) ? prop : '',
+      });
       this.paint();
     },
     paint() {
@@ -96,6 +122,8 @@ Component({
         scene: save.scene,
         wear,
         shape: save.shape,
+        gesture: this._wearRun?.key,
+        amount: this._wearAmount,
         pose: !save.quiet && zone === 'head' ? 'listen' : 'sit',
       });
       if (!save.quiet && (zone === 'left' || zone === 'right')) {
@@ -109,6 +137,7 @@ Component({
         }
       }
       const pixels = render(pieces, 240, 240, {
+        hitMap: this._hitMap,
         scale: save.shape === 'bunny' ? 76 : 90,
         centerY: save.shape === 'bunny' ? 1.36 : 1.16,
         bread: save.shape === 'bread',
@@ -123,6 +152,7 @@ Component({
       this.setData({ near: true, said: '摸摸头，或者碰碰我的脚。' });
     },
     back() {
+      this.clearWearAction();
       clearTimeout(this._relax);
       this.setData({ near: false, said: '', reaction: '' });
       this.paint();
@@ -137,19 +167,29 @@ Component({
     },
     touchCloud(e) {
       const zone = e.currentTarget.dataset.zone;
-      if (!words[zone] || (!this.data.near && !this.data.closeup)) {
+      if (!this.data.near && !this.data.closeup) {
         return;
       }
       // Native touch supplies viewport coordinates. Keyboard and screen-reader activation may omit them.
       const point = e.changedTouches?.[0];
       if (!point || !this._frame) {
-        this.respond(zone);
+        if (words[zone]) {
+          this.respond(zone);
+        }
         return;
       }
       this.createSelectorQuery()
         .select('.portrait')
         .boundingClientRect((rect) => {
           if (!rect?.width || (!this.data.near && !this.data.closeup) || !this._live) {
+            return;
+          }
+          const key = hitWear(this._hitMap, 240, rect, point);
+          if (key) {
+            this.playWearAction(key);
+            return;
+          }
+          if (!words[zone]) {
             return;
           }
           const x = Math.floor(((point.clientX - rect.left) * 240) / rect.width),
@@ -171,6 +211,7 @@ Component({
       if (now - this._lastTime < 160) {
         return;
       }
+      this.clearWearAction();
       const save = this.data.outfit || this._saved || {};
       this._counts = this._counts || {};
       const count = this._counts[zone] || 0;

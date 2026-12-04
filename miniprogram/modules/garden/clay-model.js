@@ -1,4 +1,5 @@
 // Coordinates are in doll units. +Y points up and +Z points towards its face.
+const { wardrobeActions } = require('./wardrobe-actions');
 const palette = {
   cream: 'fff0da',
   butter: 'ffcf80',
@@ -94,13 +95,34 @@ function sculpt() {
     },
   };
 }
-function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink = false } = {}) {
+function model({
+  scene = 'sun',
+  wear = {},
+  shape = 'round',
+  pose = 'sit',
+  blink = false,
+  gesture = '',
+  amount = 0,
+} = {}) {
   const art = sculpt(),
     { oval, rod, line, daisy, group } = art;
+  const lift = gesture === 'blossomdress' && wear.body === gesture ? amount : 0;
+  const snap = gesture === 'filmcase' && wear.side === gesture ? amount : 0;
+  const sleepy = gesture === 'sleepcap' && wear.head === gesture ? amount : 0;
   const [head, tummy, feet] = weather[scene] || weather.sun;
   for (const s of [-1, 1]) {
     oval(0.244 * s, 0.17, 0.11, 0.203, 0.169, 0.212, feet, s * -0.09);
-    oval(0.465 * s, 0.82, 0.11, 0.177, 0.24, 0.195, head, s * 0.36);
+    const raise = s === 1 ? snap * 0.42 : lift * 0.1;
+    oval(
+      s * (0.465 + 0.09 * raise),
+      0.82 + raise,
+      0.11 + raise * 0.67,
+      0.177,
+      0.24,
+      0.195,
+      head,
+      s * (0.36 - raise),
+    );
   }
   oval(0, 0.72, 0, 0.51, 0.6, 0.42, tummy);
   if (wear.body) {
@@ -163,13 +185,13 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
         const a = (i * Math.PI) / 5;
         oval(
           0.46 * Math.cos(a),
-          0.49,
-          0.346 * Math.sin(a),
+          0.49 + lift * Math.max(0, -Math.cos(a)) * 0.19,
+          (0.346 + lift * 0.025) * Math.sin(a),
           0.201,
           0.185,
           0.152,
           i % 2 ? 'f4b6b3' : 'efaaa7',
-          -0.32 * Math.cos(a),
+          (-0.32 + lift * 0.3) * Math.cos(a),
         );
       }
       oval(0, 0.743, 0, 0.543, 0.078, 0.45, 'mint');
@@ -435,7 +457,16 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
     }
   }
   group('face');
-  const face = pose === 'laugh' || pose === 'listen' ? pose : wear.face || 'sit';
+  const face =
+    sleepy > 0.1
+      ? 'doze'
+      : snap > 0.2
+        ? 'wink'
+        : lift > 0.2
+          ? 'laugh'
+          : pose === 'laugh' || pose === 'listen'
+            ? pose
+            : wear.face || 'sit';
   for (const s of [-1, 1]) {
     oval(s * 0.49, 1.57, 0.518, 0.104, 0.045, 0.023, 'pink', s * 0.07);
     if (blink || face === 'doze' || face === 'laugh' || (face === 'wink' && s === 1)) {
@@ -588,6 +619,26 @@ function model({ scene = 'sun', wear = {}, shape = 'round', pose = 'sit', blink 
   // this lower-body transform so the clasp and the back collar travel with it.
   const upper = new Set(['head', 'face', 'weather', 'ears', wear.head]);
   for (const part of art.pieces) {
+    const touchId = wardrobeActions[part.part]?.id;
+    if (touchId) {
+      part.touchId = touchId;
+    }
+    if (snap && part.part === 'filmcase') {
+      part.center[0] -= 0.13 * snap;
+      part.center[1] += 0.52 * snap;
+      part.center[2] += 0.22 * snap;
+    }
+    if (sleepy && part.part === 'sleepcap') {
+      // Roll around the crown's center so the front brim travels down its surface.
+      const a = 0.24 * sleepy,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      const roll = ([x, y, z]) => [x, y * c - z * s, y * s + z * c];
+      const [x, y, z] = part.center;
+      const moved = roll([x, y - 1.9, z + 0.035]);
+      part.center = [x, moved[1] + 1.9 + 0.025 * sleepy, moved[2] - 0.035 + 0.04 * sleepy];
+      part.axes = part.axes.map(roll);
+    }
     const isHead = upper.has(part.part);
     const scaleX = isHead ? 1 : 1.12,
       scaleY = isHead ? 1 : 0.83,
