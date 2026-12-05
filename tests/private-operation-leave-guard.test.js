@@ -10,7 +10,60 @@ const { createRequest } = require('../miniprogram/services/api');
 const { createCloudTaskController } = require('../miniprogram/modules/tasks/cloud');
 const { AppError } = require('../miniprogram/shared/result');
 const { createLocalStorage } = require('./helpers/local-storage');
+const { syncLeaveGuard } = require('../miniprogram/modules/system/leave-guard');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test('the same clean state retries native guard cleanup after a failure or a thrown error', () => {
+  for (const failFirst of [
+    ({ fail }) => fail(),
+    () => {
+      throw new Error('Synthetic native bridge error');
+    },
+  ]) {
+    const page = {};
+    let cleanups = 0;
+    const platform = {
+      enableAlertBeforeUnload: ({ success }) => success(),
+      disableAlertBeforeUnload(callbacks) {
+        cleanups += 1;
+        if (cleanups === 1) {
+          failFirst(callbacks);
+        } else {
+          callbacks.success();
+        }
+      },
+    };
+    syncLeaveGuard(page, platform, '未保存');
+    syncLeaveGuard(page, platform, '');
+    syncLeaveGuard(page, platform, '');
+    assert.equal(cleanups, 2);
+    assert.equal(page._leaveGuardCleanupNeeded, false);
+    syncLeaveGuard(page, platform, '');
+    assert.equal(cleanups, 2);
+  }
+});
+
+test('an obsolete cleanup failure does not rearm a newer guard', () => {
+  const page = {};
+  let obsoleteCleanup;
+  let enables = 0;
+  const platform = {
+    enableAlertBeforeUnload({ success }) {
+      enables += 1;
+      success();
+    },
+    disableAlertBeforeUnload: ({ fail }) => {
+      obsoleteCleanup = fail;
+    },
+  };
+  syncLeaveGuard(page, platform, '未保存');
+  syncLeaveGuard(page, platform, '');
+  syncLeaveGuard(page, platform, '新草稿');
+  obsoleteCleanup();
+  syncLeaveGuard(page, platform, '新草稿');
+  assert.equal(enables, 2);
+  assert.equal(page._leaveGuardReady, true);
+});
 
 async function fixture(t, name, older = false) {
   const session = createSessionState();

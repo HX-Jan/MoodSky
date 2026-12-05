@@ -1126,9 +1126,14 @@ Component({
       });
     },
     openSillRoom(event) {
-      if (this.data.scope === 'today' && this.data.actor && !this.hidden && !this.data.busy) {
-        return openSillShortcut(this, wx, event.detail.room, () => this.openDay());
+      if (this.data.scope !== 'today' || this.hidden || this.data.busy) {
+        return;
       }
+      if (!this.data.actor) {
+        wx.showToast?.({ title: '登录后可使用小云窗台', icon: 'none' });
+        return;
+      }
+      return openSillShortcut(this, wx, event.detail.room, () => this.openDay());
     },
     openDay(event) {
       const id = event?.currentTarget?.dataset?.id;
