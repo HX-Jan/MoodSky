@@ -210,3 +210,20 @@ test('legacy undated or invalid-date durable requests remain blocked without dis
     controller.dispose();
   }
 });
+test('task outbox clear rejects a mismatched request and keeps the pending evidence', () => {
+  const storage = memory(),
+    outbox = createTaskOutbox(storage, env);
+  const saved = createRequest('tasks.transition', {
+    taskId: 'task_a',
+    transition: 'select',
+    expectedDate: '2026-11-07',
+  });
+  outbox.save(A, saved);
+  const mismatched = createRequest('tasks.transition', {
+    taskId: 'task_a',
+    transition: 'complete',
+    expectedDate: '2026-11-07',
+  });
+  assert.throws(() => outbox.clear(A, mismatched));
+  assert.deepEqual(outbox.read(A), saved);
+});
