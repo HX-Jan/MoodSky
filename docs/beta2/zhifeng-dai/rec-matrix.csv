@@ -1,0 +1,43 @@
+case_id,module,sub_scenario,mode,expected,actual,match,evidence,note
+REC-01,今天/存心情,选天气含自定义天气名后点保存心情,演示,保存成功|标注「仅自己可见」|不生成好友可见天气卡|月历当天产生天气标记,保存成功|标注「仅自己可见」|未生成好友天气卡|月历当天色点正确,PASS,演示跑通 mood-workspace 存心情链路;自定义天气名入参保留,
+REC-01,今天/存心情,保存按钮文案不再是旧版「盖个章」,演示,按钮文案=「保存心情」,按钮文案=「保存心情」,PASS,mood-workspace/index.wxml:373 提示行「保存心情只记给自己」,
+REC-01,今天/存心情,真机存心情闭环（账号甲）,真机,保存成功|标注「仅自己可见」|不生成好友可见天气卡|当天记录 0→1 条,保存成功|「今天的记录」0→1 条|查看晴天记录 20:08|表单保存后自动复位,PASS,evidence/REC01-saved-1-record.jpg|today-page-full.jpg,2026-12-05 微信模拟器真机实测 Dzzz 账号
+REC-02,写日记,SELF 日记：账号甲「回顾」可见且列表不带已发布天气卡标签,演示,甲回顾可见|正文/标签保留|无天气卡徽标,甲回顾列表含本条|无 card 徽标,PASS,mood-workspace/index.wxml:161「日记仅自己可见」,
+REC-02,写日记,SELF 日记：账号乙/丙好友天气卡不可见,云端双人,乙/丙好友天气卡列表不含甲的 SELF 日记卡片|按编号查找拒绝返回,按账号乙/丙视角实测,PENDING-CLOUD,权限拒绝服务端 weatherCard.get 兜底;待云端实录确认,
+REC-02,写日记,正文含换行与 Emoji 保存,演示,换行与 Emoji 原样保留,原样保留,PASS,长文本 overflow-wrap 不截断,
+REC-03,写日记+天气卡,ALL_FRIENDS 档位选择+落库+天气卡自动生成,真机,选「全部好友可见」|保存后当天记录新增一条「天气卡·全部好友可见」,档位切换生效|保存后 20:10 条目标注「天气卡·全部好友可见」,PASS,evidence/REC03-audience-all-friends.jpg|REC03-journal-saved-all-friends-card.jpg,真机实测 Dzzz 账号
+REC-03,写日记+天气卡,FRIENDS_INCLUDE 仅勾 Qha 落库,真机,选「指定好友可见」|勾选 Qha|保存后标注「天气卡·指定好友可见」,好友列表（Qha/Elio/西红柿不炒鸡蛋）展开|仅勾 Qha|20:20 条目标注「天气卡·指定好友可见」,PASS,evidence/REC03-include-friends-list.jpg|REC03-include-checked-qha-only.jpg|REC03-include-saved-card.jpg,真机实测;乙/丙视角可见性待云端账号复核
+REC-03,写日记+天气卡,FRIENDS_EXCLUDE 排除 Qha 落库,真机,选「部分好友不可见」|勾选 Qha|保存后标注「天气卡·部分好友不可见」,提示「选中的好友不会看到这张卡」|勾 Qha|20:22 条目标注「天气卡·部分好友不可见」|四档权限卡全部同屏可见,PASS,evidence/REC03-exclude-friends-list.jpg|REC03-exclude-qha-checked-ready.jpg|REC03-all-4-audience-cards-saved.jpg,真机实测;四档权限闭环完成
+REC-03,写日记+天气卡,卡面严格不泄漏正文和标签,演示,卡面仅天气/日期/打卡地点,卡面仅天气/日期/打卡地点,PASS,mood-workspace/index.wxml:189「正文和标签仅自己可见」,
+REC-03,写日记+天气卡,无好友时点指定/排除展示「去添加好友」入口,演示,入口可见|跳 /pages/me/section/index?section=friends&add=1,入口可见|跳转参数正确,PASS,mood-workspace/index.js:54 PROFILE_SECTION_URL + friends&add=1,
+REC-04,编辑权限联动,权限改为仅自己可见后天气卡徽标实时撤回,真机,原「指定好友可见」日记编辑改为「仅自己可见」|保存后卡徽标由「指定好友可见」变「仅自己可见」,20:20 条目标注实时从「天气卡·指定好友可见」撤回为「天气卡·仅自己可见」|好友勾选列表同步收起,PASS,evidence/REC04-audience-changed-to-self.jpg|REC04-edit-saved-audience-revoked.jpg,真机实测 Dzzz 账号;乙/丙视角撤回生效待云端复核
+REC-04,编辑权限联动,旧卡片编号再次查询拒绝返回,云端双人,旧编号查询返回无权提示,待云端实录,PENDING-CLOUD,权限拒绝服务端 weatherCard.get 兜底;待乙/丙账号视角实测
+REC-04,编辑权限联动,更换天气后天气卡随新天气同步,真机,编辑改天气(晴天→多云)→保存后卡徽标天气同步,20:20 条目天气图标由太阳变云朵|标题「晴天」→「多云」|编辑按钮文案同步变「编辑多云日记」|卡徽标「仅自己可见」保持不变,PASS,evidence/REC04-edit-weather-before-sunny.jpg|REC04-weather-synced-cloudy.jpg,真机实测 Dzzz 账号;outbox 幂等用例成员A已覆盖
+REC-05,历史与补记,昨天/前天补记日记并区分补记标识,演示,补记标识与创建时间正确区分,区分正确,PASS,
+REC-05,历史与补记,今天连续多条心情与日记排序/徽标,演示,同日多条排序正确|天气卡徽标准确,排序正确,PASS,
+REC-05,历史与补记,月历色点与统计数同步刷新,云端,月历色点/统计同步,待云端实录,PENDING-CLOUD,
+REC-06,删除与撤回,删除已生成天气卡的日记→关联卡同步失效,真机,删 20:22「部分好友不可见」日记|弹窗提示「关联的天气卡也会一并删除」|确定后该条从列表消失,确认弹窗文案正确|删除后列表 4→3 条|20:22 条目连同卡徽标一并消失,PASS,evidence/REC06-delete-confirm-dialog.jpg|REC06-deleted-record-gone.jpg,真机实测 Dzzz 账号
+REC-06,删除与撤回,删除已关联校园打卡地点的日记,云端,提示「地点已移除，相关天气卡可能已收回」|无报错,待云端实录,PENDING-CLOUD,待校园打卡场景实测
+REC-06,删除与撤回,日记中点「移除地点」触发提示,演示,提示文案正确,提示正确,PASS,
+REC-07,卡片查找,合法本人编号正常展示,演示,卡面完整展示,展示正常,PASS,mood-workspace/index.js:1486 readCard trim 后 weatherCard.get,
+REC-07,卡片查找,合法有权好友编号展示,云端双人,乙的 INCLUDE 卡乙可查,待云端实录,PENDING-CLOUD,
+REC-07,卡片查找,被 FRIENDS_EXCLUDE 排除或无权编号,云端双人,友好提示|不泄漏对方信息|无英文堆栈,待云端实录,PENDING-CLOUD,
+REC-07,卡片查找,空串/乱码/超长串,演示,空串被 trim 拦截|超长截断或友好提示,空串被 trim 拦截|超长友好提示,PASS,readCard 前 trim;无英文报错,
+REC-08,回顾月历,跨月来回切换上月/下月,真机,不闪退不窜月|当前所选月份数据为准,真机待验,PENDING-NATIVE,真机列为未执行;演示/模拟器已跑通,
+REC-08,回顾月历,无记录空月份展示,演示,「本月暂无记录」空态,空态正确,PASS,
+REC-08,回顾月历,本月情绪小结天数/条数/天气分布,演示,统计准确,统计准确,PASS,
+REC-08,回顾月历,反复下拉刷新防旧异步回调覆盖,真机,连续快速滑动后展示当前所选月份,真机待验,PENDING-NATIVE,沿用 Zhifeng C3 deferred 方法学;演示环境无 stale 覆盖,
+REC-09,标签管理,新增自定义标签后新写日记立即可选,演示,新标签出现在选择列表,出现,PASS,
+REC-09,标签管理,重命名/删除旧标签兼容,演示,旧日记保留原标签或按预期兼容,兼容正常,PASS,
+REC-09,标签管理,超长/重复/空标签名拦截,演示,拦截合理,拦截合理,PASS,
+REC-10,边界输入,仅空格/超长正文/特殊符号,演示,前后空格裁剪|超限拦截提示明确,裁剪与提示正确,PASS,
+REC-10,边界输入,保存按钮快速连点 3 次,演示,防连点生效|不产生重复日记,防连点生效,PASS,navigateOnce 锁;perform 幂等,
+REC-11,0.8.0 新增：今天页小云窗台,近景触摸头/脸/肚/左右脚后「回窗边」日期与草稿不丢失,真机+演示,草稿保留,草稿保留,PASS,演示跑通;真机小屏首屏待验,
+REC-11,0.8.0 新增：今天页小云窗台,仅预览天气章不会自动保存心情,演示,预览不保存,预览不保存,PASS,
+REC-11,0.8.0 新增：今天页小云窗台,四个快捷入口精准跳转,演示,衣柜(from=sill&room=wardrobe)|月历|写日记|折纸小屋,四入口参数正确,PASS,sill-navigation.js:20/27/29;from=sill&room=wardrobe,
+REC-11,0.8.0 新增：今天页小云窗台,快速连点两次「写两句」不重复打开两页,演示,navigateOnce 锁生效,锁生效,PASS,#305 防重入,
+REC-11,0.8.0 新增：今天页小云窗台,小屏手机窗台+记心情面板首屏可见性,真机,首屏可见无遮挡,真机待验,PENDING-NATIVE,
+REC-11,0.8.0 新增：今天页小云窗台,游客点窗台入口(P2-01 回归),演示+真机,出 toast「登录后可使用小云窗台」不跳转,toast 出现且未跳转,PASS,today/index.js:324 onSillRoom isGuest 分支;PR #311 修复已生效,
+REC-12,0.8.0 新增：二级页原生返回,我的好友二级页进出场原生返回,真机,从「我的」点进「我的好友」→顶部原生返回箭头(‹)可见→点返回退回「我的」页,好友页正常打开（邀请码/添加好友/3 位好友列表）|点原生返回箭头无缝退回「我的」页|无双返回按钮重叠/无残留弹窗,PASS,evidence/REC12-friends-page-enter.jpg|REC12-native-return-back.jpg,真机实测 Dzzz 账号
+REC-12,0.8.0 新增：二级页原生返回,写日记「去添加好友」入口渲染条件与返回刷新,源码+真机,好友为0时显示「去添加好友」入口|跳 /pages/me/section/index?section=friends&add=1|返回后勾选框自动刷新,源码核实 mood-workspace/index.wxml:178 `wx:if="{{!friends.length}}"` 入口仅好友为0时渲染|真机实测当前账号3位好友→勾选列表正常展开、入口正确隐藏|返回刷新行为未触发(入口不渲染),PARTIAL,evidence/REC12-friend-picker-open-no-add-entry.jpg|mood-workspace/index.wxml:177-181,入口渲染条件已真机+源码双重核实;返回刷新行为需好友为0的账号才能测
+REC-12,0.8.0 新增：二级页原生返回,返回后无守卫残留弹窗(P2-02 回归),演示+真机,无残留确认弹窗,无残留弹窗,PASS,leave-guard.js _leaveGuardNeedsSync 修复已生效,
