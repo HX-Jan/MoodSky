@@ -85,3 +85,9 @@ docs/alpha/xiang-hong/basic-adoption-20261128/legacy/
 
 # Bundled from the pinned upstream GSAP core.
 miniprogram/garden/vendor/gsap-core.js
+
+# Beta2 member-B test matrix is CSV evidence, not source.
+docs/beta2/zhifeng-dai/rec-matrix.csv
+
+# Beta2 member-B evidence screenshots are byte-for-byte真机记录.
+docs/beta2/zhifeng-dai/evidence/
