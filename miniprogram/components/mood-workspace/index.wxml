@@ -94,7 +94,7 @@
   <view wx:if="{{cloud && !actor && scope !== 'campus'}}" class="panel sign-in-panel">
     <image class="signin-weather" src="/assets/mood-aura/PARTLY_CLOUDY.png" mode="aspectFit" />
     <view class="heading">{{scope === 'today' ? '记心情' : scope === 'tasks' ? '好友约伴' : scope === 'cards' ? '天气卡' : scope === 'record' ? '心情日记' : '登录后使用'}}</view>
-    <view class="muted signin-copy">登录后，把每天的心情和校园回忆留在这里。</view>
+    <view class="muted signin-copy">{{scope === 'today' ? '登录后可以记录心情，也可以使用小云窗台。' : '登录后，把每天的心情和校园回忆留在这里。'}}</view>
     <button class="primary-button" bindtap="openLogin">登录 / 注册</button>
   </view>
   <block wx:if="{{(actor || !cloud) && scope === 'today'}}">
