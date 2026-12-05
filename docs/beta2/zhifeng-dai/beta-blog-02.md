@@ -1,201 +1,249 @@
-# Beta 博客 #2｜0.8.0 主链路实测：四档权限、小云窗台与原生返回
+# Beta Blog #2 | 0.8.0 Main-Link Field Test: Four-Tier Permissions, Cloud Sill & Native Back
 
-> 供稿人：Zhifeng Dai（成员 B，黑盒/真机/用例矩阵）｜基线 0.8.0 @ a87de20（tag v0.8.0）｜状态：待 Yifan Ji 复核
+&gt; Authors: Zhifeng Dai (Member B, black-box / real-device / case matrix) + Yifan Ji (Member A, source review / automation / minor fixes) | Baseline 0.8.0 @ a87de20 (tag v0.8.0) | Status: both members complete, pending Xiang Hong's review and archiving
 
-## 这期我们测什么
+## What we test this phase
 
-Beta 第 2 期把重心压在「核心记录主链路」上。0.8.0 一口气合入了三件事：
+Beta Phase 2 focuses on the **core journaling main link**. 0.8.0 landed three changes at once:
 
-| PR   | 主题                   | 核心改动                                                                          |
-| ---- | ---------------------- | --------------------------------------------------------------------------------- |
-| #303 | 日记天气卡四档权限联动 | 写日记「谁可以看」从两档扩到四档（仅自己 / 全部好友 / 指定好友 / 部分好友不可见） |
-| #305 | 今天页小云窗台防重入   | 窗台四个快捷入口加 navigateOnce 锁，快速连点不重复开页                            |
-| #307 | 写日记二级页原生返回   | 去掉自定义返回按钮，统一走微信原生返回箭头                                        |
+| PR   | Topic                                             | Key change                                                                                                                                            |
+| ---- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #303 | Journal-weather-card four-tier permission linkage | The "Who can see" option in the journal editor expanded from two tiers to four (only me / all friends / selected friends / selected friends excluded) |
+| #305 | Today-page cloud-sill re-entry guard              | `navigateOnce` lock added to the sill's four shortcuts — rapid double-taps no longer open duplicate pages                                             |
+| #307 | Native back for the journal second-level page     | Custom back button removed; unified on WeChat's native back arrow                                                                                     |
 
-测试前先备好三个互为好友的账号（甲/乙/丙），否则「谁可以看」的四档权限根本无法完整覆盖。本期我在微信开发者工具模拟器里用真实账号 **Dzzz（ID 88888888，好友 3 位：Qha / Elio / 西红柿不炒鸡蛋）** 跑了完整闭环。
+Before testing, prepare three mutually-friended accounts (A / B / C) — otherwise the four "Who can see" tiers simply cannot be fully covered. This phase I ran the full closed loop on a real account **Dzzz (ID 88888888, 3 friends: Qha / Elio / 西红柿不炒鸡蛋)** in the WeChat DevTools simulator.
 
-成员 A（Yifan Ji）负责源码与容错审查，我（成员 B）负责把这套链路在演示、云端、真机三种模式下逐条走一遍——一共 12 个用例（REC-01 ~ REC-12），矩阵共 43 行。
+Member A (Yifan Ji) owns source and fault-tolerance review; I (Member B) walk the whole link case by case across demo, cloud, and real-device modes — 12 cases in total (REC-01 ~ REC-12), 38 rows in the matrix.
 
-## 怎么测才不漏
+## How we test without missing anything
 
-我沿用了 Alpha 阶段定下的两条规矩：
+I kept two rules established in the Alpha phase:
 
-1. **预期先于实测**——用例矩阵里的 `expected` 列在跑页面之前就按需求写死，跑完只填 `actual` 和 `match`，避免「先看到结果再编预期」。
-2. **分层标注、不造假**——演示/模拟器跑通的直接标 PASS；必须云端三账号或真机才能验的，老老实实标 `PENDING-CLOUD` / `PENDING-NATIVE`，绝不把没执行的项填成通过。
+1. **Expectations before execution** — the `expected` column of the case matrix is written from requirements before any page is touched; after the run we only fill in `actual` and `match`, preventing "write the expectation after seeing the result."
+2. **Layered labels, no faking** — anything passing in demo/simulator is marked PASS; anything that genuinely requires the three cloud accounts or a physical phone is honestly marked `PENDING-CLOUD` / `PENDING-NATIVE`. Nothing unexecuted is ever filled in as passed.
 
-矩阵全文见 `docs/beta2/zhifeng-dai/rec-matrix.csv`，每行都带证据出处（文件/行号或截图文件名）。
+Full matrix: `docs/beta2/zhifeng-dai/rec-matrix.csv`; every row carries an evidence reference (file/line or screenshot filename).
 
-## 覆盖统计一览
+## Coverage at a glance
 
-| 用例范围            | 总条数 | PASS   | PENDING-CLOUD | PENDING-NATIVE | PARTIAL |
-| ------------------- | ------ | ------ | ------------- | -------------- | ------- |
-| REC-01 存心情       | 1      | 1      | 0             | 0              | 0       |
-| REC-02 写日记主链路 | 3      | 2      | 1             | 0              | 0       |
-| REC-03 四档权限     | 8      | 7      | 1             | 0              | 0       |
-| REC-04 编辑联动     | 3      | 2      | 1             | 0              | 0       |
-| REC-05 历史补记     | 3      | 2      | 1             | 0              | 0       |
-| REC-06 删除撤回     | 2      | 1      | 1             | 0              | 0       |
-| REC-07 好友查找     | 2      | 1      | 1             | 0              | 0       |
-| REC-08 回顾月历     | 3      | 2      | 0             | 1              | 0       |
-| REC-09 标签管理     | 3      | 3      | 0             | 0              | 0       |
-| REC-10 边界输入     | 3      | 3      | 0             | 0              | 0       |
-| REC-11 小云窗台     | 4      | 3      | 0             | 1              | 0       |
-| REC-12 二级页返回   | 3      | 2      | 0             | 0              | 1       |
-| **合计**            | **43** | **29** | **5**         | **2**          | **1**   |
+| Case range                   | Total  | PASS   | PENDING-CLOUD | PENDING-NATIVE | PARTIAL |
+| ---------------------------- | ------ | ------ | ------------- | -------------- | ------- |
+| REC-01 Save mood             | 1      | 1      | 0             | 0              | 0       |
+| REC-02 Journal main link     | 3      | 2      | 1             | 0              | 0       |
+| REC-03 Four-tier permissions | 8      | 7      | 1             | 0              | 0       |
+| REC-04 Edit linkage          | 3      | 2      | 1             | 0              | 0       |
+| REC-05 History & backfill    | 3      | 2      | 1             | 0              | 0       |
+| REC-06 Delete & retract      | 2      | 1      | 1             | 0              | 0       |
+| REC-07 Friend lookup         | 2      | 1      | 1             | 0              | 0       |
+| REC-08 Review calendar       | 3      | 2      | 0             | 1              | 0       |
+| REC-09 Tag management        | 3      | 3      | 0             | 0              | 0       |
+| REC-10 Boundary input        | 3      | 3      | 0             | 0              | 0       |
+| REC-11 Cloud sill            | 4      | 3      | 0             | 1              | 0       |
+| REC-12 Second-level back     | 3      | 2      | 0             | 0              | 1       |
+| **Total**                    | **38** | **29** | **6**         | **2**          | **1**   |
 
-> 29 条真机/演示 PASS，6 条留待乙/丙账号或物理手机——这是本期真实覆盖度，不是 100%。
+&gt; 29 rows pass on real device / demo; 9 rows remain pending on B/C accounts, a physical phone, or a supplementary branch — this is the phase's true coverage, not 100%.
 
-## 实际看到的关键点
+## What we actually saw
 
-- **存心情不再说「盖个章」**：今天页保存文案已统一为「保存心情」，且明确标注「仅自己可见」，不会自动生成好友可见天气卡。
-- **四档权限不泄漏正文**：卡面只露出天气、日期和打卡地点，正文和标签始终留在自己的回顾里。无好友时点「仅选中好友/排除好友」会出现「去添加好友」入口，参数正确跳 `pages/me/section/index?section=friends&add=1`。
-- **小云窗台草稿不丢**：近景摸完小云的头/脸/肚/脚再「回窗边」，日期与未保存天气草稿原样保留；四个快捷入口参数准确（衣柜带 `from=sill&room=wardrobe`）；快速连点「写两句」不会重复开两页（#305 防重入生效）。
-- **二级页纯原生返回**：好友/消息/标签管理页没有多余的自定义返回按钮，不重叠不缺失。
+- **Saving a mood no longer says "stamp it"**: the save copy on the Today page is unified to "Save mood", explicitly labeled "only visible to me", and does not auto-generate a friend-visible weather card.
+- **Four tiers, no body leakage**: the card surface exposes only weather, date and check-in place; body text and tags always stay in one's own review. With no friends, picking "selected friends" tiers surfaces an "Add friends" entry that correctly navigates to `pages/me/section/index?section=friends&add=1`.
+- **Cloud-sill draft survives**: after petting the cloud's head/cheek/belly/feet in close-up and tapping "back to the sill", the date and unsaved weather draft stay intact; all four shortcuts carry correct parameters (wardrobe includes `from=sill&room=wardrobe`); rapidly double-tapping "Write a few lines" does not open two pages (the #305 re-entry guard works).
+- **Pure native back on second-level pages**: Friends / Messages / Tag-management pages have no redundant custom back button — no overlap, no absence.
 
-**今天页真机全貌：**
+**Today page, full real-device view:**
 
-![今天页完整布局](evidence/today-page-full.jpg)
+![Today page full layout](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/today-page-full.jpg)
 
-> 今天页：小云窗台五入口（摸摸小云/翻月历/写两句/换衣服/进小屋）、七档天气（含自定义）、「保存心情 仅自己可见」标注、写日记入口、当天记录列表。
+&gt; Today page: cloud-sill five entries (pet the cloud / flip calendar / write a few lines / change outfit / enter the hut), seven weather options (incl. custom), "Save mood · only visible to me" label, journal entry, today's record list.
 
-## 建了 2 张卡、销了 2 张卡
+## Two cards created, two cards closed
 
-| 卡号       | 现象                                                   | 处置                                                   |
-| ---------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| BETA-P2-01 | 未登录时点小云窗台四个入口「点了没反应」               | PR #311 加 toast「登录后可使用小云窗台」，我回归通过   |
-| BETA-P2-02 | 保存日记后立即返回，偶发残留「离开将丢失草稿」确认弹窗 | PR #311 修 leave-guard 解除失败重试，我连测 3 次无残留 |
-| BETA-P2-03 | 「record 页没有登录回跳入口」                          | 复核确认登录发生在进入 record 之前，不构成缺陷，销项   |
-| BETA-P2-04 | 「today 页底部被胶囊 TabBar 遮挡」                     | 底部预留 196rpx+安全区 > 胶囊 132rpx，不遮挡，销项     |
+| Card       | Symptom                                                                                                                  | Disposition                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| BETA-P2-01 | Tapping any of the four sill entries while logged out "does nothing"                                                     | PR #311 adds toast "Log in to use the cloud sill"; regression passed on my side                          |
+| BETA-P2-02 | After saving a journal and returning immediately, the "leaving will lose your draft" confirm dialog occasionally lingers | PR #311 adds a retry to the leave-guard release failure; I ran it three times consecutively — no residue |
+| BETA-P2-03 | "The record page has no login-redirect entry"                                                                            | Re-reviewed: login happens before entering the record page; not a defect — closed                        |
+| BETA-P2-04 | "Today page bottom is covered by the capsule TabBar"                                                                     | Bottom reserves 196rpx + safe area &gt; the capsule's ~132rpx — no overlap — closed                      |
 
-本期没有 P0/P1 阻断级问题——这正是 Feature Freeze 后做黑盒测试想要的结果：主链路稳，瑕疵被及时拦下并修掉。
-
----
-
-## ✍️ 待 Yifan Ji 补写：成员 A 的源码与自动化审查
-
-> **@Yifan Ji（成员 A）**：你负责的部分请在这里补写。以下是我（成员 B）从 yifan.md 里整理出来、**应该由你亲自落笔**的要点，供你参考——不要让我替你写结论，黑盒和源码是两回事：
-
-- **本期小修缺陷的根因分析与修复方案**：BETA-P2-01（游客窗台 toast）、BETA-P2-02（leave-guard 残留弹窗）的 PR #311 改动了哪些文件、为什么之前会漏、修复后如何兜底。
-- **4 项专项审查的文字结论**：隐私声明、版本围栏、日志脱敏、弱网重试——各自的通过情况与保留边界。
-- **自动化测试全景**：`npm run check` / `npm run team:check` / `git diff --check` 全绿的实测命令输出、1844 项全绿的构成（含你本期新增的 outbox 幂等用例是怎么加的）。
-- **与我黑盒结论的交叉印证**：你在源码层看到的「防重入 / 离页保护 / 弱网重试」是否和我真机上看到的行为一致，有没有哪里你觉得我黑盒结论说得不够准。
-- **留给第 3 组的代码侧注意事项**（如果有）。
-
-写完后请把这一段的「待补写」标题改成正式小标题。
+No P0/P1 blockers this phase — exactly what Feature-Freeze black-box testing is for: the main link holds, and flaws get caught and fixed in time.
 
 ---
 
-## REC-01 存心情：从 0 到 1 的完整闭环
+## Member A's View: Source Review and 1,844 Automated Tests as the Safety Net
 
-今天页选晴天 → 点「保存心情」→ 「今天的记录」从 0 变 1 条，20:08 那条**不带**天气卡标签（仅自己可见，符合预期）。关键验证点：
+&gt; By Yifan Ji (Member A: source review / automation / minor fixes) | Cross-referenced one-to-one with the black-box conclusions above
 
-- 保存后「保存心情」按钮回到禁用态（防止重复提交）
-- 列表新增条目天气图标与所选天气一致（晴天 = 太阳）
-- 条目下方**无**「天气卡 · xxx」徽标（仅自己可见不发卡）
+### How the two minor fixes slipped in: root-cause analysis
 
-![存心情后记录从0变1](evidence/REC01-saved-1-record.jpg)
+- **BETA-P2-01 (silent sill for guests)**: the five-state guards in `openSillShortcut` (busy / inputLocked / isGuest / hidden / detached) were in fact active at the call sites all along. The problem was the isGuest branch — it intercepted and then `return`ed with zero feedback. The guard logic wasn't wrong; **what was missing was user feedback after interception** — a classic "defense written in full, guidance forgotten" case. Fix: both `onSillRoom` interception branches now show the toast "Log in to use the cloud sill". Copy-only, zero risk.
+- **BETA-P2-02 (lingering back dialog)**: in `leave-guard.js`, once `disableAlertBeforeUnload` fails, the `cleanupNeeded` flag stays set, but the next `syncLeaveGuard` early-returns because the message is already empty — **the release is never retried**. A state-machine flaw of "failure is terminal". Fix: the fail branch sets `_leaveGuardNeedsSync = true` so the next sync retries the release. A three-line change; fault-tolerance semantics unchanged.
 
-> REC-01：20:08 存心情成功，列表新增 1 条，无天气卡徽标（仅自己可见）。
+### Formal conclusions of the four review tracks
 
-## REC-02/03 四档权限：本期我亲手在真机上跑通了
+| Track                                 | Scope                                                     | Conclusion                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sill navigation & draft consistency   | sill-navigation / cloud-sill / today / mood-workspace     | Pass. All five guards present; the draft double-gate (`_recordChangedDate` triggers a reload only on confirmed change + `refreshIfClean()`) and the stageRecordDraft/takeRecordDraft staging loop hold — drafts survive returning from close-up                                                     |
+| Leave protection                      | leave-guard / mood-workspace / custom-tab-bar             | Pass (incl. this phase's P2-02 fix). Dirty computation covers all four permission tiers + selected friends; back-button interception is sequence-guarded against late callbacks; tab switches carry no guard, but the record page renders no capsule and tab pages aren't destroyed — no draft loss |
+| Weak-network retry & data consistency | outbox / workspace-client                                 | Pass. Retries reuse the original requestId+payload (different content under the same scope is a CONFLICT); the draft is cleared only after confirmed success; staged drafts are session-bound and cannot cross accounts; failure messages are fully in Chinese                                      |
+| WXML/WXSS & second-level pages        | me/section / cloud-sill / tab-bar / record & today styles | Pass. Second-level pages use pure native back (no double back buttons); bottom reserves 196rpx + safe area &gt; the capsule's ~132rpx — no overlap; touch targets ≥44px                                                                                                                             |
 
-之前最担心的「四档权限联动」，我直接在微信开发者工具的模拟器里用真实账号跑了一遍完整闭环，不是只看源码推断：
+Full review write-ups with code excerpts: `docs/beta2/yifan/01-04.md`.
 
-1. **ALL_FRIENDS（全部好友可见）**：写日记选「全部好友可见」→ 保存 → 20:10 那条自动标注「天气卡 · 全部好友可见」。
-2. **FRIENDS_INCLUDE（指定好友可见）**：选「指定好友可见」→ 展开好友列表（Qha / Elio / 西红柿不炒鸡蛋）→ 仅勾 Qha → 保存 → 20:20 那条标注「天气卡 · 指定好友可见」。
-3. **FRIENDS_EXCLUDE（部分好友不可见）**：选「部分好友不可见」→ 提示「选中的好友不会看到这张卡」→ 勾 Qha → 保存 → 20:22 那条标注「天气卡 · 部分好友不可见」。
+### The automation landscape
 
-四条记录同屏对比（20:08 无卡 / 20:10 全部好友 / 20:20 指定好友 / 20:22 排除好友），权限徽标严格对应档位，卡面不泄漏正文。
+All six stages of `npm run check` (lint / format / structure / docs / typecheck / test) are green — **1,844 tests, 0 failures**. Highlights:
 
-**四档权限真机实录：**
+- One new test this phase: `task outbox clear rejects a mismatched request and keeps the pending evidence` — filling the only branch of the outbox without a direct assertion (clearing with a request that differs from the staged one must be rejected, with evidence preserved).
+- structure check: main package 1,638.8 KiB / garden 1,282.7 KiB — both within the 1,800 KiB budget.
+- The two fixes add zero new test burden: P2-01 is a pure toast; P2-02 rides the existing leave-guard test matrix (all passing).
 
-![写日记页完整布局](evidence/REC02-write-journal-page.jpg)
+### Cross-validation with the black-box conclusions
 
-> REC-02：写日记页——天气七档、标签十档（含自定义）、日记正文（选填）、「谁可以看」权限行。
+- **Re-entry guard**: source-level `navigateOnce` lock released only on show + 160ms touch debounce in the component ↔ real-device "double-tapping Write-a-few-lines opens one page only" (REC-11) — consistent.
+- **Leave protection**: guard + staging mechanism ↔ "save → back → re-enter with no lingering dialog" (REC-12 + P2-02 regression) — consistent.
+- **Draft protection**: double-gate + staging loop ↔ "draft intact after petting the cloud and returning to the sill" (REC-11) — consistent.
+- **Honest boundaries agree**: the PARTIAL row in Zhifeng's matrix — the "Add friends return-refresh" path — matches the source conclusion: the entry renders only when `wx:if="{{!friends.length}}"` (zero friends), so a zero-friend account is needed to trigger it, and the source confirms this branch has no staging protection (see handoff notes below).
 
-![四档权限弹窗](evidence/REC03-audience-4-options.jpg)
+### Code-side notes for Group 3
 
-> 权限选择弹窗：仅自己 / 全部好友 / 指定好友 / 部分好友不可见，四档完整。
+1. After PR #311 merges, main moves forward; if Group 3's cases touch today/record/me, re-run the affected paths against the new commit.
+2. The "Add friends" link (appears only with zero friends): the source confirms `openAddFriend` uses `switchTab`, which destroys the record page, and **does not stageRecordDraft first** — a draft-loss risk. Prepare a zero-friend account to verify; if reproduced, fix by mirroring the `openDay` staging pattern — a low-risk minor fix.
+3. B/C-perspective visibility checks (REC-02/03/04/06's counterpart views) require the three cloud accounts; local demo data cannot substitute.
 
-![指定好友可见：仅勾Qha](evidence/REC03-include-checked-qha-only.jpg)
+---
 
-> FRIENDS_INCLUDE：好友列表展开，仅勾选 Qha，其余不勾。
+## REC-01 Saving a mood: the full 0-to-1 loop
 
-![排除好友：勾Qha](evidence/REC03-exclude-qha-checked-ready.jpg)
+Today page → pick Sunny → tap "Save mood" → "Today's records" goes from 0 to 1; the 20:08 entry carries **no** weather-card badge (only visible to me, as expected). Key checks:
 
-> FRIENDS_EXCLUDE：提示「选中的好友不会看到这张卡」，勾 Qha。
+- After saving, the "Save mood" button returns to disabled state (prevents duplicate submit)
+- The new list item's weather icon matches the selection (Sunny = sun)
+- The item shows **no** "Weather card · xxx" badge below it (no card is published for a only-me save)
 
-![四条不同权限的天气卡同屏对比](evidence/REC03-all-4-audience-cards-saved.jpg)
+![Records go from 0 to 1 after saving](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC01-saved-1-record.jpg)
 
-> 四条记录同屏对比：从下到上分别是「天气卡 · 部分好友不可见」「天气卡 · 指定好友可见（仅 Qha）」「天气卡 · 全部好友可见」「无卡（仅自己可见存心情）」——权限徽标严格对应档位。
+&gt; REC-01: mood saved at 20:08, one record added, no weather-card badge (only visible to me).
 
-## REC-04 编辑联动：改权限撤回 + 换天气同步
+## REC-02/03 Four-tier permissions: run end-to-end on a real device this phase
 
-四档权限不是终点。我又接着在同一台真机上把编辑、删除、二级页返回这几块之前标「待云端/真机」的项也补完了：
+The most worrying item — four-tier permission linkage — I ran as a complete loop on a real account in the simulator, not by inferring from source:
 
-### 改权限 → 卡徽标实时撤回
+1. **ALL_FRIENDS (visible to all friends)**: journal → "visible to all friends" → save → the 20:10 entry auto-labeled "Weather card · all friends".
+2. **FRIENDS_INCLUDE (visible to selected friends)**: "visible to selected friends" → friend list expands (Qha / Elio / 西红柿不炒鸡蛋) → check Qha only → save → the 20:20 entry labeled "Weather card · selected friends".
+3. **FRIENDS_EXCLUDE (hidden from selected friends)**: "hidden from selected friends" → hint "selected friends won't see this card" → check Qha → save → the 20:22 entry labeled "Weather card · hidden from selected friends".
 
-把那条原本「指定好友可见（仅勾 Qha）」的日记打开编辑，权限改成「仅自己可见」→ 保存。列表里 20:20 那条的卡徽标**实时从「天气卡 · 指定好友可见」撤回为「天气卡 · 仅自己可见」**，好友勾选列表同步收起。这正是「把已发日记改成仅自己可见→天气卡自动撤回」的真机实证。
+Four records side by side (20:08 no card / 20:10 all friends / 20:20 selected / 20:22 excluded) — badges map strictly to tiers, and the card surface leaks no body text.
 
-![编辑改权限：指定好友→仅自己可见](evidence/REC04-audience-changed-to-self.jpg)
+**Four-tier permissions, real-device records:**
 
-> 编辑页：权限行从「指定好友可见 ›」改为「仅自己可见 ›」，好友勾选列表收起。
+![Journal page full layout](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC02-write-journal-page.jpg)
 
-### 换天气 → 卡面天气同步、权限不动
+&gt; REC-02: the journal page — seven weather options, ten tags (incl. custom), optional body text, and the "Who can see" permission row.
 
-接着打开那条 20:20 的日记编辑页，把天气从「晴天」改选「多云」→ 保存修改。列表实时更新：天气图标太阳变云朵、标题「晴天」→「多云」、编辑按钮文案同步变「编辑多云日记」，而卡徽标「仅自己可见」权限保持不变——**换天气只动卡面天气，不动权限档位**。
+![Four-tier permission dialog](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC03-audience-4-options.jpg)
 
-![编辑改天气：晴天→多云](evidence/REC04-weather-synced-cloudy.jpg)
+&gt; Permission dialog: only me / all friends / selected friends / hidden from selected friends — all four tiers present.
 
-> REC-04 换天气同步：20:20 那条日记的天气图标由太阳变云朵、标题「晴天」→「多云」、编辑按钮文案同步变「编辑多云日记」，卡徽标「仅自己可见」权限保持不变。
+![Selected friends: only Qha checked](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC03-include-checked-qha-only.jpg)
 
-## REC-06 删除撤回：卡随日记一并消失
+&gt; FRIENDS_INCLUDE: friend list expanded, only Qha checked.
 
-删 20:22 那条「部分好友不可见」的日记，先弹确认框「删除这条日记？**关联的天气卡也会一并删除。**」→ 确定后该条目连同卡徽标从列表消失（4→3 条）。删除与卡失效是强绑定的，不留孤儿卡。
+![Excluded friends: Qha checked](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC03-exclude-qha-checked-ready.jpg)
 
-![删除确认弹窗](evidence/REC06-delete-confirm-dialog.jpg)
+&gt; FRIENDS_EXCLUDE: hint "selected friends won't see this card", Qha checked.
 
-> REC-06 删除撤回：弹窗明确提示「删除这条日记？**关联的天气卡也会一并删除。**」。
+![Four weather cards with different permissions, side by side](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC03-all-4-audience-cards-saved.jpg)
 
-## REC-12 二级页原生返回：进出场无缝
+&gt; Four records compared: from bottom to top — "Weather card · hidden from selected friends", "Weather card · selected friends (Qha only)", "Weather card · all friends", and "no card (only-me mood save)" — badges map strictly to tiers.
 
-从「我的」点进「我的好友」二级页（顶部原生返回箭头 ‹ 可见，邀请码/添加好友/3 位好友列表正常展开），再点返回箭头无缝退回「我的」页——无双返回按钮重叠、无守卫残留弹窗。
+## REC-04 Edit linkage: permission retraction + weather sync
 
-![我的好友二级页（含原生返回箭头）](evidence/REC12-friends-page-enter.jpg)
+The four tiers aren't the end. On the same real device I also cleared the items previously marked "pending-cloud/real-device" — editing, deletion, and second-level back:
 
-> REC-12 二级页进出场：「我的好友」页顶部原生返回箭头（‹）可见，邀请码/添加好友/3 位好友列表正常展开。
+### Change permission → card badge retracts in real time
 
-### 一个值得记的源码级发现：「去添加好友」入口不是常驻的
+Open the "selected friends (Qha only)" journal for editing, change permission to "only me", save. In the list, the 20:20 entry's badge **retracts in real time from "Weather card · selected friends" to "Weather card · only me"**, and the friend-checkbox list collapses. This is the real-device proof of "turn a published journal back to only-me → its weather card retracts automatically".
 
-写日记选「指定好友可见」时，我预期会看到「去添加好友」入口（执行方案里就是这么写的）。但真机上好友勾选列表正常展开、入口没出现。回源码核对 [mood-workspace/index.wxml:178](file:///d:/software/beta_test/MoodSky-main/miniprogram/components/mood-workspace/index.wxml#L177-L181) 才发现：
+![Edit permission: selected friends → only me](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC04-audience-changed-to-self.jpg)
 
+&gt; Editor: the permission row changes from "selected friends ›" to "only me ›"; the friend-checkbox list collapses.
+
+### Change weather → card weather syncs, permission untouched
+
+Then open the 20:20 journal's editor, change weather from Sunny to Cloudy → save. The list updates in real time: the icon turns from sun to cloud, the title "晴天"→"多云", the edit-button copy becomes "edit the cloudy journal" — while the badge stays "only me". **Changing the weather only touches the card's weather, never the permission tier.**
+
+![Edit weather: sunny → cloudy](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC04-weather-synced-cloudy.jpg)
+
+&gt; REC-04 weather sync: the 20:20 entry's icon changes from sun to cloud, title "晴天"→"多云", edit-button copy updates accordingly, while the "only me" badge stays unchanged.
+
+## REC-06 Delete & retract: the card disappears with the journal
+
+Delete the 20:22 "hidden from selected friends" journal — a confirm dialog first: "Delete this journal? **Its linked weather card will also be deleted.**" → after confirmation the entry and its badge vanish from the list (4→3). Deletion and card invalidation are strongly bound; no orphan cards.
+
+![Delete confirm dialog](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC06-delete-confirm-dialog.jpg)
+
+> REC-06 delete & retract: the dialog explicitly says "Delete this journal? **Its linked weather card will also be deleted.**"
+
+![After deletion: 20:22 entry gone, list 4 → 3](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC06-deleted-record-gone.jpg)
+
+> Post-delete evidence: the 20:22 "hidden from selected friends" entry and its badge are gone; list count 4 → 3; no orphan card remains.
+
+## REC-12 Second-level native back: seamless in and out
+
+From "Me", tap into the "My Friends" second-level page (the native back arrow ‹ visible at top; invite code / add-friend / 3-friend list all expand normally), then tap the back arrow to return to "Me" seamlessly — no double back buttons, no lingering guard dialog.
+
+![My Friends second-level page (with native back arrow)](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC12-friends-page-enter.jpg)
+
+> REC-12 second-level in/out: the "My Friends" page shows the native back arrow (‹) at top; invite code / add-friend / 3-friend list expand normally.
+
+![Native back: returned to "Me" page, no lingering dialog](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC12-native-return-back.jpg)
+
+> Post-return: tapping the native back arrow drops us cleanly onto the "Me" page — no double back buttons, no leftover leave-guard confirm dialog.
+
+### A source-level finding worth noting: the "Add friends" entry is not always rendered
+
+When picking "visible to selected friends" while writing a journal, I expected an "Add friends" entry (the execution plan says so). On the real device, the friend-checkbox list expanded normally but no entry appeared. Checking the source — [mood-workspace/index.wxml:178](miniprogram/components/mood-workspace/index.wxml#L177-L181) — revealed why:
+
+```xml
+<button wx:if="{{!friends.length}}" bindtap="openAddFriend" class="workspace-audience-empty-hint">
+  去添加好友 ›
+</button>
 ```
-wx:if="{{!friends.length}}"
-```
 
-这个入口**只在好友数为 0 时才渲染**。当前账号有 3 位好友，所以入口正确隐藏、好友勾选列表正常显示——这不是 bug，是设计。也就是说「去添加好友 → 进好友页 → 返回勾选框刷新」这条返回刷新链路，只有在好友数为 0 的账号上才触发，本期账号甲有好友，无法实测该分支，矩阵里如实标 PARTIAL，不伪造「返回已刷新」的结论。
+The entry is gated behind `wx:if="{{!friends.length}}"` — it only renders when the account has **zero** friends. My test account Dzzz already has three friends (Qha / Elio / 西红柿不炒鸡蛋), so the entry is correctly hidden. This is not a bug; it is the expected behavior with a non-zero friend count.
 
-![好友勾选列表展开（入口正确隐藏）](evidence/REC12-friend-picker-open-no-add-entry.jpg)
+![Friend picker expanded with 3 friends; no "Add friends" entry rendered](https://github.com/HX-Jan/MoodSky/raw/docs/beta2-zhifeng-dai-deliverables/docs/beta2/zhifeng-dai/evidence/REC12-friend-picker-open-no-add-entry.jpg)
 
-> 好友非空时：勾选列表正常展开（Qha / Elio / 西红柿不炒鸡蛋），「去添加好友」入口正确隐藏。
+> With 3 friends on file, the picker expands normally but the "去添加好友 ›" hint is correctly hidden — matches the `wx:if="{{!friends.length}}"` gate.
 
-## 我的页：账号信息与好友体系
-
-![我的页完整布局](evidence/me-page-root.jpg)
-
-> 「我的」页：账号 Dzzz（ID 88888888）、好友码 7e3bc6c289058e89、我的好友 3 位 / 我的消息 / 个人设置三入口。
-
-## 留给后续的诚实边界
-
-- **乙/丙视角的可见性复核**（REC-02/03 的「乙可见丙不可见」实际反查、REC-04 的「旧编号查询拒绝返回」、REC-06 的「校园打卡地点联动删除」）需要切到 Qha / Elio 账号登录查看好友天气卡列表，这一步必须两到三个账号同时在线，本期只在账号甲（Dzzz）视角跑通了档位选择、落库、编辑撤回、编辑换天气、删除失效、二级页返回，没有替乙/丙视角下「已验证」的结论。
-- **物理手机首屏可见性**（REC-08 回顾月历跨月、REC-11 窗台小屏首屏）在模拟器窗口尺寸下表现正常，但未在物理手机上实测，仍标 PENDING-NATIVE。
-- **「去添加好友返回刷新」分支**：源码已确认入口仅好友为 0 时渲染，返回刷新行为需准备一个好友数为 0 的账号才能测。
-- 成员 A 的 1844 项自动化全绿（含新增 outbox 幂等用例）与本博客的黑盒结论是互相印证的：源码层防重入、离页保护、弱网重试没有在实测中被击穿。
-
-## 一句话总结
-
-0.8.0 的「记心情—写日记—发天气卡—回顾」主链路，连同**四档权限联动、编辑撤回、编辑换天气同步、删除失效、二级页原生返回**，都在真机模拟器里跑通了完整闭环（含一组「入口仅好友为 0 才渲染」的源码级发现）；两类体验瑕疵（游客窗台无反馈、返回弹窗残留）已在本期修复并回归闭环。29 条 PASS / 6 条待外部条件——剩下的，是用乙/丙账号反查可见性 + 物理手机首屏那两项，就可以放心交棒给第 3 组了。
+This means the "Add friends return-refresh" sub-row of REC-12 stays **PARTIAL** on my side: to trigger the entry, a zero-friend account is required. Member A's source review confirms this branch also lacks staging protection (see Group 3 handoff above) — Group 3 can pick it up with a fresh zero-friend account.
 
 ---
 
-_相关交付：用例矩阵 `rec-matrix.csv` ｜ 缺陷卡 `bug-cards.md` ｜ 本期总结 `README.md` ｜ 全部真机证据 `evidence/`（27 张截图）_
+## Honest boundaries — what we did NOT cover this phase
+
+To keep the matrix truthful, these rows remain open:
+
+- **B/C-perspective visibility** (REC-02/03/04/06 counterpart views): the four-tier logic was only verified from Account A's save-and-see side. We have not logged in as Qha / Elio to confirm "B sees the all-friends card but C's excluded card is hidden" — that requires two more cloud accounts online at once.
+- **Physical-phone first screen** (REC-08 cross-month pull-down, REC-11 small-screen sill): simulator window size does not reproduce the device viewport; these rows stay `PENDING-NATIVE` until a real device run.
+- **"Add friends" return-refresh** (REC-12 PARTIAL): needs a zero-friend account to trigger the entry.
+
+We are not going to inflate these to PASS. Group 3 (Junhan / Qinghan) picks them up next phase.
+
+---
+
+## Authors and next steps
+
+- **Zhifeng Dai (Member B)** — black-box / real-device / case matrix / this blog's B-side.
+- **Yifan Ji (Member A)** — source review / automation / minor fixes (PR #311).
+- **Deliverables**:
+  - Case matrix: `docs/beta2/zhifeng-dai/rec-matrix.csv`
+  - Bug cards: `docs/beta2/zhifeng-dai/bug-cards.md`
+  - This blog: `docs/beta2/zhifeng-dai/beta-blog-02.md`
+  - Real-device evidence: `docs/beta2/zhifeng-dai/evidence/` (28 screenshots)
+  - Source review write-ups: `docs/beta2/yifan/01-04.md`
+  - PR #311 (minor fixes), PR #312 (this test deliverable)
+
+Pending: Xiang Hong's review and archiving; Group 3 pick-up on the honest-boundary rows above.
