@@ -154,13 +154,17 @@ test('independent accounts and business data survive every fresh production hand
     placeId: 'fzu-qishan-sunshine-garden',
     enabled: false,
   };
+  const start = { templateId: 'route', deadline: clock().getTime() + 60000 };
+  const solo = await a.call('activity.start', start);
+  await a.call('activity.checkIn', { activityId: solo.id, nodeId: sunshine.placeId });
   put('places', sunshine);
-  await a.call('activity.start', {
-    templateId: 'route',
-    friendId: bProfile.id,
-    deadline: clock().getTime() + 60000,
-  });
+  await assert.rejects(a.call('activity.start', start), { code: 'FORBIDDEN' });
+  const personalHistory = (await a.call('activity.list')).find(({ id }) => id === solo.id);
+  assert.equal(personalHistory.nodes[0].checkedInDate, date);
+  assert.equal(personalHistory.nodes[0].available, false);
+  const invitation = await a.call('activity.start', { ...start, friendId: bProfile.id });
   const [task] = await b.call('activity.list');
+  assert.equal(task.id, invitation.id);
   assert.equal(task.status, 'pending');
   assert.deepEqual(
     task.nodes.map(({ name, available }) => [name, available]),
@@ -188,7 +192,7 @@ test('independent accounts and business data survive every fresh production hand
   for (const { id: nodeId } of task.nodes) {
     await b.call('activity.checkIn', { activityId: task.id, nodeId });
   }
-  const [completed] = await a.call('activity.list');
+  const completed = (await a.call('activity.list')).find(({ id }) => id === invitation.id);
   assert.equal(completed.status, 'completed');
   assert.ok(completed.progress.every(({ completedNodes }) => completedNodes.length === 3));
 
