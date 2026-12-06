@@ -13,7 +13,7 @@ const password = 'local synthetic password only';
 const fixture = () => databaseFixture();
 
 test('independent accounts and business data survive every fresh production handler', async () => {
-  const { db, inspect } = fixture();
+  const { db, inspect, put } = fixture();
   const config = {
     cloudFunctionName: 'moodsky-release',
     cloudEnvId: ENV_ID,
@@ -149,6 +149,12 @@ test('independent accounts and business data survive every fresh production hand
   const secondPlace = await a.call('campus.publishPlace', { ...campusPlace, place: '合成凉亭' });
   await a.call('campus.deletePublication', { id: secondPlace.id });
   assert.deepEqual((await b.call('campus.publications')).recommendations, [visible]);
+  const sunshine = {
+    _id: 'operator-sunshine',
+    placeId: 'fzu-qishan-sunshine-garden',
+    enabled: false,
+  };
+  put('places', sunshine);
   await a.call('activity.start', {
     templateId: 'route',
     friendId: bProfile.id,
@@ -159,7 +165,7 @@ test('independent accounts and business data survive every fresh production hand
   assert.deepEqual(
     task.nodes.map(({ name, available }) => [name, available]),
     [
-      ['阳光园', true],
+      ['阳光园', false],
       ['望舒湖', true],
       ['福友阁', true],
     ],
@@ -167,6 +173,8 @@ test('independent accounts and business data survive every fresh production hand
   const visit = { activityId: task.id, nodeId: task.nodes[0].id };
   await assert.rejects(a.call('activity.checkIn', visit), { code: 'CONFLICT' });
   await b.call('activity.decide', { activityId: task.id, accept: true });
+  await assert.rejects(a.call('activity.checkIn', visit), { code: 'FORBIDDEN' });
+  put('places', { ...sunshine, enabled: true });
   for (const { id: nodeId } of task.nodes) {
     await a.call('activity.checkIn', { activityId: task.id, nodeId });
   }
