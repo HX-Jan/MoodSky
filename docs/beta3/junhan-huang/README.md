@@ -11,14 +11,14 @@
 
 ## 二、审查范围与结果
 
-| 范围 | 检查点 | 结果 |
-| --- | --- | --- |
-| `garden/fold-rooms.js` | `_foldTween`、`_greetingTimer`、`_roomTouch`、`folding` 连点拦截 | `closeFold()` kill tween、清 greeting、清 touch；`unfoldTo()` 在 `folding` 时直接返回；通过 |
-| `garden/index.js` | `_gardenDayTimer`、`_timer`、`_audio`、`release()`/`onHide`/`onUnload` | `release()` 清日切定时器、停 studio；`stopGardenFeedback()` 清反馈定时器并 destroy 音频；通过 |
-| `garden/studio-page.js` | `_dripTimer`、`_photoTimer`、`_beatTimer`、`_tapTimer`、`_studioAudio`、`_visit` | `stopStudio()` 全部 clear/destroy；拍照、滴露、风铃回调均校验 `_visit`/`current()`/`screen`；通过 |
-| `components/cloud-sill/index.js` | `_relax`、`_live`、Canvas 创建失败降级 | `detached`/`hide` 清 `_relax`；`paint()` 无 ctx 或非 live 直接返回；通过 |
-| `garden/store.js` + `studio.js` | v1/v2/v3 迁移、无 `date` 照片、穿搭/摆件字段 | `validFrame` 允许 `date === undefined`；v2 迁移补 `body/face`；测试 `garden-studio` 已覆盖；通过 |
-| `mood-workspace/index.js` `copyFriendCode` | 8s/60s 超时、`copyingFriendCode` 并发锁、`hidden`/`detached`/`readSequence`/`actorRevision` | 已有并发锁与 `current()` 校验；隐藏态/切号/迟到授权由既有测试覆盖；通过 |
+| 范围                                       | 检查点                                                                                      | 结果                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `garden/fold-rooms.js`                     | `_foldTween`、`_greetingTimer`、`_roomTouch`、`folding` 连点拦截                            | `closeFold()` kill tween、清 greeting、清 touch；`unfoldTo()` 在 `folding` 时直接返回；通过       |
+| `garden/index.js`                          | `_gardenDayTimer`、`_timer`、`_audio`、`release()`/`onHide`/`onUnload`                      | `release()` 清日切定时器、停 studio；`stopGardenFeedback()` 清反馈定时器并 destroy 音频；通过     |
+| `garden/studio-page.js`                    | `_dripTimer`、`_photoTimer`、`_beatTimer`、`_tapTimer`、`_studioAudio`、`_visit`            | `stopStudio()` 全部 clear/destroy；拍照、滴露、风铃回调均校验 `_visit`/`current()`/`screen`；通过 |
+| `components/cloud-sill/index.js`           | `_relax`、`_live`、Canvas 创建失败降级                                                      | `detached`/`hide` 清 `_relax`；`paint()` 无 ctx 或非 live 直接返回；通过                          |
+| `garden/store.js` + `studio.js`            | v1/v2/v3 迁移、无 `date` 照片、穿搭/摆件字段                                                | `validFrame` 允许 `date === undefined`；v2 迁移补 `body/face`；测试 `garden-studio` 已覆盖；通过  |
+| `mood-workspace/index.js` `copyFriendCode` | 8s/60s 超时、`copyingFriendCode` 并发锁、`hidden`/`detached`/`readSequence`/`actorRevision` | 已有并发锁与 `current()` 校验；隐藏态/切号/迟到授权由既有测试覆盖；通过                           |
 
 ### 审查中保留的观察（非缺陷）
 
