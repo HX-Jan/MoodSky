@@ -198,12 +198,13 @@ function createCollaboration({
     );
     if (friendId !== undefined) {
       conflictUnless(isFriend(self, friendId), '只有当前好友可以一起参加。');
+    } else {
+      requireCondition(
+        template.nodes.every(({ id }) => canCheckIn(id)),
+        'FORBIDDEN',
+        '这项行动有地点暂停打卡，请重新选择。',
+      );
     }
-    requireCondition(
-      template.nodes.every(({ id }) => canCheckIn(id)),
-      'FORBIDDEN',
-      '这项行动有地点暂停打卡，请重新选择。',
-    );
     const memberIds = friendId === undefined ? [self] : [self, friendId];
     requireCondition(runningCount(self) < 10, 'FORBIDDEN', '进行中的行动已达 10 项。');
     const activity = {
