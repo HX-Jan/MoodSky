@@ -1,0 +1,11 @@
+area,file,check,result,risk,action
+fold-timeline,miniprogram/garden/fold-rooms.js,"closeFold kills _foldTween, clears _greetingTimer/_roomTouch; unfoldTo blocks while folding",pass,low,none
+garden-lifecycle,miniprogram/garden/index.js,"release() clears _gardenDayTimer and stops studio; stopGardenFeedback clears _timer and destroys _audio",pass,low,none
+studio-timers,miniprogram/garden/studio-page.js,"stopStudio clears _dripTimer/_photoTimer/_beatTimer/_tapTimer and destroys _studioAudio; callbacks check _visit/current/screen",pass,low,none
+canvas-sill,miniprogram/components/cloud-sill/index.js,"detached/hide clear _relax; paint guarded by _live/_ctx; canvas failure falls back",pass,low,none
+store-migration,miniprogram/garden/store.js,"v1/v2/v3 validation and migration; v2 adds body/face; v3 returns raw with nurture",pass,low,none
+legacy-photo,miniprogram/garden/studio.js,"validFrame accepts undefined date; dated frames require valid YYYY-MM-DD",pass,low,none
+copy-concurrency,miniprogram/components/mood-workspace/index.js,"copyingFriendCode lock, 8s clipboard/60s privacy timeouts, hidden/detached/actor checks",pass,low,none
+fold-direction,miniprogram/garden/paper-fold.js,"direction only mirrors outer container; layer styles are direction-independent",observation,visual,device check by Qinghan
+deadline-ui,miniprogram/components/mood-workspace/index.js,"2h slots, 18:00/24:00/02:00 labels and stale deadline handling covered by existing tests",pass,low,none
+profile-removal,miniprogram/shared/expansion-collaboration.js,"removeProfile ends activities and clears member notes; added regression",pass,low,test added

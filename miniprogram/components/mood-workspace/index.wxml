@@ -589,7 +589,7 @@
           <picker range="{{friends}}" range-key="name" value="{{friendIndex}}" data-field="friendIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>约哪位好友</text><text>{{friends[friendIndex].name}} ›</text></view></picker>
           <picker range="{{templates}}" range-key="label" value="{{templateIndex}}" data-field="templateIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>地点或路线</text><text>{{templates[templateIndex].label}} ›</text></view></picker>
           <picker range="{{taskDeadlines}}" range-key="label" value="{{taskDeadlineIndex}}" data-field="taskDeadlineIndex" bindchange="chooseTaskOption"><view class="field picker-row"><text>截止时间</text><text>{{taskDeadlines[taskDeadlineIndex].label || '请选择'}} ›</text></view></picker>
-          <button class="primary-button" disabled="{{busy || !templates[templateIndex].available || !taskDeadlines.length}}" bindtap="startActivity">发送邀请</button>
+          <button class="primary-button" disabled="{{busy || !templates[templateIndex] || !taskDeadlines.length}}" bindtap="startActivity">发送邀请</button>
         </block>
       </view>
   </block>

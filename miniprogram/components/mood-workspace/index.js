@@ -528,7 +528,7 @@ Component({
           available,
           started: scope === 'campus' && startedRoutes.has(item.id),
           companionStatus: companions.get(item.id) || '',
-          label: available ? item.title : item.title + '（暂停）',
+          label: available ? item.title : item.title + '（有地点暂停打卡）',
         };
       });
       const customTags = tags || { journal: [], campus: [] };
