@@ -13,7 +13,7 @@ const password = 'local synthetic password only';
 const fixture = () => databaseFixture();
 
 test('independent accounts and business data survive every fresh production handler', async () => {
-  const { db, inspect } = fixture();
+  const { db, inspect, put } = fixture();
   const config = {
     cloudFunctionName: 'moodsky-release',
     cloudEnvId: ENV_ID,
@@ -149,17 +149,27 @@ test('independent accounts and business data survive every fresh production hand
   const secondPlace = await a.call('campus.publishPlace', { ...campusPlace, place: '合成凉亭' });
   await a.call('campus.deletePublication', { id: secondPlace.id });
   assert.deepEqual((await b.call('campus.publications')).recommendations, [visible]);
-  await a.call('activity.start', {
-    templateId: 'route',
-    friendId: bProfile.id,
-    deadline: clock().getTime() + 60000,
-  });
+  const sunshine = {
+    _id: 'operator-sunshine',
+    placeId: 'fzu-qishan-sunshine-garden',
+    enabled: false,
+  };
+  const start = { templateId: 'route', deadline: clock().getTime() + 60000 };
+  const solo = await a.call('activity.start', start);
+  await a.call('activity.checkIn', { activityId: solo.id, nodeId: sunshine.placeId });
+  put('places', sunshine);
+  await assert.rejects(a.call('activity.start', start), { code: 'FORBIDDEN' });
+  const personalHistory = (await a.call('activity.list')).find(({ id }) => id === solo.id);
+  assert.equal(personalHistory.nodes[0].checkedInDate, date);
+  assert.equal(personalHistory.nodes[0].available, false);
+  const invitation = await a.call('activity.start', { ...start, friendId: bProfile.id });
   const [task] = await b.call('activity.list');
+  assert.equal(task.id, invitation.id);
   assert.equal(task.status, 'pending');
   assert.deepEqual(
     task.nodes.map(({ name, available }) => [name, available]),
     [
-      ['阳光园', true],
+      ['阳光园', false],
       ['望舒湖', true],
       ['福友阁', true],
     ],
@@ -167,6 +177,8 @@ test('independent accounts and business data survive every fresh production hand
   const visit = { activityId: task.id, nodeId: task.nodes[0].id };
   await assert.rejects(a.call('activity.checkIn', visit), { code: 'CONFLICT' });
   await b.call('activity.decide', { activityId: task.id, accept: true });
+  await assert.rejects(a.call('activity.checkIn', visit), { code: 'FORBIDDEN' });
+  put('places', { ...sunshine, enabled: true });
   for (const { id: nodeId } of task.nodes) {
     await a.call('activity.checkIn', { activityId: task.id, nodeId });
   }
@@ -180,7 +192,7 @@ test('independent accounts and business data survive every fresh production hand
   for (const { id: nodeId } of task.nodes) {
     await b.call('activity.checkIn', { activityId: task.id, nodeId });
   }
-  const [completed] = await a.call('activity.list');
+  const completed = (await a.call('activity.list')).find(({ id }) => id === invitation.id);
   assert.equal(completed.status, 'completed');
   assert.ok(completed.progress.every(({ completedNodes }) => completedNodes.length === 3));
 
