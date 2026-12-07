@@ -1,0 +1,5 @@
+guest PASS moodsky:garden:local:workspace:guest photos: 0
+A PASS moodsky:garden:local:workspace:A photos: 3
+B PASS moodsky:garden:local:workspace:B photos: 3
+guest PASS moodsky:garden:local:workspace:guest photos: 0
+A PASS moodsky:garden:local:workspace:A photos: 3
