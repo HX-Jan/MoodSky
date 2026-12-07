@@ -1,0 +1,3 @@
+平台,机型,系统版本,微信版本,体验版,实测构建SHA,关键路径证据,状态
+iOS,iPhone 15 Pro,27.2.1,8.0.80,MoodSky 0.9.0,fe211f0,窗台录像已收到；动作待逐段核对,PARTIAL
+Android,Xiaomi 14 Ultra,3.0.308.0,8.0.80,MoodSky 0.9.0,fe211f0,花园和回顾录像已收到；动作待逐段核对,PARTIAL

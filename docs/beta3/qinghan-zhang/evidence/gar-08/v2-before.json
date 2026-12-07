@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "wear": {
+    "head": "",
+    "neck": "",
+    "side": ""
+  },
+  "hangers": [null, null],
+  "sprouted": false,
+  "tune": null,
+  "shape": "round",
+  "strip": [
+    {
+      "scene": "sun",
+      "shape": "round",
+      "wear": {
+        "head": "",
+        "neck": "",
+        "side": ""
+      },
+      "props": [null, null, null],
+      "pose": "sit",
+      "spot": 1
+    },
+    {
+      "scene": "sun",
+      "shape": "round",
+      "wear": {
+        "head": "",
+        "neck": "",
+        "side": ""
+      },
+      "props": [null, null, null],
+      "pose": "listen",
+      "spot": 1
+    },
+    {
+      "scene": "sun",
+      "shape": "round",
+      "wear": {
+        "head": "",
+        "neck": "",
+        "side": ""
+      },
+      "props": [null, null, null],
+      "pose": "laugh",
+      "spot": 1
+    }
+  ],
+  "revision": 0,
+  "welcome": true,
+  "scene": "sun",
+  "sound": false,
+  "quiet": false,
+  "dew": 6,
+  "cleared": [],
+  "owned": ["pinwheel"],
+  "slots": [null, null, null],
+  "round": null,
+  "nurture": {
+    "exp": 0,
+    "moodValue": 70,
+    "careCount": 0,
+    "lastCheckInDate": "",
+    "checkInStreak": 0,
+    "totalCheckIns": 0,
+    "careLog": {
+      "date": "",
+      "sun": 0,
+      "dew": 0,
+      "breeze": 0
+    }
+  }
+}
