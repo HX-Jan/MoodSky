@@ -25,7 +25,10 @@ const view = {
     Object.assign(this.data, changes);
   },
 };
-for (const [name, version, dew] of [['A', 2, 6], ['B', 3, 12]]) {
+for (const [name, version, dew] of [
+  ['A', 2, 6],
+  ['B', 3, 12],
+]) {
   actor = name;
   const input = { ...initial(), version, dew };
   if (version === 2) {
@@ -40,7 +43,13 @@ for (const [name, version, dew] of [['A', 2, 6], ['B', 3, 12]]) {
   saveJson('v' + version + '-before', input);
   wx.setStorageSync(key(), input);
 }
-for (const [account, dew] of [[undefined, 0], ['A', 6], ['B', 12], [undefined, 0], ['A', 6]]) {
+for (const [account, dew] of [
+  [undefined, 0],
+  ['A', 6],
+  ['B', 12],
+  [undefined, 0],
+  ['A', 6],
+]) {
   actor = account;
   const save = createStore(wx, key()).load();
   view.data = { save };

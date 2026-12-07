@@ -7,10 +7,7 @@
     "body": "",
     "face": "sit"
   },
-  "hangers": [
-    null,
-    null
-  ],
+  "hangers": [null, null],
   "sprouted": false,
   "tune": null,
   "shape": "round",
@@ -25,11 +22,7 @@
         "body": "",
         "face": "sit"
       },
-      "props": [
-        null,
-        null,
-        null
-      ],
+      "props": [null, null, null],
       "pose": "sit",
       "spot": 1
     },
@@ -43,11 +36,7 @@
         "body": "",
         "face": "sit"
       },
-      "props": [
-        null,
-        null,
-        null
-      ],
+      "props": [null, null, null],
       "pose": "listen",
       "spot": 1
     },
@@ -61,11 +50,7 @@
         "body": "",
         "face": "sit"
       },
-      "props": [
-        null,
-        null,
-        null
-      ],
+      "props": [null, null, null],
       "pose": "laugh",
       "spot": 1
     }
@@ -77,14 +62,8 @@
   "quiet": false,
   "dew": 6,
   "cleared": [],
-  "owned": [
-    "pinwheel"
-  ],
-  "slots": [
-    null,
-    null,
-    null
-  ],
+  "owned": ["pinwheel"],
+  "slots": [null, null, null],
   "round": null,
   "nurture": {
     "exp": 0,
