@@ -5,17 +5,18 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createHash } = require('node:crypto');
+const { createRequire } = require('node:module');
 const { buildProduction } = require('../scripts/package-production');
 const { clientCapabilities } = require('../miniprogram/modules/system/capabilities');
 
-test('phone opt-in packages native permission, then its actual bundled entry consumes the SDK phone code', async (t) => {
+test('the trial package declares nickname screening and optional phone permissions, with phone exchange through the bundled entry', async (t) => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'moodsky-phone-package-'));
   t.after(() => {
     assert.equal(path.dirname(path.resolve(parent)), path.resolve(os.tmpdir()));
     fs.rmSync(parent, { recursive: true, force: true });
   });
   const outputRoot = path.join(parent, 'candidate');
-  const result = buildProduction({ outputRoot, phoneLoginEnabled: true });
+  const result = buildProduction({ outputRoot, phoneLoginEnabled: true, expansionPilot: true });
   const module = { exports: {} };
   vm.runInNewContext(
     fs.readFileSync(
@@ -26,9 +27,30 @@ test('phone opt-in packages native permission, then its actual bundled entry con
   );
   assert.equal(module.exports.phoneLoginEnabled, true);
   assert.equal(result.manifest.phoneLoginEnabled, true);
+
+  function readClientDeclaration(relative, register) {
+    const file = path.join(outputRoot, 'client/miniprogram', relative);
+    let definition;
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
+      require: createRequire(file),
+      [register](value) {
+        definition = value;
+      },
+    });
+    return definition.data;
+  }
+
+  const login = readClientDeclaration('pages/login/index.js', 'Page');
+  assert.equal(login.independentLogin, true);
+  assert.equal(login.passwordPreview, false);
+  const tabBar = readClientDeclaration('custom-tab-bar/index.js', 'Component');
+  assert.deepEqual(
+    Array.from(tabBar.tabs, ({ label }) => label),
+    ['今天', '校园', '回顾', '我的'],
+  );
   const permissionFile = path.join(outputRoot, 'cloud/moodsky-release/config.json');
   assert.deepEqual(JSON.parse(fs.readFileSync(permissionFile, 'utf8')), {
-    permissions: { openapi: ['phonenumber.getPhoneNumber'] },
+    permissions: { openapi: ['phonenumber.getPhoneNumber', 'security.msgSecCheck'] },
   });
   assert.ok(result.manifest.cloudHashes['moodsky-release']['config.json']);
   assert.match(
@@ -297,9 +319,9 @@ test('explicit production package has account page, cloud configuration, denied 
   });
   const outputRoot = path.join(parent, 'candidate');
   const built = buildProduction({ outputRoot });
-  assert.equal(built.version, '0.5.6');
-  assert.equal(built.manifest.uploadVersion, '0.5.6');
-  assert.equal(built.manifest.serverBuildVersion, '0.5.6');
+  assert.equal(built.version, '0.9.0');
+  assert.equal(built.manifest.uploadVersion, '0.9.0');
+  assert.equal(built.manifest.serverBuildVersion, '0.9.0');
   assert.equal(built.manifest.campusCheckinWritesPausedByDefault, true);
   assert.equal(built.manifest.functionName, 'moodsky-release');
   assert.equal(built.manifest.workerName, 'moodsky-release-maintenance');

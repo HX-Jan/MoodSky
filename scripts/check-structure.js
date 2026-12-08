@@ -3,6 +3,10 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { assertSharedContracts } = require('./shared-contracts');
 const { assertReleaseVersions } = require('./release-versions');
+const {
+  measureSourcePackages,
+  assertSourcePackageBudget,
+} = require('./mini-program-package-budget');
 const root = path.resolve(__dirname, '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const config = readJson('project.config.json');
@@ -10,8 +14,15 @@ assert.equal(config.projectname, 'MoodSky');
 assert.equal(config.miniprogramRoot, 'miniprogram/');
 assert.equal(config.cloudfunctionRoot, 'cloudfunctions/');
 const app = readJson('miniprogram/app.json');
+const sourcePackages = measureSourcePackages(path.join(root, config.miniprogramRoot), app);
+console.log('Mini-program source package sizes: ' + assertSourcePackageBudget(sourcePackages));
 assert.equal(app.tabBar.list.length, 4);
-for (const page of app.pages) {
+const pages = [
+  ...app.pages,
+  ...(app.subPackages || []).flatMap(({ root, pages }) => pages.map((page) => root + '/' + page)),
+];
+assert.equal(new Set(pages).size, pages.length);
+for (const page of pages) {
   for (const extension of ['js', 'json', 'wxml', 'wxss']) {
     assert.ok(
       fs.existsSync(path.join(root, 'miniprogram', page + '.' + extension)),

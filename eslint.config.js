@@ -3,6 +3,7 @@ module.exports = [
     ignores: [
       '**/node_modules/**',
       'admin/vendor/**',
+      'miniprogram/garden/vendor/gsap-core.js',
       'cloudfunctions/moodsky/shared/**',
       'miniprogram/config/environment.local.js',
     ],

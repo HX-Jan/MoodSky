@@ -1,16 +1,25 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
-<view class="page task-page">
+<image class="sky-bg-layer" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" aria-hidden="true" />
+<view wx:if="{{expansionCloud || expansionAvailable}}" class="page task-page expansion-page">
+  <view class="expansion-switch" aria-label="校园">
+    <button class="expansion-switch-button {{campusView === 'campus' ? 'active' : ''}}" data-view="campus" bindtap="selectCampusView" aria-pressed="{{campusView === 'campus'}}">校园路线</button>
+    <button class="expansion-switch-button {{campusView === 'tasks' ? 'active' : ''}}" data-view="tasks" bindtap="selectCampusView" aria-pressed="{{campusView === 'tasks'}}">好友约伴</button>
+  </view>
+  <mood-workspace id="campus-workspace" wx:if="{{campusView === 'campus'}}" scope="campus" bind:showpartnerprogress="openPartnerProgress" />
+  <mood-workspace id="partner-workspace" wx:else scope="tasks" context="{{partnerProgressContext}}" />
+</view>
+<view wx:else class="page task-page">
   <view class="card" wx:if="{{tasksClosed}}"><empty-state title="小任务暂未开放" description="开放后可在这里选择任务。" /></view>
   <view class="card" wx:elif="{{!isDemo && !isCloud}}"><empty-state title="暂时无法读取任务" description="请稍后重新打开。" /></view>
   <block wx:if="{{isDemo || isCloud}}">
-  <view wx:if="{{isDemo}}" class="demo-banner">{{isExperience ? '轻任务体验 · 示例建议与本页操作不写入云端' : '合成数据演示 · 不连接云服务，不写入真实账号'}}</view>
+  <view wx:if="{{isDemo}}" class="demo-banner">{{isExperience ? '任务进度只在这次体验中保留' : '本地演示 · 任务进度只在本次保留'}}</view>
 
   <view class="card mode-card">
     <view class="title">{{view === 'history' ? '我的任务' : '小任务'}}</view>
     <view class="body" wx:if="{{view === 'suggestions' && !tasksReadOnly}}">挑一件现在想做的小事。</view>
-    <view class="body" wx:if="{{tasksReadOnly}}">当前仅可浏览建议，选择、完成和任务记录暂未开放。</view>
+    <view class="body" wx:if="{{tasksReadOnly}}">目前可以浏览建议，任务操作和历史还未开放。</view>
     <view class="mode-row" wx:if="{{isDemo}}">
       <view>
         <view class="field-caption">当前状态</view>
@@ -26,7 +35,6 @@
       >{{toggleLabel}}</button>
     </view>
   </view>
-
   <view wx:if="{{notice}}" class="notice notice-{{noticeType}}" role="status">{{notice}}</view>
   <button wx:if="{{isCloud}}" disabled="{{loading || busy}}" bindtap="onRetry" class="button-motion {{buttonMotionStates['b2']}} {{((loading || busy)) ? 'button-motion-disabled' : ''}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
     data-motion-key="{{'b2'}}"
@@ -126,7 +134,7 @@
   <view wx:else class="history-panel">
     <view wx:if="{{isCloud}}" class="history-date">最近90天</view>
     <view wx:if="{{isDemo && !isAuthenticated && !tasksReadOnly}}" class="private-empty">登录后查看任务记录。</view>
-    <view wx:elif="{{history.length === 0 && (isDemo || historyLoaded)}}" class="private-empty">{{isDemo ? '还没有演示任务记录。' : '还没有任务记录。'}}</view>
+    <view wx:elif="{{history.length === 0 && (isDemo || historyLoaded)}}" class="private-empty">{{isDemo ? '这次体验还没有任务记录。' : '还没有任务记录。'}}</view>
     <view wx:else class="history-list">
       <view class="history-item" wx:for="{{history}}" wx:key="id">
         <view class="history-date">{{item.date}}</view>
@@ -142,7 +150,7 @@
       bindtouchend="onButtonPressRelease"
       bindtouchcancel="onButtonPressRelease"
       bindanimationend="onButtonPressAnimationEnd"
-    >{{historyLoadingMore ? '正在加载…' : historyMoreError ? '重试加载更多' : '加载更多历史'}}</button>
+    >{{historyLoadingMore ? '正在加载…' : historyMoreError ? '重试' : '加载更多'}}</button>
     <view wx:if="{{isCloud && history.length && !historyHasMore && !loading}}" class="history-date">没有更多记录了</view>
   </view>
   </block>

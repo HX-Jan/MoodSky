@@ -1,3 +1,4 @@
+const { takeSillCalendarRequest } = require('../../modules/garden/sill-navigation');
 const { withButtonPress } = require('../../modules/presentation/button-press');
 const {
   createAppShare,
@@ -8,13 +9,17 @@ const {
 // 演示模式（journalDemo 且云关闭）下提供：月历（W1 Z02）、月份档案/分布时间线入口（Z03/Z04）、
 // 装饰与素材失败降级（W1 Z05）。云模式走校验后的私人只读服务，未连接时不展示模拟记录。
 const environment = require('../../config/environment.local');
+const { activeGardenKey } = require('../../modules/garden/storage-key');
+const { cloudSessionState } = require('../../services/session-state');
+const { getWorkspace } = require('../../modules/expansion/workspace-client');
+const { expansionLoginUrl } = require('../../modules/expansion/login-return');
 const { isExperience } = require('../../config/experience');
 const { businessDate, isBusinessDate } = require('../../shared/date');
 const { AppError } = require('../../shared/result');
 const { reviewStore } = require('../../modules/review/demo-store');
 const { reviewDemoService } = require('../../modules/review/demo-service');
 const { STICKER_CATALOG } = require('../../modules/review/demo-data');
-const { LIMITS } = require('../../shared/constants');
+const { LIMITS, WEATHER_TYPES } = require('../../shared/constants');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
 const { reviewReader, reviewErrorMessage } = require('../../modules/review/reader');
 const reviewCloudService = require('../../modules/review/service');
@@ -126,6 +131,7 @@ function buildWeeks(month, entries, today) {
         id: entry.id,
         icon: view.icon,
         label: view.label,
+        recordCount: Number.isInteger(entry.count) && entry.count > 1 ? entry.count : 1,
         weather: entry.weather,
         isToday,
       });
@@ -165,6 +171,7 @@ const pageDefinition = {
     monthSummary: '',
     calendarBusy: false,
     calendarError: '',
+    expansionNeedsLogin: false,
     today: '',
     decorationEnabled: true,
     decorationPanel: false,
@@ -196,16 +203,32 @@ const pageDefinition = {
     this._pageVisible = true;
     this._pullRefresh = null;
     this._demo = isDemo;
-    this._enabled = isDemo || environment.cloudEnabled === true;
+    this._preview = getWorkspace(environment, typeof wx === 'undefined' ? undefined : wx);
+    this._enabled = !!this._preview || isDemo || environment.cloudEnabled === true;
     this._service = isDemo ? reviewDemoService : reviewReader;
     this._requestSeq = 0;
     this._decorationSeq = 0;
     this._assetFailed = false;
-    this.setData({ isDemo, reviewEnabled: this._enabled, today: businessDate() });
+    this.setData({
+      isDemo,
+      expansionAvailable: !!this._preview,
+      reviewEnabled: this._enabled,
+      today: businessDate(),
+    });
+    const month =
+      typeof options.month === 'string' && isBusinessDate(options.month + '-01')
+        ? options.month
+        : monthOf(businessDate());
+    if (this._preview) {
+      wx.setNavigationBarTitle?.({ title: '回顾' });
+      this._reloadAll(month);
+      return;
+    }
     if (isDemo) {
       this._unsubscribe = reviewStore.subscribe(() => this._onSourceChanged());
     } else if (this._enabled) {
       this._unsubscribe = subscribeReviewSession(() => {
+        this.refreshGardenCount();
         this._finishPullRefresh();
         this._requestSeq += 1;
         this._decorationSeq += 1;
@@ -213,6 +236,7 @@ const pageDefinition = {
           weeks: [],
           monthRecordCount: 0,
           monthSummary: '',
+          emotionSummary: null,
           calendarBusy: false,
           calendarError: '登录状态已变化，请重新读取。',
           decorationVersion: 0,
@@ -228,19 +252,32 @@ const pageDefinition = {
       });
     }
     if (this._enabled) {
-      const month =
-        typeof options.month === 'string' && isBusinessDate(options.month + '-01')
-          ? options.month
-          : monthOf(businessDate());
       this._reloadAll(month);
     }
   },
+  refreshGardenCount() {
+    let gardenCount = null;
+    try {
+      const key = activeGardenKey(environment, this._preview, cloudSessionState);
+      const saved = wx.getStorageSync?.(key);
+      if ([1, 2, 3].includes(saved?.version) && Array.isArray(saved.cleared)) {
+        gardenCount = saved.cleared.length;
+      }
+    } catch {
+      // The preview can still open the garden's storage recovery UI.
+    }
+    this.setData({ gardenCount });
+  },
   onShow() {
     resetPageNavigation(this);
+    if (takeSillCalendarRequest()) {
+      this.onSelectCalendar();
+    }
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
       return;
     }
     enableAppShare(wx);
+    this.refreshGardenCount();
     syncTab(this, 2);
     this._pageVisible = true;
     this._suspended = false;
@@ -274,6 +311,7 @@ const pageDefinition = {
         weeks: [],
         monthRecordCount: 0,
         monthSummary: '',
+        emotionSummary: null,
         calendarBusy: false,
         decorationState: '',
         decorationStateText: '',
@@ -316,6 +354,12 @@ const pageDefinition = {
     this._pullRefresh = operation;
     operation.promise = (async () => {
       try {
+        if (this.data.expansionAvailable && this.data.showWeatherCards) {
+          const workspace = this.selectComponent('#mood-workspace');
+          return workspace && !workspace.data.busy
+            ? Boolean(await workspace.retryReading())
+            : false;
+        }
         const loaded = await this._loadMonth(operation.month);
         if (
           !loaded ||
@@ -325,7 +369,7 @@ const pageDefinition = {
         ) {
           return false;
         }
-        if (this._demo) {
+        if (this._demo && !this._preview) {
           await this._loadDecoration(operation.month);
         } else if (this.data.decorationPanel && this.data.decorationState !== 'unimplemented') {
           await this._loadCloudDecoration(operation.month);
@@ -382,7 +426,7 @@ const pageDefinition = {
     }
     this._currentMonth = month;
     this._loadMonth(month);
-    if (this._demo) {
+    if (this._demo && !this._preview) {
       this._loadDecoration(month);
     } else if (this.data.decorationPanel) {
       this._loadCloudDecoration(month);
@@ -393,21 +437,28 @@ const pageDefinition = {
       return false;
     }
     const token = ++this._requestSeq;
+    const needsLogin = Boolean(this._preview?.cloud && !this._preview.currentActor());
     this.setData({
-      calendarBusy: true,
+      calendarBusy: !needsLogin,
       calendarError: '',
+      expansionNeedsLogin: needsLogin,
       month,
       monthLabel: monthLabel(month),
       weeks: [],
       monthRecordCount: 0,
       monthSummary: '',
+      emotionSummary: null,
     });
+    if (needsLogin) {
+      return true;
+    }
     try {
-      const result = await this._service.calendar(month);
+      const data = this._preview
+        ? await this._previewCalendar(month)
+        : (await this._service.calendar(month)).data;
       if (token !== this._requestSeq) {
         return false; // 丢弃迟到的旧月份响应，不覆盖当前视图（R15）。
       }
-      const data = result.data;
       this.setData({
         month: data.month,
         monthLabel: monthLabel(data.month),
@@ -415,6 +466,7 @@ const pageDefinition = {
         monthRecordCount: data.recordCount,
         monthSummary:
           data.recordCount > 0 ? '本月 ' + data.recordCount + ' 条记录' : '本月暂无记录',
+        ...(data.emotionSummary ? { emotionSummary: data.emotionSummary } : {}),
         calendarBusy: false,
       });
       return true;
@@ -422,15 +474,61 @@ const pageDefinition = {
       if (token !== this._requestSeq) {
         return false;
       }
+      const needsLogin = Boolean(this._preview?.cloud && !this._preview.currentActor());
       this.setData({
         calendarBusy: false,
-        calendarError: reviewErrorMessage(error),
+        calendarError: needsLogin ? '' : reviewErrorMessage(error),
+        expansionNeedsLogin: needsLogin,
         weeks: [],
         monthRecordCount: 0,
         monthSummary: '',
+        emotionSummary: null,
       });
       return false;
     }
+  },
+  async _previewCalendar(month) {
+    const actor = this._preview.currentActor();
+    const days = actor
+      ? (await this._preview.call(actor, 'journal.days', { month })).filter(
+          ({ date }) => monthOf(date) === month,
+        )
+      : [];
+    if (actor !== this._preview.currentActor()) {
+      throw new AppError('UNAUTHENTICATED', '请重新查看月历。');
+    }
+    const counts = {};
+    for (const day of days) {
+      for (const [code, count] of Object.entries(
+        day.distribution || { [day.weather]: day.count },
+      )) {
+        counts[code] = (counts[code] || 0) + count;
+      }
+    }
+    return {
+      month,
+      recordCount: days.reduce((count, day) => count + day.count, 0),
+      emotionSummary: {
+        days: days.length,
+        weather: WEATHER_TYPES.filter(({ code }) => counts[code]).map((weather) => ({
+          ...weather,
+          count: counts[weather.code],
+        })),
+      },
+      entries: days.map((day) => ({ ...day, id: day.date })),
+    };
+  },
+  onRecordToday() {
+    navigateOnce(this, wx, '/pages/today/index', 'switchTab');
+  },
+  onLoginForCalendar() {
+    navigateOnce(this, wx, expansionLoginUrl('calendar'));
+  },
+  onSelectCalendar() {
+    this.setData({ showWeatherCards: false });
+  },
+  onSelectWeatherCards() {
+    this.setData({ showWeatherCards: true });
   },
   onPreviousMonth() {
     if (!this._currentMonth || this.data.calendarBusy) {
@@ -455,11 +553,18 @@ const pageDefinition = {
     if (!id || this.data.calendarBusy || this.data.calendarError || !this._enabled) {
       return;
     }
+    if (this._preview) {
+      navigateOnce(this, wx, '/pages/record/index?date=' + date);
+      return;
+    }
     navigateOnce(
       this,
       wx,
       '/pages/review/detail/index?month=' + this._currentMonth + '&date=' + date + '&id=' + id,
     );
+  },
+  onOpenGarden() {
+    navigateOnce(this, wx, '/garden/index');
   },
   onOpenArchive() {
     navigateOnce(
@@ -630,7 +735,7 @@ const pageDefinition = {
     // 素材加载失败降级：以天气文字与默认背景呈现，核心回顾功能保持可用。
     this._decorationNote = this._assetFailed
       ? '已模拟素材加载失败：贴纸与背景降级为文字与默认样式，回顾功能不受影响。'
-      : '素材已恢复。';
+      : '装饰已恢复。';
     this._loadDecoration(this._currentMonth);
   },
   async onAddSticker() {

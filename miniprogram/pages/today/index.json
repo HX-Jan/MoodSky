@@ -2,6 +2,9 @@
   "navigationBarTitleText": "MoodSky",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
-  "navigationBarBackgroundColor": "#FAF8F3",
-  "backgroundColor": "#FAF8F3"
+  "navigationBarBackgroundColor": "#636EA0",
+  "backgroundColor": "#EADCEB",
+  "usingComponents": {
+    "cloud-sill": "/components/cloud-sill/index"
+  }
 }

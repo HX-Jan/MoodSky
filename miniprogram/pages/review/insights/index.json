@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "天气回顾" }
+{
+  "navigationBarTitleText": "天气回顾",
+  "navigationBarBackgroundColor": "#636EA0",
+  "navigationBarTextStyle": "white"
+}

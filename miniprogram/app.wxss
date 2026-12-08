@@ -1,9 +1,12 @@
 @import './styles/tokens.wxss';
 @import './styles/button-press.wxss';
 page {
-  background: var(--color-background);
+  background: var(--gradient-canvas, var(--color-background));
+  background-attachment: fixed;
+  min-height: 100vh;
   color: var(--color-text);
-  font: 30.77rpx/1.5 var(--font-ui);
+  font: 30.77rpx/1.58 var(--font-ui);
+  letter-spacing: 0.4rpx;
 }
 button,
 input,
@@ -11,6 +14,7 @@ textarea {
   font-family: var(--font-ui);
 }
 button {
+  font-family: var(--font-display, var(--font-ui));
   font-weight: 500;
   box-sizing: border-box;
   min-height: 44px;
@@ -33,9 +37,71 @@ button[disabled] {
   color: var(--color-muted);
   background: var(--color-border);
 }
-.page {
-  padding: 30rpx 46rpx calc(160rpx + env(safe-area-inset-bottom));
+.sky-bg-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
 }
+.page {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 30rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+}
+.page.expansion-page {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 20rpx 32rpx calc(196rpx + env(safe-area-inset-bottom));
+}
+
+.expansion-switch {
+  display: flex;
+  gap: 8rpx;
+  margin-bottom: 24rpx;
+  padding: 8rpx;
+  border-radius: var(--radius-pill);
+  background: var(--surface-veil);
+  backdrop-filter: blur(26px) saturate(132%) brightness(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+}
+
+.expansion-switch-button {
+  flex: 1;
+  min-height: 44px;
+  margin: 0;
+  padding: 10rpx 12rpx;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #3f3c68;
+  font-size: 27rpx;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expansion-switch-button::after {
+  border: 0;
+}
+
+.expansion-switch-button.active {
+  color: var(--color-brand-ink);
+  background: rgba(255, 255, 255, 0.94);
+  font-weight: 700;
+  box-shadow: 0 6rpx 16rpx rgba(75, 68, 122, 0.14);
+}
+
 .eyebrow {
   color: var(--color-muted);
   font-size: 23rpx;
@@ -43,9 +109,10 @@ button[disabled] {
 }
 .title,
 .design-title {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 53.85rpx;
   line-height: 1.5;
-  font-weight: 700;
+  font-weight: 600;
   margin: 0 0 16rpx;
   color: var(--color-text);
 }
@@ -53,21 +120,24 @@ button[disabled] {
 .body {
   color: var(--color-muted);
   font-size: 26.92rpx;
-  line-height: 1.5;
+  line-height: 1.56;
 }
 .card {
-  background: var(--color-surface);
+  background: var(--surface-veil, rgba(255, 255, 255, 0.3));
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil, rgba(255, 255, 255, 0.22));
   border-radius: var(--radius-card);
-  padding: 31rpx;
+  padding: 34rpx;
   margin-bottom: 24rpx;
-  box-shadow: none;
+  box-shadow: var(--shadow-veil-edge, var(--shadow-card));
 }
 .badge {
   display: inline-block;
   background: var(--color-brand-soft);
   color: var(--color-primary);
-  padding: 8rpx 18rpx;
-  border-radius: 16rpx;
+  padding: 8rpx 22rpx;
+  border-radius: var(--radius-pill);
   margin: 8rpx 12rpx 8rpx 0;
 }
 .hint {

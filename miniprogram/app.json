@@ -5,6 +5,7 @@
     "pages/campus/index",
     "pages/universe/index",
     "pages/me/index",
+    "pages/me/section/index",
     "pages/review/archive/index",
     "pages/review/month/index",
     "pages/review/detail/index",
@@ -14,16 +15,17 @@
     "pages/login/index",
     "pages/profile/index"
   ],
+  "subPackages": [{ "root": "garden", "pages": ["index"] }],
   "window": {
     "navigationBarTitleText": "MoodSky",
-    "navigationBarBackgroundColor": "#FAF8F3",
-    "navigationBarTextStyle": "black",
-    "backgroundColor": "#FAF8F3"
+    "navigationBarBackgroundColor": "#636EA0",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#EADCEB"
   },
   "tabBar": {
-    "color": "#56656D",
-    "selectedColor": "#386E61",
-    "backgroundColor": "#FFFFFF",
+    "color": "#625F88",
+    "selectedColor": "#FFFFFF",
+    "backgroundColor": "#F2EEF9",
     "list": [
       {
         "pagePath": "pages/today/index",
@@ -47,7 +49,8 @@
   "usingComponents": {
     "empty-state": "/components/empty-state/index",
     "share-entry": "/components/share-entry/index",
-    "app-status": "/components/app-status/index"
+    "app-status": "/components/app-status/index",
+    "mood-workspace": "/components/mood-workspace/index"
   },
   "sitemapLocation": "sitemap.json"
 }

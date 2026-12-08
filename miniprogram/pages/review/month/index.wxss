@@ -1,7 +1,8 @@
 /* 指定月份档案页：卡片列表。 */
 .review-page {
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  padding: 32rpx 24rpx 48rpx;
+  color: #25233d;
+  font-family: var(--font-ui);
+  padding: 32rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
 }
 .title {
   font-size: 42rpx;
@@ -9,7 +10,7 @@
   margin-bottom: 10rpx;
 }
 .intro {
-  color: var(--color-muted);
+  color: #5d5a7e;
   font-size: 26rpx;
   line-height: 1.7;
   margin-bottom: 26rpx;
@@ -17,18 +18,21 @@
 .demo-banner {
   padding: 12rpx 18rpx;
   margin-bottom: 22rpx;
-  color: var(--color-primary);
+  color: var(--color-brand-ink);
   background: var(--color-brand-soft);
-  border-radius: 12rpx;
+  border-radius: var(--radius-control);
   font-size: 24rpx;
 }
 .archive-loading {
-  color: var(--color-muted);
+  color: #5d5a7e;
   font-size: 25rpx;
   margin-bottom: 16rpx;
 }
 .archive-card {
-  background: var(--color-surface);
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
   border-radius: var(--radius-card);
   padding: 26rpx 24rpx;
   margin-bottom: 18rpx;
@@ -37,9 +41,10 @@
   background: var(--color-brand-soft);
 }
 .archive-card-date {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 30rpx;
   font-weight: 600;
-  color: var(--color-text);
+  color: #25233d;
 }
 .archive-card-weather {
   display: flex;
@@ -54,13 +59,13 @@
   min-width: 0;
   word-break: break-all;
   font-size: 26rpx;
-  color: var(--color-muted);
+  color: #5d5a7e;
 }
 .archive-card-open {
   display: block;
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: var(--color-primary);
+  color: var(--color-brand-ink);
 }
 .operation-notice {
   font-size: 25rpx;
@@ -69,11 +74,26 @@
   color: #a33a42;
 }
 
-/* Use the submitted W1 type and card spacing on secondary pages too. */
-.page,
-.review-page,
-.task-page {
-  font-family: var(--font-ui);
-  padding-left: 46rpx;
-  padding-right: 46rpx;
+.review-page button {
+  font-family: var(--font-display, var(--font-ui));
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+  border-radius: var(--radius-control);
+}
+
+.sky-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 255, 0.78),
+    rgba(248, 244, 255, 0.58) 52%,
+    rgba(248, 244, 255, 0.38)
+  );
+}
+.sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

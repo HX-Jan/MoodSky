@@ -1,0 +1,809 @@
+@import './reactions.wxss';
+@import './studio.wxss';
+@import './rooms.wxss';
+page {
+  background: #e7e7f7;
+  color: #25233d;
+}
+.sky-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.sky-bg-layer .sky-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.garden {
+  --garden-iris: linear-gradient(135deg, #645ed4 0%, #8d7ae8 100%);
+  --garden-soft-ink: #5d5a7e;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24rpx 30rpx calc(48rpx + env(safe-area-inset-bottom));
+  font-family: var(--font-ui);
+}
+.garden button {
+  margin: 0;
+  padding: 12rpx 18rpx;
+  border: 0;
+  border-radius: 32rpx;
+  line-height: 1.4;
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+  font-family: var(--font-display, var(--font-ui));
+  font-size: 26rpx;
+  color: #25233d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.garden button[disabled] {
+  color: var(--garden-soft-ink);
+  background: rgba(237, 231, 249, 0.76);
+}
+.garden .primary,
+.garden .active {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)), var(--garden-iris);
+  color: #19163d;
+  font-weight: 700;
+}
+.mast,
+.line,
+.tools,
+.care,
+.spots,
+.tray,
+.games,
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.mast {
+  justify-content: space-between;
+  gap: 14rpx;
+  margin-bottom: 10rpx;
+}
+.heading,
+.section,
+.title,
+.name {
+  font-family: var(--font-display, var(--font-ui));
+  font-weight: 700;
+}
+.title,
+.heading {
+  font-size: 44rpx;
+  letter-spacing: 2rpx;
+}
+.dew {
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+  color: #463c82;
+  border-radius: 30rpx;
+  font-family: var(--font-display, var(--font-ui));
+  font-size: 24rpx;
+  padding: 8rpx 19rpx;
+  white-space: nowrap;
+}
+.nurture-panel,
+.play-shelf,
+.garden .gamecard,
+.garden .line,
+.garden .doorways button,
+.welcome,
+.panel,
+.result,
+.puzzleboard,
+.windboard {
+  background: var(--surface-veil, rgba(255, 255, 255, 0.44));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  box-shadow: var(--shadow-veil-edge);
+}
+.scene {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(340rpx, 28vh, 452rpx);
+  border-radius: 44rpx;
+  background: radial-gradient(ellipse at 43% 68%, rgba(255, 248, 255, 0.9), transparent 67%);
+}
+.land,
+.cover {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.land {
+  opacity: 0.88;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 54%, #000 43%, transparent 88%);
+  mask-image: radial-gradient(ellipse at 50% 54%, #000 43%, transparent 88%);
+}
+.forecast {
+  position: absolute;
+  top: 16rpx;
+  left: 16rpx;
+}
+.garden .pet {
+  position: absolute;
+  left: 30%;
+  top: 15%;
+  width: 25%;
+  height: 48%;
+  overflow: visible;
+  background: transparent;
+  padding: 0;
+  animation: floatCloud 3.6s ease-in-out infinite;
+}
+.pet image,
+.puzzle-slot image,
+.tile image {
+  width: 100%;
+  height: 100%;
+}
+.garden .greet {
+  animation: nudge 0.5s ease-in-out 2;
+}
+.spark,
+.prop {
+  position: absolute;
+  color: #fff8e8;
+  text-shadow: 0 1px 4px #5d4d9b;
+  font-size: 44rpx;
+  pointer-events: none;
+}
+.spark {
+  left: 56%;
+  top: 25%;
+  animation: nudge 0.6s ease-out 2;
+}
+.prop {
+  top: 53%;
+}
+.prop-0 {
+  left: 29%;
+}
+.prop-1 {
+  left: 52%;
+}
+.prop-2 {
+  left: 66%;
+}
+.quiet .pet,
+.quiet .spark {
+  animation: none;
+}
+@keyframes floatCloud {
+  50% {
+    transform: translateY(-7rpx);
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-9rpx) rotate(-4deg);
+  }
+}
+.garden .weather {
+  margin: 10rpx 0 6rpx;
+  flex-wrap: wrap;
+  gap: 2rpx;
+}
+.weather button {
+  flex: 1;
+  padding: 4rpx;
+  background: transparent;
+  font-size: 23rpx;
+}
+.care button,
+.spots button,
+.tools button,
+.games button,
+.tray button {
+  flex: 1;
+}
+.care button {
+  background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
+}
+.nurture-panel {
+  margin: 6rpx 0 16rpx;
+  padding: 22rpx 24rpx 16rpx;
+  border-radius: 36rpx;
+}
+.nurture-head,
+.nurture-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.nurture-companion {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  min-width: 0;
+}
+.growth-badge {
+  align-self: flex-start;
+  padding: 2rpx 14rpx;
+  border-radius: 24rpx;
+  background: rgba(240, 231, 255, 0.78);
+  color: #463c82;
+  font-family: var(--font-display, var(--font-ui));
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.nurture-streak,
+.nurture-meta,
+.nurture-note {
+  color: var(--garden-soft-ink);
+  font-size: 23rpx;
+  line-height: 1.45;
+}
+.nurture-streak {
+  padding-left: 10rpx;
+}
+.garden .check-in-pill {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8rpx 18rpx;
+  font-size: 25rpx;
+}
+.garden .check-in-pill[disabled] {
+  background: rgba(225, 217, 247, 0.75);
+  color: #484074;
+}
+.growth-track {
+  height: 10rpx;
+  overflow: hidden;
+  margin: 16rpx 0 6rpx;
+  border-radius: 12rpx;
+  background: rgba(105, 91, 170, 0.18);
+}
+.growth-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #645ed4, #a487ec);
+  transition: width 0.3s ease-out;
+}
+.quiet .growth-fill {
+  transition: none;
+}
+.nurture-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10rpx;
+  margin-top: 14rpx;
+}
+.garden .nurture-pill {
+  gap: 6rpx;
+  min-height: 44px;
+  padding: 6rpx 2rpx;
+  font-size: 25rpx;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.62);
+}
+.garden .nurture-pill[disabled] {
+  background: rgba(235, 229, 249, 0.72);
+}
+.nurture-icon {
+  color: #5145a0;
+}
+.nurture-note {
+  min-height: 1.45em;
+  margin-top: 10rpx;
+}
+.section {
+  font-size: 34rpx;
+  margin: 30rpx 0 12rpx;
+}
+.play-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4rpx 8rpx;
+  padding: 12rpx;
+  border-radius: 30rpx;
+}
+.garden .play-shelf button {
+  min-height: 116rpx;
+  flex-direction: column;
+  gap: 5rpx;
+  background: transparent;
+  font-size: 25rpx;
+}
+.play-shelf image {
+  width: 62rpx;
+  height: 52rpx;
+}
+.garden .gamecard {
+  justify-content: flex-start;
+  gap: 14rpx;
+  padding: 20rpx;
+  border-radius: 20rpx;
+  font-weight: 650;
+}
+.garden .peach {
+  background: linear-gradient(145deg, #fff8f4a6, #f8e7ff6b);
+}
+.garden .green {
+  background: linear-gradient(145deg, #eef6ffa6, #e8e5ff6b);
+}
+.stamp-art {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2rpx;
+  width: 52rpx;
+  height: 52rpx;
+  padding: 4rpx;
+  background: rgba(255, 255, 255, 0.52);
+  transform: rotate(-7deg);
+}
+.stamp-art image {
+  width: 100%;
+  height: 100%;
+}
+.wind-art {
+  width: 60rpx;
+  height: 60rpx;
+}
+.tools {
+  margin: 20rpx 0;
+  flex-wrap: wrap;
+}
+.tools button {
+  font-size: 23rpx;
+  padding: 8rpx;
+}
+.tools button:last-child {
+  flex: 0.65;
+}
+.muted,
+.copy,
+.notice {
+  color: var(--garden-soft-ink);
+  font-size: 26rpx;
+  line-height: 1.65;
+  margin: 12rpx 0 20rpx;
+}
+.copy {
+  font-size: 30rpx;
+  color: #25233d;
+}
+.notice {
+  font-size: 24rpx;
+  min-height: 12rpx;
+}
+.notice:empty {
+  margin: 0;
+}
+.cover {
+  height: 380rpx;
+  border-radius: 25rpx;
+}
+.welcome,
+.panel,
+.result {
+  border-radius: 34rpx;
+  padding: 26rpx;
+}
+.welcome button,
+.panel button,
+.result + button,
+.garden .resume,
+.garden .danger {
+  margin: 16rpx 0;
+}
+.garden .line {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin: 8rpx 0;
+}
+.line text {
+  font-size: 24rpx;
+}
+.garden .resume {
+  width: 100%;
+}
+.puzzleboard,
+.windboard {
+  display: grid;
+  gap: 4rpx;
+  padding: 12rpx;
+  border-radius: 30rpx;
+  margin: 26rpx auto;
+  max-width: 580rpx;
+}
+.puzzleboard {
+  grid-template-columns: repeat(2, 1fr);
+}
+.windboard {
+  grid-template-columns: repeat(4, 1fr);
+}
+.garden .puzzle-slot,
+.garden .wind-cell {
+  position: relative;
+  padding: 0;
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+.puzzle-slot {
+  height: 270rpx;
+}
+.puzzle-slot text {
+  position: absolute;
+  background: rgba(253, 249, 255, 0.82);
+  color: #25233d;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+}
+.ghost {
+  opacity: 0.22;
+}
+.garden .hint,
+.garden .chosen {
+  box-shadow: inset 0 0 0 2rpx #7668c1;
+}
+.tray {
+  margin: 0 auto 28rpx;
+  max-width: 610rpx;
+}
+.garden .tile {
+  height: 118rpx;
+  padding: 5rpx;
+  background: rgba(255, 255, 255, 0.62);
+}
+.dragging {
+  position: fixed;
+  width: 60px;
+  height: 60px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+}
+.garden .wind-cell {
+  height: 120rpx;
+  background: rgba(249, 244, 255, 0.72);
+  color: #5d5a7e;
+  font: 75rpx/1 var(--font-ui);
+}
+.garden .rock {
+  background: rgba(227, 224, 241, 0.52);
+  color: #706887;
+}
+.garden .lit {
+  background: rgba(208, 203, 250, 0.9);
+  color: #3c3377;
+}
+.end {
+  position: absolute;
+  bottom: 1rpx;
+  left: 4rpx;
+  font: 20rpx/1.1 var(--font-ui);
+}
+.result {
+  text-align: center;
+}
+.result-cloud {
+  margin: 0 auto;
+  width: 160rpx;
+  height: 140rpx;
+}
+.spots {
+  margin: 20rpx 0;
+}
+.spots button {
+  display: block;
+}
+.spots text {
+  font-size: 36rpx;
+}
+.entry {
+  display: flex;
+  gap: 22rpx;
+  box-shadow: inset 0 -1rpx rgba(107, 94, 161, 0.17);
+  padding: 18rpx 6rpx;
+}
+.entry .muted {
+  margin: 0;
+}
+.mark {
+  color: #554594;
+  font-size: 34rpx;
+}
+.garden .danger {
+  color: #863961;
+}
+
+/* Rounded ceramic vessels, satin highlights and pressed controls for the garden. */
+.garden {
+  --garden-soft-ink: #63576d;
+  --garden-iris: linear-gradient(145deg, #f3cef0, #b8a6dc);
+  --clay-bowl: linear-gradient(
+    155deg,
+    rgba(255, 248, 237, 0.95),
+    rgba(244, 224, 232, 0.9) 68%,
+    rgba(227, 210, 230, 0.92)
+  );
+  --clay-edge: inset 0 3rpx 3rpx #fff7f0, inset 0 -4rpx 6rpx #bd9eb33b, 0 5rpx 10rpx #67517122;
+}
+.garden .scene {
+  background: #ddd6e7;
+  box-shadow: var(--clay-edge);
+  height: clamp(340rpx, 29vh, 452rpx);
+}
+.garden .land {
+  opacity: 1;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.garden .pet {
+  width: 32%;
+  height: 65%;
+}
+.garden .pet::after {
+  border: 0;
+}
+.garden .scene .forecast,
+.garden .dew {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  background: #fff2e6;
+  box-shadow: var(--clay-edge);
+  color: #524559;
+}
+.sky-art,
+.nurture-art {
+  width: 36rpx;
+  height: 36rpx;
+  flex: none;
+}
+.garden .nurture-panel,
+.garden .play-shelf,
+.garden .doorways button,
+.garden .line,
+.garden .swatch,
+.garden .music-sheet,
+.garden .puzzleboard,
+.garden .windboard,
+.garden .panel,
+.garden .result,
+.garden .welcome {
+  background: var(--clay-bowl);
+  box-shadow: var(--clay-edge);
+}
+.garden .play-shelf {
+  row-gap: 2rpx;
+  padding: 6rpx 12rpx;
+}
+.garden .play-shelf image {
+  width: 80rpx;
+  height: 70rpx;
+}
+.garden .doorways image {
+  width: 62rpx;
+  height: 62rpx;
+}
+.garden .swatch image {
+  width: 102rpx;
+  height: 84rpx;
+}
+.garden .nurture-pill,
+.garden .closet-tabs button,
+.garden .actions button,
+.garden .tile {
+  background: linear-gradient(150deg, #fffcf2, #eee1e1);
+  box-shadow: var(--clay-edge);
+}
+.garden .primary,
+.garden .active,
+.garden .current,
+.garden .selected,
+.garden .chosen {
+  background: linear-gradient(145deg, #ede0f5, #cdb5de);
+  color: #42314f;
+  box-shadow:
+    inset 0 0 0 3rpx #836892,
+    inset 0 4rpx 5rpx #fff4fb;
+}
+.garden .actions button[disabled],
+.garden .nurture-pill[disabled],
+.garden .tile[disabled] {
+  color: #625868;
+  background: #e6dce3;
+}
+.garden .check-in-pill[disabled] {
+  background: #e9e3e6;
+}
+.garden .growth-badge {
+  background: #f8e2c5;
+  color: #684e55;
+}
+.garden .growth-track {
+  height: 15rpx;
+  background: #d2c1d0;
+  box-shadow: inset 0 2rpx 3rpx #9d809945;
+}
+.garden .growth-fill {
+  background: linear-gradient(#bfe0cb, #83ad9b);
+  box-shadow: inset 0 -2rpx 2rpx #6b9589;
+}
+.garden .peach {
+  background: linear-gradient(145deg, #fff1ce, #f0cfc4);
+  box-shadow: var(--clay-edge);
+}
+.garden .green {
+  background: linear-gradient(145deg, #eaf4dd, #c8e0d6);
+  box-shadow: var(--clay-edge);
+}
+.garden .puzzle-slot,
+.garden .wind-cell {
+  border-radius: 12rpx;
+  box-shadow: inset 0 2rpx 4rpx #ae8d9d55;
+}
+.garden .wind-cell {
+  background: #f8eadd;
+}
+.garden .rock {
+  background: #e5d9df;
+}
+.garden .lit {
+  background: #cfeadd;
+}
+.garden .hint {
+  outline: 3rpx dashed #745277;
+  outline-offset: -5rpx;
+}
+.pipe-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pipe-mark {
+  position: absolute;
+  right: 5rpx;
+  top: 3rpx;
+  font: 20rpx/1 var(--font-ui);
+  color: #31594b;
+}
+.book-stamp {
+  width: 62rpx;
+  height: 62rpx;
+  flex: none;
+  border-radius: 16rpx;
+  opacity: 0.58;
+}
+.book-stamp.collected {
+  opacity: 1;
+}
+.cloud-body .ears {
+  top: 0;
+}
+.clay-blink {
+  opacity: 0;
+  animation: clayBlink 5.3s steps(1, end) infinite;
+}
+@keyframes clayBlink {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  93%,
+  95% {
+    opacity: 1;
+  }
+}
+.quiet .clay-blink {
+  display: none;
+  animation: none;
+}
+.garden .scene .pet,
+.garden .mirror-cloud {
+  transform-origin: 50% 84%;
+}
+.garden .greet {
+  animation: clayNod 0.6s ease-in-out 2;
+}
+@keyframes clayNod {
+  45% {
+    transform: translateY(-5rpx) rotate(-6deg);
+  }
+}
+.quiet .greet {
+  animation: none;
+}
+
+.garden .bell-rail {
+  pointer-events: none;
+  left: 12%;
+  right: 19%;
+  top: 2.9%;
+  height: 73%;
+  align-items: flex-start;
+}
+.garden .bell-key,
+.garden .bell-key[disabled] {
+  background: transparent;
+  box-shadow: none;
+  min-height: 44px;
+}
+.garden .bell-key {
+  pointer-events: auto;
+}
+.garden .bell-key::after {
+  border: none;
+}
+.garden .glass-bell {
+  height: 242rpx;
+  width: 100%;
+}
+.garden .pitch-name {
+  padding: 2rpx 10rpx;
+  font-size: 21rpx;
+  color: #504656;
+  background: #fff1dfd9;
+}
+.garden .bell-0 .pitch-name {
+  margin-top: -11rpx;
+}
+.garden .bell-1 .pitch-name {
+  margin-top: -25rpx;
+}
+.garden .bell-2 .pitch-name {
+  margin-top: -41rpx;
+}
+.garden .music-cloud {
+  right: 11%;
+  bottom: 10%;
+  height: 38%;
+  width: 26%;
+}
+.garden .rain-lines {
+  opacity: 0.35;
+}
+.garden .rain-pair {
+  bottom: 15%;
+  width: 265rpx;
+  height: 265rpx;
+}
+.garden .rain-plant {
+  bottom: 12%;
+}
+.garden .scene .pet::before {
+  content: '';
+  position: absolute;
+  left: 23%;
+  right: 23%;
+  bottom: 4%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #66516c48, transparent 72%);
+  pointer-events: none;
+}
+
+.garden .room-scene .room-pet {
+  width: 29%;
+  height: 63%;
+}
+.garden .scene.room-scene {
+  height: clamp(400rpx, 34vh, 540rpx);
+}
+
+.garden .room-scene .room-pet::before {
+  bottom: 16%;
+  left: 26%;
+  right: 26%;
+  height: 5%;
+}
+
+/* The reaction moves the outfit as one piece, including the ears and hat. */
+.reacting .cloud-body {
+  rotate: none;
+  translate: none;
+}

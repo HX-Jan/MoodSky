@@ -5,7 +5,11 @@ const {
   prepareSharedPage,
 } = require('../../modules/share/app-share');
 const environment = require('../../config/environment.local');
-const { clientCapabilities } = require('../../modules/system/capabilities');
+const {
+  clientCapabilities,
+  expansionPreviewReady,
+  expansionCloudReady,
+} = require('../../modules/system/capabilities');
 const { hasRememberedLogin } = require('../../modules/account/login-memory');
 const { cloudSessionState } = require('../../services/session-state');
 const {
@@ -13,6 +17,7 @@ const {
   resetPageNavigation,
   pausePageNavigation,
 } = require('../../modules/system/page-navigation');
+const { openSillShortcut } = require('../../modules/garden/sill-navigation');
 const { isBusinessDate } = require('../../shared/date');
 const { isExperience } = require('../../config/experience');
 const { WEATHER_TYPES, JOURNAL_TAGS } = require('../../shared/constants');
@@ -48,6 +53,7 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/today/index' }),
   data: {
     isGuest: false,
+    expansionAvailable: expansionPreviewReady(environment) || expansionCloudReady(environment),
     tasksVisible: clientCapabilities(environment).tasks.state !== 'unavailable',
     isExperience: isExperience(environment),
     phase: 'loading',
@@ -76,6 +82,10 @@ const pageDefinition = {
         options,
       )
     ) {
+      return;
+    }
+    if (this.data.expansionAvailable) {
+      this.setData({ expansionContext: { date: options.date || '' } });
       return;
     }
     this._disposed = false;
@@ -189,6 +199,7 @@ const pageDefinition = {
           }
         : null,
       weatherOptions,
+      sillWeather: selected?.code || state.entry?.weather || '',
       selectedWeatherLabel: selected ? selected.label : '',
       saveButtonText:
         state.phase === 'saving'
@@ -240,6 +251,12 @@ const pageDefinition = {
     this._pullRefresh = operation;
     operation.promise = (async () => {
       try {
+        if (this.data.expansionAvailable) {
+          const workspace = this.selectComponent('#mood-workspace');
+          return workspace && !workspace.data.busy
+            ? Boolean(await workspace.retryReading())
+            : false;
+        }
         if (this.data.isGuest || !this._journal) {
           return false;
         }
@@ -304,6 +321,18 @@ const pageDefinition = {
     return this._journal.moveDate('today');
   },
   // 想写几句？→ 私人记录页（带当前选中天气）
+  onSillRoom(event) {
+    const state = this._journal?.getState();
+    if (
+      state?.loaded &&
+      !state.inputLocked &&
+      !this._hidden &&
+      !this._disposed &&
+      !this.data.isGuest
+    ) {
+      return openSillShortcut(this, wx, event.detail.room, () => this.onWrite());
+    }
+  },
   onWrite() {
     const state = this._journal.getState();
     if (state.inputLocked || !state.loaded) {

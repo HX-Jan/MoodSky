@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mood Aura UI v5 · 云纱融境</title>
+    <link rel="stylesheet" href="../styles/mood-aura.css" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--ma-font-ui);
+        color: var(--ma-text);
+        background:
+          radial-gradient(circle at 12% 10%, rgba(110, 121, 170, 0.28), transparent 36%),
+          radial-gradient(circle at 86% 18%, rgba(234, 220, 235, 0.65), transparent 40%),
+          linear-gradient(180deg, #e7e4f4 0%, #f3eff9 52%, #f8f4fb 100%);
+      }
+      .shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 32px 28px 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) 402px;
+        gap: 32px;
+        align-items: start;
+      }
+      @media (max-width: 980px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+      }
+      .workbench-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .eyebrow-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: var(--ma-radius-pill);
+        background: var(--ma-brand-soft);
+        color: var(--ma-brand-ink);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .hero-title {
+        margin: 10px 0 6px;
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .hero-sub {
+        margin: 0;
+        color: var(--ma-text-secondary);
+        font-size: 14px;
+        line-height: 1.65;
+        max-width: 580px;
+      }
+      .inspector-grid {
+        display: grid;
+        gap: 18px;
+      }
+      .panel {
+        padding: 22px 24px;
+      }
+      .panel-title {
+        margin: 0 0 14px;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .panel-note {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ma-text-muted);
+      }
+      .swatch-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 640px) {
+        .swatch-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .swatch {
+        padding: 10px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.72);
+      }
+      .swatch-chip {
+        height: 40px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        border: 1px solid rgba(45, 43, 74, 0.08);
+      }
+      .swatch-name {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .swatch-hex {
+        font-size: 11px;
+        color: var(--ma-text-muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .emotion-matrix {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 600px) {
+        .emotion-matrix {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .emotion-specimen {
+        padding: 12px 10px;
+        border-radius: 16px;
+        border: 2px solid transparent;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          transform 0.16s ease,
+          box-shadow 0.16s ease;
+      }
+      .emotion-specimen:hover {
+        transform: translateY(-2px);
+      }
+      .emotion-specimen.is-active {
+        box-shadow: 0 8px 18px rgba(75, 68, 122, 0.14);
+      }
+      .emotion-img {
+        width: 46px;
+        height: 46px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto 6px;
+      }
+      .emotion-label {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .emotion-code {
+        font-size: 10px;
+        opacity: 0.78;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .specimen-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .mini-specimen {
+        padding: 18px;
+        border-radius: 20px;
+        border: 1.5px solid rgba(255, 255, 255, 0.85);
+      }
+
+      /* Phone Mockup Frame — Slide 6 Twilight Sky Frosted Glass */
+      .phone-column {
+        position: sticky;
+        top: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .phone-frame {
+        width: 390px;
+        height: 810px;
+        border-radius: 44px;
+        padding: 12px;
+        background: #2b2944;
+        box-shadow: 0 24px 60px rgba(45, 43, 74, 0.26);
+        display: flex;
+        flex-direction: column;
+      }
+      .phone-screen {
+        flex: 1;
+        border-radius: 34px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background:
+          url('../assets/cloud-sky-bg.jpg') center top / cover no-repeat,
+          var(--ma-canvas-gradient);
+      }
+      .phone-screen.is-legacy {
+        background: #faf8f3;
+        color: #25333a;
+      }
+      .phone-statusbar {
+        padding: 12px 22px 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #ffffff;
+      }
+      .is-legacy .phone-statusbar {
+        color: #25333a;
+      }
+      .phone-navbar {
+        padding: 4px 18px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .phone-navbar-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #ffffff;
+      }
+      .is-legacy .phone-navbar-title {
+        color: #25333a;
+      }
+      .wechat-capsule {
+        width: 78px;
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        background: rgba(255, 255, 255, 0.24);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        font-size: 12px;
+      }
+      .is-legacy .wechat-capsule {
+        color: #25333a;
+        background: rgba(255, 255, 255, 0.78);
+        border-color: rgba(37, 51, 58, 0.14);
+      }
+      .phone-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 6px 18px 108px;
+      }
+      .date-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 14px;
+      }
+      .date-caption {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.86);
+        margin-bottom: 2px;
+      }
+      .date-hero {
+        font-size: 31px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        color: #ffffff;
+        text-shadow: 0 2px 10px rgba(52, 56, 102, 0.22);
+      }
+      .is-legacy .date-caption,
+      .is-legacy .date-hero {
+        color: #25333a;
+        text-shadow: none;
+      }
+      .circle-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        background: rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(10px);
+        color: #ffffff;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      .today-panel {
+        padding: 18px 16px;
+        margin-bottom: 14px;
+      }
+      .phone-weather-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 7px;
+        margin: 12px 0 16px;
+      }
+      .phone-weather-cell {
+        width: calc((100% - 21px) / 4);
+        height: 76px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: var(--ma-surface-gauze-tile);
+        backdrop-filter: blur(18px);
+        box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.24);
+        color: var(--ma-text);
+        font-family: var(--ma-font-display);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+        transition:
+          transform 0.14s ease,
+          box-shadow 0.14s ease;
+      }
+      .phone-weather-cell img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+      }
+      .phone-weather-cell.is-active {
+        box-shadow: 0 8px 18px rgba(75, 68, 122, 0.15);
+        transform: translateY(-1px);
+      }
+      .today-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .cta-today {
+        width: 78%;
+        height: 44px;
+        font-size: 14px;
+      }
+      .rec-strip {
+        padding: 13px 15px;
+        margin-bottom: 14px;
+        border-radius: 22px;
+        background: var(--ma-surface-gauze);
+        backdrop-filter: blur(20px) saturate(140%);
+        border: 1px solid var(--ma-border-gauze);
+        box-shadow: var(--ma-shadow-card);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .journal-mini-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 13px;
+        margin-top: 8px;
+        border-radius: 16px;
+        background: var(--ma-surface-gauze-strong);
+        border: 1px solid rgba(255, 255, 255, 0.56);
+      }
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .cal-day {
+        height: 46px;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .cal-day img {
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+      }
+      .cal-day.is-today {
+        border: 2px solid var(--ma-primary);
+      }
+      .postcard {
+        padding: 16px;
+        border-radius: 22px;
+        margin-bottom: 12px;
+        border: 1.5px solid rgba(255, 255, 255, 0.85);
+        box-shadow: var(--ma-shadow-card);
+      }
+      .phone-dock {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        padding: 5px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .dock-btn {
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        padding: 6px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font-size: 11px;
+        color: #5c5982;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .dock-btn img {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+      }
+      .dock-btn.is-active {
+        background: var(--ma-dock-active-gradient);
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 6px 14px rgba(93, 87, 206, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="inspector-grid">
+        <div class="workbench-header">
+          <div>
+            <span class="eyebrow-pill">Mood Aura UI · v5.0.0 · 云纱融境</span>
+            <h1 class="hero-title" style="font-family: var(--ma-font-display)">
+              云纱融境 × 可爱圆润字体 × 3D 软陶心情角色
+            </h1>
+            <p class="hero-sub">
+              柔焦棉花糖云朵渐变天幕、去框融景的云纱毛玻璃卡片与柔和雾晕边缘，配合站酷快乐体与霞鹜漫黑圆润中文字体。
+            </p>
+          </div>
+          <div class="ma-pill-track" role="group" aria-label="风格对比开关">
+            <button
+              class="ma-pill-tab is-active"
+              id="btn-style-aura"
+              style="padding: 8px 14px; font-size: 13px; font-family: var(--ma-font-display)"
+            >
+              云纱融境 (v5)
+            </button>
+            <button
+              class="ma-pill-tab"
+              id="btn-style-legacy"
+              style="padding: 8px 14px; font-size: 13px"
+            >
+              原本绿底风格
+            </button>
+          </div>
+        </div>
+
+        <div class="ma-card panel">
+          <h2 class="panel-title">
+            <span>定制 3D 软陶天气小精灵 (7 种情绪全套重绘)</span>
+            <span class="panel-note">点击任意角色预览右侧选中光晕与天气卡</span>
+          </h2>
+          <div class="emotion-matrix" id="emotion-matrix"></div>
+        </div>
+
+        <div class="ma-card panel">
+          <h2 class="panel-title">
+            <span>和谐暮光渐变与毛玻璃配色</span>
+            <span class="panel-note">WCAG AA 对比度全量通过</span>
+          </h2>
+          <div class="swatch-grid">
+            <div class="swatch">
+              <div class="swatch-chip" style="background: var(--ma-canvas-gradient)"></div>
+              <div class="swatch-name">暮光星雾天幕画布</div>
+              <div class="swatch-hex">#6E79AA → #D2CBE6 → #EADCEB</div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background: var(--ma-cta-gradient)"></div>
+              <div class="swatch-name">堇紫微光胶囊主钮</div>
+              <div class="swatch-hex">#5D57CE → #8674E6</div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background: rgba(255, 255, 255, 0.72)"></div>
+              <div class="swatch-name">雾白毛玻璃卡片</div>
+              <div class="swatch-hex">rgba(255,255,255,0.62)</div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background: var(--ma-dock-active-gradient)"></div>
+              <div class="swatch-name">悬浮底栏激活胶囊</div>
+              <div class="swatch-hex">#645ED4 → #8D7AE8</div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background: var(--ma-brand-soft)"></div>
+              <div class="swatch-name">浅堇柔雾徽章</div>
+              <div class="swatch-hex">#ECE9FA · 字 #4C45B5</div>
+            </div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background: #2d2b4a"></div>
+              <div class="swatch-name">夜幕深靛正文墨</div>
+              <div class="swatch-hex">#2D2B4A</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ma-card panel">
+          <h2 class="panel-title">
+            <span>3D 角色明信片与按钮层级切片</span>
+            <span class="panel-note">柔光高光边 × 堇紫渐变主按钮</span>
+          </h2>
+          <div class="specimen-row">
+            <div
+              class="mini-specimen"
+              id="specimen-postcard"
+              style="background: var(--ma-sunny-bg); color: var(--ma-sunny-ink)"
+            >
+              <div style="font-size: 11px; opacity: 0.78">天气卡 · 仅自己可见</div>
+              <div style="display: flex; align-items: center; gap: 10px; margin: 10px 0 8px">
+                <img
+                  id="specimen-img"
+                  src="../assets/SUNNY.png"
+                  alt="晴天"
+                  style="width: 44px; height: 44px; object-fit: contain"
+                />
+                <span
+                  style="
+                    padding: 4px 11px;
+                    border-radius: 999px;
+                    background: rgba(255, 255, 255, 0.85);
+                    color: var(--ma-text);
+                    font-size: 12px;
+                    font-weight: 700;
+                  "
+                  id="specimen-label"
+                  >晴天 · 12月2日</span
+                >
+              </div>
+              <div style="font-size: 13px; line-height: 1.55; color: var(--ma-text)">
+                “暮色温柔地漫过操场，把今天的开心和软绵绵的小太阳装进卡片里。”
+              </div>
+            </div>
+            <div class="mini-specimen" style="background: rgba(255, 255, 255, 0.68)">
+              <div style="font-size: 12px; font-weight: 700; margin-bottom: 10px">星雾按钮层级</div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <button type="button" class="ma-pill-cta" style="height: 40px; font-size: 13px">
+                  保存心情（堇紫微光）
+                </button>
+                <button
+                  type="button"
+                  class="ma-pill-secondary"
+                  style="height: 40px; font-size: 13px"
+                >
+                  写日记（雾白毛玻璃）
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="phone-column">
+        <div class="phone-frame">
+          <div class="phone-screen" id="phone-screen">
+            <div class="phone-statusbar">
+              <span>00:15</span>
+              <span>5G · 100%</span>
+            </div>
+            <div class="phone-navbar">
+              <span class="phone-navbar-title" id="navbar-title">MoodSky</span>
+              <span class="wechat-capsule">••• | ⊙</span>
+            </div>
+
+            <div class="phone-body" id="phone-body"></div>
+
+            <nav class="ma-floating-dock phone-dock" aria-label="新版四栏底部导航">
+              <button class="dock-btn is-active" data-tab="today">
+                <img src="../assets/sun-active.png" data-icon="sun" alt="" /><span>今天</span>
+              </button>
+              <button class="dock-btn" data-tab="campus">
+                <img src="../assets/leaf.png" data-icon="leaf" alt="" /><span>校园</span>
+              </button>
+              <button class="dock-btn" data-tab="review">
+                <img src="../assets/universe.png" data-icon="universe" alt="" /><span>回顾</span>
+              </button>
+              <button class="dock-btn" data-tab="me">
+                <img src="../assets/user.png" data-icon="user" alt="" /><span>我的</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: var(--ma-text-secondary); text-align: center">
+          390×810 星雾天光模拟器 · 全套定制 3D 软陶角色
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const EMOTIONS = [
+        { code: 'SUNNY', label: '晴天', bg: '#FFF4D9', border: '#E8C15D', ink: '#6A4D0D' },
+        { code: 'PARTLY_CLOUDY', label: '多云', bg: '#EAF6EF', border: '#8CCBA8', ink: '#26533D' },
+        { code: 'CLOUDY', label: '阴天', bg: '#ECEEFB', border: '#A5B2E6', ink: '#343D6E' },
+        { code: 'RAINY', label: '下雨', bg: '#E4F1FE', border: '#82BBE9', ink: '#1E4D7B' },
+        { code: 'STORMY', label: '暴雨', bg: '#EFE8FA', border: '#B39CE8', ink: '#463578' },
+        { code: 'TYPHOON', label: '台风', bg: '#FCEAF0', border: '#E699B1', ink: '#752B46' },
+        { code: 'CUSTOM', label: '自定义', bg: '#F8E8F6', border: '#DBA0D4', ink: '#6A2C63' },
+      ];
+
+      let activeTab = 'today';
+      let selectedCode = 'SUNNY';
+      let campusSub = 'campus';
+      let reviewSub = 'calendar';
+      let legacyMode = false;
+      let todayEntries = [
+        {
+          code: 'PARTLY_CLOUDY',
+          label: '多云',
+          time: '14:20',
+          note: '云朵软绵绵的，风吹过教学楼很舒服',
+        },
+      ];
+
+      const matrixEl = document.getElementById('emotion-matrix');
+      const phoneScreen = document.getElementById('phone-screen');
+      const phoneBody = document.getElementById('phone-body');
+      const navbarTitle = document.getElementById('navbar-title');
+
+      function getEm(code) {
+        return EMOTIONS.find((e) => e.code === code) || EMOTIONS[0];
+      }
+
+      function renderMatrix() {
+        const cur = getEm(selectedCode);
+        document.getElementById('specimen-postcard').style.background = cur.bg;
+        document.getElementById('specimen-postcard').style.color = cur.ink;
+        document.getElementById('specimen-img').src = `../assets/${cur.code}.png`;
+        document.getElementById('specimen-label').textContent = `${cur.label} · 12月2日`;
+
+        matrixEl.innerHTML = EMOTIONS.map(
+          (e) => `
+          <button
+            type="button"
+            class="emotion-specimen ${e.code === selectedCode ? 'is-active' : ''}"
+            data-code="${e.code}"
+            style="background:${e.bg};color:${e.ink};border-color:${e.code === selectedCode ? e.border : 'transparent'}"
+          >
+            <img class="emotion-img" src="../assets/${e.code}.png" alt="${e.label}" />
+            <div class="emotion-label">${e.label}</div>
+            <div class="emotion-code">${e.code}</div>
+          </button>`,
+        ).join('');
+      }
+
+      function renderToday() {
+        navbarTitle.textContent = 'MoodSky';
+        return `
+          <div class="date-strip">
+            <div>
+              <div class="date-caption">2026年 · 今天</div>
+              <div class="date-hero">12月2日</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="circle-btn" type="button">‹</button>
+              <button class="circle-btn" type="button" disabled style="opacity:0.45">›</button>
+            </div>
+          </div>
+
+          <div class="ma-card today-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:16px;font-weight:700">记心情</span>
+              <span style="font-size:12px;color:var(--ma-text-secondary);display:inline-flex;align-items:center;gap:4px">
+                <img src="../assets/lock-active.png" style="width:13px;height:13px" alt="" />仅自己可见
+              </span>
+            </div>
+            <div class="phone-weather-grid">
+              ${EMOTIONS.map((e) => {
+                const active = e.code === selectedCode;
+                const style = active
+                  ? `background:${e.bg};color:${e.ink};border-color:${e.border}`
+                  : '';
+                return `
+                  <button
+                    type="button"
+                    class="phone-weather-cell ${active ? 'is-active' : ''}"
+                    data-pick="${e.code}"
+                    style="${style}"
+                  >
+                    <img src="../assets/${e.code}.png" alt="${e.label}" />
+                    <span>${e.label}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="today-actions">
+              <button class="ma-pill-cta cta-today" id="btn-save-mood" type="button">保存心情</button>
+              <button class="ma-pill-secondary cta-today" type="button">写日记</button>
+            </div>
+          </div>
+
+          <div class="rec-strip">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:var(--ma-text)">课间散步 · 望舒湖</div>
+              <div style="font-size:12px;color:var(--ma-text-secondary);margin-top:2px">想换个心情？花 15 分钟走一走。</div>
+            </div>
+            <span style="padding:5px 12px;border-radius:999px;background:var(--ma-brand-soft);color:var(--ma-brand-ink);font-size:12px;font-weight:700">去看看</span>
+          </div>
+
+          <div class="ma-card" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <span style="font-size:15px;font-weight:700">今天的记录</span>
+              <span style="font-size:12px;color:var(--ma-text-muted)">${todayEntries.length} 条</span>
+            </div>
+            ${todayEntries
+              .map(
+                (item) => `
+              <div class="journal-mini-card">
+                <img src="../assets/${item.code}.png" style="width:36px;height:36px;object-fit:contain" alt="" />
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:14px;font-weight:700">${item.label}</div>
+                  <div style="font-size:12px;color:var(--ma-text-secondary);margin-top:2px">${item.note}</div>
+                </div>
+                <span style="font-size:12px;color:var(--ma-text-muted)">${item.time}</span>
+                <span style="width:24px;height:24px;border-radius:999px;background:var(--ma-brand-soft);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ma-brand-ink)">›</span>
+              </div>`,
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      function renderCampus() {
+        navbarTitle.textContent = '校园';
+        return `
+          <div class="ma-pill-track" style="width:100%;margin-bottom:14px">
+            <button type="button" class="ma-pill-tab ${campusSub === 'campus' ? 'is-active' : ''}" data-campus-sub="campus" style="flex:1;padding:8px 0;font-size:13px">校园路线</button>
+            <button type="button" class="ma-pill-tab ${campusSub === 'tasks' ? 'is-active' : ''}" data-campus-sub="tasks" style="flex:1;padding:8px 0;font-size:13px">好友约伴</button>
+          </div>
+          ${
+            campusSub === 'campus'
+              ? `
+            <div class="ma-card" style="padding:16px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <span style="font-size:16px;font-weight:700">路线和地点</span>
+                <span style="padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.78);color:var(--ma-brand-ink);font-size:12px;font-weight:700">随机选路线</span>
+              </div>
+              <div style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,0.72);border:1px solid #fff;color:var(--ma-text-muted);font-size:13px;margin-bottom:12px">
+                搜索路线、地点、标签或简介
+              </div>
+              ${[
+                {
+                  name: '课间散步 · 望舒湖',
+                  min: 15,
+                  tag: '散步 · 短休',
+                  desc: '去湖边看看，换一换眼前的风景。',
+                },
+                {
+                  name: '安静阅读 · 大梦书屋',
+                  min: 15,
+                  tag: '阅读 · 独处',
+                  desc: '带上一本书，留一点安静的时间。',
+                },
+              ]
+                .map(
+                  (r, idx) => `
+                <div style="padding:12px 0;${idx > 0 ? 'border-top:1px solid rgba(255,255,255,0.7)' : ''};display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                  <div>
+                    <div style="font-size:14px;font-weight:700">${r.name}</div>
+                    <div style="font-size:12px;color:var(--ma-text-secondary);margin-top:3px">${r.desc}</div>
+                    <span style="display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.72);color:var(--ma-brand-ink);font-size:11px;font-weight:600">${r.tag}</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                    <span style="padding:3px 10px;border-radius:999px;background:var(--ma-brand-soft);color:var(--ma-brand-ink);font-size:11px;font-weight:600">约 ${r.min} 分钟</span>
+                    <span class="ma-pill-cta" style="padding:6px 15px;font-size:12px">开始</span>
+                  </div>
+                </div>`,
+                )
+                .join('')}
+            </div>`
+              : `
+            <div class="ma-card" style="padding:18px">
+              <div style="font-size:16px;font-weight:700;margin-bottom:6px">好友约伴</div>
+              <div style="font-size:13px;color:var(--ma-text-secondary);margin-bottom:14px">添加好友后，约一次傍晚散步，留下一张柔光天气卡。</div>
+              <button type="button" class="ma-pill-cta" style="width:100%;height:42px;font-size:14px">去添加好友</button>
+            </div>`
+          }
+        `;
+      }
+
+      function renderReview() {
+        navbarTitle.textContent = '回顾';
+        const sample = [0, 1, 2, null, 3, 0, 1, 4, null, 0, 6, 1, 3, 2, 0, 5, 1, 0, 2, 3, 0];
+        return `
+          <div class="ma-card" style="padding:13px 15px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
+            <img src="../assets/CUSTOM.png" style="width:42px;height:42px;object-fit:contain;background:rgba(255,255,255,0.72);border-radius:14px;padding:4px" alt="" />
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:700">云朵精灵小花园</div>
+              <div style="font-size:12px;color:var(--ma-text-secondary)">玩天气小游戏，布置云岛温室</div>
+            </div>
+            <span style="width:28px;height:28px;border-radius:999px;background:var(--ma-brand-soft);display:flex;align-items:center;justify-content:center;color:var(--ma-brand-ink);font-size:15px">›</span>
+          </div>
+
+          <div class="ma-pill-track" style="width:100%;margin-bottom:12px">
+            <button type="button" class="ma-pill-tab ${reviewSub === 'calendar' ? 'is-active' : ''}" data-review-sub="calendar" style="flex:1;padding:7px 0;font-size:13px">月历</button>
+            <button type="button" class="ma-pill-tab ${reviewSub === 'cards' ? 'is-active' : ''}" data-review-sub="cards" style="flex:1;padding:7px 0;font-size:13px">天气卡</button>
+          </div>
+
+          ${
+            reviewSub === 'calendar'
+              ? `
+            <div class="ma-card" style="padding:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:15px;font-weight:700">‹ 2026年12月 ›</span>
+                <span style="font-size:12px;color:var(--ma-brand-ink);font-weight:600">仅自己可见</span>
+              </div>
+              <div class="calendar-grid">
+                ${['日', '一', '二', '三', '四', '五', '六'].map((d) => `<div style="text-align:center;font-size:11px;color:var(--ma-text-muted)">${d}</div>`).join('')}
+                ${sample
+                  .map((idx, i) => {
+                    if (idx === null) {
+                      return `<div class="cal-day ${i === 1 ? 'is-today' : ''}" style="color:var(--ma-text-muted)">${i + 1}</div>`;
+                    }
+                    const em = EMOTIONS[idx];
+                    return `<div class="cal-day ${i === 1 ? 'is-today' : ''}" style="background:${em.bg};color:${em.ink}"><span>${i + 1}</span><img src="../assets/${em.code}.png" alt="" /></div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>`
+              : `
+            ${[0, 3, 4]
+              .map((idx) => {
+                const em = EMOTIONS[idx];
+                return `
+                  <div class="postcard" style="background:${em.bg};color:${em.ink}">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.8">
+                      <span>演示账号 A</span><span>草稿 · 仅自己可见</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;margin:10px 0 6px">
+                      <img src="../assets/${em.code}.png" style="width:42px;height:42px;object-fit:contain" alt="" />
+                      <span style="padding:4px 11px;border-radius:999px;background:rgba(255,255,255,0.82);color:var(--ma-text);font-size:12px;font-weight:700">${em.label} · 12月2日</span>
+                    </div>
+                    <div style="font-size:13px;color:var(--ma-text);line-height:1.5">把今天的暮色和心情一起封存进软陶天气卡。</div>
+                  </div>`;
+              })
+              .join('')}`
+          }
+        `;
+      }
+
+      function renderMe() {
+        navbarTitle.textContent = '我的';
+        return `
+          <div class="ma-card" style="padding:16px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:14px;padding-bottom:14px">
+              <div style="width:56px;height:56px;border-radius:999px;background:rgba(255,255,255,0.78);display:flex;align-items:center;justify-content:center;padding:8px">
+                <img src="../assets/PARTLY_CLOUDY.png" style="width:100%;height:100%;object-fit:contain" alt="" />
+              </div>
+              <div style="flex:1">
+                <div style="font-size:17px;font-weight:700">演示账号 A</div>
+                <div style="font-size:12px;color:var(--ma-text-muted);margin-top:2px">ID：demo-a</div>
+                <div style="font-size:12px;color:var(--ma-brand-ink);margin-top:2px;font-weight:600">编辑我的名片</div>
+              </div>
+              <span style="width:26px;height:26px;border-radius:999px;background:var(--ma-brand-soft);display:flex;align-items:center;justify-content:center;color:var(--ma-brand-ink)">›</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.58)">
+              <span style="font-size:12px;color:var(--ma-text-muted)">好友码</span>
+              <span style="font-family:monospace;font-size:12px;font-weight:600">0000000000000001</span>
+              <span class="ma-pill-cta" style="padding:4px 12px;font-size:12px">复制</span>
+            </div>
+          </div>
+
+          <div class="ma-card" style="padding:4px 16px">
+            ${[
+              { icon: 'user.png', bg: '#FFF4D9', title: '我的好友', meta: '0 位' },
+              { icon: 'book.png', bg: '#E4F1FE', title: '我的消息', meta: '' },
+              { icon: 'settings.png', bg: '#EFE8FA', title: '个人设置', meta: '' },
+            ]
+              .map(
+                (r, idx) => `
+              <div style="display:flex;align-items:center;gap:11px;padding:13px 0;${idx > 0 ? 'border-top:1px solid rgba(255,255,255,0.72)' : ''}">
+                <span style="width:34px;height:34px;border-radius:12px;background:${r.bg};display:flex;align-items:center;justify-content:center;padding:7px">
+                  <img src="../assets/${r.icon}" style="width:100%;height:100%;object-fit:contain" alt="" />
+                </span>
+                <span style="flex:1;font-size:14px;font-weight:600">${r.title}</span>
+                ${r.meta ? `<span style="font-size:12px;color:var(--ma-text-muted)">${r.meta}</span>` : ''}
+                <span style="color:var(--ma-text-muted)">›</span>
+              </div>`,
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      function renderPhone() {
+        phoneScreen.classList.toggle('is-legacy', legacyMode);
+        if (activeTab === 'today') {
+          phoneBody.innerHTML = renderToday();
+        } else if (activeTab === 'campus') {
+          phoneBody.innerHTML = renderCampus();
+        } else if (activeTab === 'review') {
+          phoneBody.innerHTML = renderReview();
+        } else {
+          phoneBody.innerHTML = renderMe();
+        }
+
+        document.querySelectorAll('.dock-btn').forEach((btn) => {
+          const active = btn.dataset.tab === activeTab;
+          btn.classList.toggle('is-active', active);
+          const img = btn.querySelector('img');
+          if (img && img.dataset.icon) {
+            img.src = `../assets/${img.dataset.icon}${active ? '-active' : ''}.png`;
+          }
+        });
+      }
+
+      matrixEl.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-code]');
+        if (!btn) {
+          return;
+        }
+        selectedCode = btn.dataset.code;
+        renderMatrix();
+        renderPhone();
+      });
+
+      phoneBody.addEventListener('click', (event) => {
+        const pick = event.target.closest('[data-pick]');
+        if (pick) {
+          selectedCode = pick.dataset.pick;
+          renderMatrix();
+          renderPhone();
+          return;
+        }
+        if (event.target.closest('#btn-save-mood')) {
+          const em = getEm(selectedCode);
+          todayEntries.unshift({
+            code: em.code,
+            label: em.label,
+            time: '刚刚',
+            note: `把「${em.label}」放进了星雾天气盒`,
+          });
+          renderPhone();
+          return;
+        }
+        const cs = event.target.closest('[data-campus-sub]');
+        if (cs) {
+          campusSub = cs.dataset.campusSub;
+          renderPhone();
+          return;
+        }
+        const rs = event.target.closest('[data-review-sub]');
+        if (rs) {
+          reviewSub = rs.dataset.reviewSub;
+          renderPhone();
+        }
+      });
+
+      document.querySelector('.phone-dock').addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-tab]');
+        if (!btn) {
+          return;
+        }
+        activeTab = btn.dataset.tab;
+        renderPhone();
+      });
+
+      document.getElementById('btn-style-aura').addEventListener('click', () => {
+        legacyMode = false;
+        document.getElementById('btn-style-aura').classList.add('is-active');
+        document.getElementById('btn-style-legacy').classList.remove('is-active');
+        renderPhone();
+      });
+
+      document.getElementById('btn-style-legacy').addEventListener('click', () => {
+        legacyMode = true;
+        document.getElementById('btn-style-legacy').classList.add('is-active');
+        document.getElementById('btn-style-aura').classList.remove('is-active');
+        renderPhone();
+      });
+
+      renderMatrix();
+      renderPhone();
+    </script>
+  </body>
+</html>

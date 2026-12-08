@@ -1,7 +1,9 @@
 {
   "navigationBarTitleText": "我的",
-  "navigationBarBackgroundColor": "#F5F6F5",
-  "backgroundColor": "#FAF8F3",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "navigationBarBackgroundColor": "#636EA0",
+  "backgroundColor": "#EADCEB",
   "usingComponents": {
     "status-feedback": "/components/status-feedback/index"
   }

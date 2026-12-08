@@ -7,7 +7,7 @@
     bindtouchcancel="onButtonPressRelease"
     bindanimationend="onButtonPressAnimationEnd"
   >
-    <image class="tab-icon" src="/assets/jiaqi/{{item.icon}}{{selected === index ? '-active' : ''}}.png" mode="aspectFit" />
+    <image class="tab-icon" src="/assets/mood-aura/{{item.icon}}{{selected === index ? '-active' : ''}}.png" mode="aspectFit" />
     <text>{{item.label}}</text>
   </button>
 </view>

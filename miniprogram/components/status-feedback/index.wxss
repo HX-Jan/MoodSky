@@ -2,32 +2,41 @@
 .feedback {
   padding: 36rpx 24rpx;
   border-radius: 28rpx;
-  background: #f7f2ff;
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+  font-family: var(--font-ui);
   text-align: center;
-  color: #624878;
+  color: #25233d;
 }
 .symbol {
-  color: #aa77d4;
+  color: var(--color-brand-ink);
   font-size: 62rpx;
 }
 .title {
+  font-family: var(--font-display, var(--font-ui));
   margin: 12rpx 0;
   font-size: 29rpx;
   font-weight: 600;
 }
 .message {
+  color: #5d5a7e;
   font-size: 24rpx;
   line-height: 1.6;
 }
 .trace {
+  color: #5d5a7e;
   margin-top: 12rpx;
   font-size: 20rpx;
   word-break: break-all;
 }
 button {
+  font-family: var(--font-display, var(--font-ui));
+  min-height: 44px;
   margin-top: 24rpx;
-  background: #eadcfb;
-  color: #694b89;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
   border-radius: 20rpx;
   font-size: 24rpx;
 }

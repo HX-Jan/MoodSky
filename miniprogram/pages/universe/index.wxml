@@ -1,17 +1,33 @@
 <share-entry wx:if="{{shareSinglePage}}" title="{{sharePageTitle}}" description="{{sharePageDescription}}" />
 <block wx:if="{{!shareSinglePage}}">
 <app-status />
-<view class="page universe-page">
-  <view class="title">我的天气宇宙</view>
+<image class="sky-bg-layer" src="/assets/mood-aura/cloud-sky-bg.jpg" mode="aspectFill" aria-hidden="true" />
+<view class="page universe-page {{expansionAvailable ? 'expansion-page' : ''}}">
+  <view wx:if="{{!expansionAvailable}}" class="title">我的天气宇宙</view>
 
+  <button id="cloud-garden" class="garden-entry" bindtap="onOpenGarden" aria-label="进入云朵精灵小花园">
+    <image src="/assets/garden-preview.png" mode="aspectFill" /><view><view class="garden-entry-name">云朵精灵小花园</view><text wx:if="{{gardenCount > 0}}">已收集 {{gardenCount}} 项天气图鉴</text><text wx:else>玩天气小游戏，布置云岛温室</text></view><text class="garden-arrow">›</text>
+  </button>
   <view class="card" wx:if="{{!reviewEnabled}}">
     <empty-state title="回顾服务尚未连接" description="暂时无法读取天气记录，请稍后重试。" />
   </view>
 
   <block wx:if="{{reviewEnabled}}">
-    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '功能体验 · 记录与示例仅本次保留，未同步云端' : '本地演示 · 合成数据仅保留在本次会话，不写入云端'}}</view>
+    <view class="demo-banner" wx:if="{{isDemo}}">{{isExperience ? '体验记录只在这次打开时保留' : '本地演示 · 记录只在这次打开时保留'}}</view>
 
-    <view class="month-privacy"><image class="design-icon" src="/assets/jiaqi/calendar-active.png" /><view class="month-nav">
+    <view wx:if="{{expansionAvailable}}" class="expansion-switch" aria-label="回顾">
+      <button class="expansion-switch-button {{showWeatherCards ? '' : 'active'}}" bindtap="onSelectCalendar" aria-pressed="{{!showWeatherCards}}">月历</button>
+      <button class="expansion-switch-button {{showWeatherCards ? 'active' : ''}}" bindtap="onSelectWeatherCards" aria-pressed="{{showWeatherCards}}">天气卡</button>
+    </view>
+    <mood-workspace id="mood-workspace" wx:if="{{expansionAvailable && showWeatherCards}}" scope="cards" />
+    <view wx:elif="{{expansionNeedsLogin}}" class="card calendar-signin">
+      <image src="/assets/mood-aura/PARTLY_CLOUDY.png" mode="aspectFit" />
+      <view class="calendar-signin-title">翻翻心情月历</view>
+      <view class="calendar-signin-copy">登录后，就能看到每一天的心情天气。</view>
+      <button class="entry-button" bindtap="onLoginForCalendar">登录 / 注册</button>
+    </view>
+    <block wx:else>
+    <view class="month-privacy"><image class="design-icon" src="/assets/mood-aura/calendar-active.png" /><view class="month-nav">
         <button class="month-button button-motion {{buttonMotionStates['b1']}} {{((calendarBusy)) ? 'button-motion-disabled' : ''}}" bindtap="onPreviousMonth" disabled="{{calendarBusy}}" aria-label="上一个月" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b1'}}"
           data-motion-disabled="{{(calendarBusy)}}"
@@ -31,8 +47,8 @@
           bindtouchcancel="onButtonPressRelease"
           bindanimationend="onButtonPressAnimationEnd"
         >›</button>
-      </view><view class="privacy-label"><image src="/assets/jiaqi/lock-active.png" />仅自己可见</view></view>
-    <view class="view-tabs"><view class="view-tab active">月历</view><button class="view-tab button-motion {{buttonMotionStates['b3']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
+      </view><view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />仅自己可见</view></view>
+    <view wx:if="{{!expansionAvailable}}" class="view-tabs"><view class="view-tab active">月历</view><button class="view-tab button-motion {{buttonMotionStates['b3']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
       data-motion-key="{{'b3'}}"
       data-motion-disabled="{{false}}"
       bindtouchstart="onButtonPressStart"
@@ -53,7 +69,7 @@
           data-date="{{cell.date}}"
           data-id="{{cell.id}}"
           bindtap="onDayTap"
-          aria-label="{{cell.blank ? '' : cell.date + '，' + (cell.recorded ? cell.label + '，已记录' : '未记录')}}"
+          aria-label="{{cell.blank ? '' : cell.date + '，' + (cell.recorded ? cell.label + (expansionAvailable && cell.recordCount > 1 ? '，' + cell.recordCount + ' 条记录' : '，已记录') : '未记录')}}"
           aria-disabled="{{!cell.recorded}}"
           hover-class="{{cell.recorded ? 'day-cell-pressed' : 'none'}}"
           hover-start-time="20"
@@ -63,18 +79,19 @@
           <block wx:if="{{!cell.blank}}">
             <text class="day-number">{{cell.day}}</text>
             <block wx:if="{{cell.recorded}}">
-              <image class="day-icon" src="/assets/jiaqi/{{cell.weather}}.png" />
+              <image class="day-icon" src="/assets/mood-aura/{{cell.weather}}.png" />
               <text class="day-label">{{cell.label}}</text>
+              <text wx:if="{{expansionAvailable && cell.recordCount > 1}}" class="day-count">{{cell.recordCount}}条</text>
             </block>
           </block>
         </view>
       </view>
-      <view class="calendar-summary">
+      <view wx:if="{{calendarBusy || !expansionAvailable}}" class="calendar-summary">
         <text>{{monthSummary}}</text>
         <text wx:if="{{calendarBusy}}" class="calendar-busy">正在读取…</text>
       </view>
       <view class="calendar-empty-hint" wx:if="{{monthRecordCount === 0 && !calendarError && !calendarBusy}}">
-        本月还没有记录，去“今天”记一条吧。
+        {{expansionAvailable ? '这个月还没有记录。' : '本月还没有记录，去“今天”记一条吧。'}}
       </view>
       <view class="calendar-error" wx:if="{{calendarError}}">{{calendarError}}</view>
       <button wx:if="{{calendarError}}" bindtap="onRetry" class="button-motion {{buttonMotionStates['b4']}}" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
@@ -85,9 +102,18 @@
         bindtouchcancel="onButtonPressRelease"
         bindanimationend="onButtonPressAnimationEnd"
       >重新读取</button>
-      <view class="calendar-hint">点击有天气的日期查看记录。</view>
+      <view wx:if="{{monthRecordCount || !expansionAvailable}}" class="calendar-hint">点有天气的日期可查看记录。</view>
+    </view>
+    <view wx:if="{{expansionAvailable && emotionSummary && !calendarBusy && !calendarError}}" class="card emotion-summary">
+      <view class="emotion-title">本月情绪小结</view>
+      <view wx:if="{{monthRecordCount}}">
+        <view class="calendar-signin-copy">记录了 {{emotionSummary.days}} 天 · 共 {{monthRecordCount}} 条</view>
+        <view class="emotion-chips"><view wx:for="{{emotionSummary.weather}}" wx:key="code" class="emotion-chip"><image src="/assets/mood-aura/{{item.code}}.png" mode="aspectFit" /><text>{{item.label}} {{item.count}}</text></view></view>
+      </view>
+      <button wx:else class="entry-button" bindtap="onRecordToday">去记今天的心情</button>
     </view>
 
+    <block wx:if="{{!expansionAvailable}}">
     <view class="entry-row">
       <button class="entry-button button-motion {{buttonMotionStates['b5']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
         data-motion-key="{{'b5'}}"
@@ -182,7 +208,7 @@
           bindanimationend="onButtonPressAnimationEnd"
         >重置装饰</button>
       </view>
-      <view class="calendar-hint">当前使用合成素材演示；正式贴纸与背景尚待核验。</view>
+      <view class="calendar-hint">这里显示的是示例贴纸和背景。</view>
     </view>
 
     <view wx:if="{{!isDemo && decorationPanel}}" class="card decoration-card">
@@ -220,6 +246,8 @@
       </block>
       <view class="calendar-hint">暂时无法显示装饰时，请稍后重试。</view>
     </view>
+    </block>
+    </block>
   </block>
 </view>
 

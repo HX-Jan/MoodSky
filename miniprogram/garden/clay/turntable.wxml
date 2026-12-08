@@ -1,0 +1,12 @@
+<view class="turn-stage" bindtouchstart="grab" catchtouchmove="spin" bindtouchend="release" bindtouchcancel="release">
+  <view class="plinth"></view>
+  <view class="cloud-performance mirror-doll react-{{motion}}">
+    <view wx:if="{{!ready}}" class="fallback"><slot/></view>
+    <canvas wx:if="{{!failed}}" class="turn-canvas" type="2d" aria-hidden="true"></canvas>
+  </view>
+  <view class="turn-pet" aria-role="button" aria-label="摸摸小云，左右拖动转身" bindtap="pet"></view>
+</view>
+<view wx:if="{{wearLine}}" class="wear-line" aria-live="polite">{{wearLine}}</view>
+<include src="../../components/cloud-sill/wear-actions.wxml"/>
+<view wx:if="{{ready}}" class="turn-bar"><text>左右拖动小云</text><button class="flip" bindtap="flip">{{angle > 90 && angle < 270 ? '看正面' : '看背面'}}</button></view>
+<view wx:if="{{failed}}" class="turn-bar">当前设备显示正面试穿</view>

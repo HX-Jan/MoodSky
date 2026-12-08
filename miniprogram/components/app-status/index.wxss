@@ -1,8 +1,12 @@
 @import '../../styles/button-press.wxss';
 :host {
   display: block;
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-ui);
 }
 button {
+  font-family: var(--font-display, var(--font-ui));
   min-width: 44px;
   min-height: 44px;
   box-sizing: border-box;
@@ -16,14 +20,18 @@ button {
   justify-content: space-between;
   gap: 18rpx;
   padding: 20rpx 30rpx;
-  background: #e9f1ea;
-  color: #30423d;
+  background: var(--surface-veil);
+  backdrop-filter: var(--glass-blur, blur(26px) saturate(132%));
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  color: #25233d;
   font-size: 25rpx;
   line-height: 1.6;
 }
 .offline {
-  background: #f9ecd9;
-  color: #775332;
+  background: rgba(255, 237, 209, 0.78);
+  color: #674428;
 }
 .notice text {
   flex: 1;
@@ -35,7 +43,7 @@ button {
   padding: 6rpx 12rpx;
   font-size: 25rpx;
   line-height: 1.8;
-  color: #386e61;
+  color: var(--color-brand-ink);
   background: transparent;
   border-radius: 12rpx;
 }
@@ -44,7 +52,7 @@ button::after {
 }
 .home-entry {
   padding: 12rpx 30rpx 0;
-  background: #faf8f3;
+  background: transparent;
 }
 .home-entry button {
   width: auto;
@@ -53,11 +61,11 @@ button::after {
   padding: 8rpx 22rpx;
   font-size: 26rpx;
   line-height: 1.8;
-  color: #386e61;
-  background: #e9f1ea;
+  color: var(--color-brand-ink);
+  background: var(--color-brand-soft);
   border-radius: 16rpx;
 }
 .notice-action.button-hover,
 .home-entry button.button-hover {
-  background: #dce8de;
+  background: #ddd6f5;
 }

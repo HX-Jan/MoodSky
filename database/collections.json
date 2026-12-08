@@ -105,6 +105,12 @@
       "notes": "Existing deployed legacy records and request receipts; retain for compatible reads, exports and owner cleanup. No migration or deployment by source integration."
     },
     {
+      "name": "expansion_pilot_state",
+      "owner": "MoodSky expansion maintainer",
+      "uniqueKeys": [],
+      "notes": "Default-denied pilot state. Dedicated workspace transaction covers independent accounts and business data. No legacy migration or public release."
+    },
+    {
       "name": "task_checkin_links",
       "owner": "Jiawei Fang / Xiang Yu",
       "uniqueKeys": [["ownerId"]],

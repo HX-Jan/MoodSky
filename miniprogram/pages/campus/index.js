@@ -18,6 +18,7 @@ const {
 const { PLACES, isTaskId } = require('../../shared/campus-checkins');
 const { DEFAULT_TASKS } = require('../../shared/task-catalogue');
 const environment = require('../../config/environment.local');
+const { expansionPreviewReady, expansionCloudReady } = require('../../modules/system/capabilities');
 const { isExperience } = require('../../config/experience');
 const preview = require('../../modules/campus/simulated-weather');
 const campusService = require('../../modules/campus/service');
@@ -143,6 +144,8 @@ function appendUniquePlaces(existing, incoming) {
 const pageDefinition = {
   ...createAppShare({ route: 'pages/campus/index' }),
   data: {
+    expansionAvailable: expansionPreviewReady(environment),
+    expansionCloud: expansionCloudReady(environment),
     checkinStorageBlocked: false,
     checkinHistoryOpen: false,
     checkinHistory: [],
@@ -231,6 +234,9 @@ const pageDefinition = {
     }
     this._disposed = false;
     this._campusVisible = true;
+    if (this.data.expansionCloud) {
+      return;
+    }
     if (this.data.manualCheckinMode) {
       const fromTask = options.fromTask === '1';
       const taskId = fromTask && isTaskId(options.taskId) ? options.taskId : '';
@@ -308,6 +314,9 @@ const pageDefinition = {
       return;
     }
     enableAppShare(wx);
+    if (this.data.expansionCloud) {
+      return;
+    }
     if (this.data.manualCheckinMode) {
       resetPageNavigation(this);
       this._leaveGuardNeedsSync = true;

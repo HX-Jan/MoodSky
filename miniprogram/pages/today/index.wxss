@@ -1,33 +1,43 @@
 .page {
+  font-family: var(--font-ui);
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
-  padding: 26rpx 46rpx calc(160rpx + env(safe-area-inset-bottom));
+  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  background: var(--color-background);
+  background: transparent;
 }
 .title {
   font-size: 53.85rpx;
-  line-height: 1.5;
-  margin: 0 0 12rpx;
+  line-height: 1.45;
+  margin: 0 0 14rpx;
   font-weight: 700;
+  color: var(--color-text);
 }
 .date-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16rpx;
+  margin-bottom: 20rpx;
 }
 .date-picker {
   min-width: 0;
 }
 .date-chip {
   min-height: 44px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  column-gap: 8rpx;
+  column-gap: 10rpx;
   font-size: 23rpx;
   color: var(--color-muted);
-  padding: 8rpx 0;
+  padding: 6rpx 22rpx;
+  border-radius: var(--radius-pill);
+  background: var(--surface-gauze-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1rpx solid var(--border-gauze);
+  box-shadow: var(--shadow-gauze-edge);
+  box-sizing: border-box;
 }
 .date-value {
   display: inline-flex;
@@ -35,28 +45,32 @@
   white-space: nowrap;
 }
 .date-month-day {
-  font-size: 34rpx;
-  font-weight: 600;
+  font-size: 32rpx;
+  font-weight: 650;
   color: var(--color-text);
 }
 .date-today {
-  color: var(--color-muted);
+  color: var(--color-brand-ink);
+  font-weight: 600;
 }
 .date-change {
-  color: var(--color-primary);
+  color: var(--color-brand-ink);
+  font-weight: 600;
 }
 .date-nav {
   display: flex;
   flex-shrink: 0;
-  gap: 4rpx;
+  gap: 8rpx;
 }
 .nav-btn {
-  background: transparent;
-  color: var(--color-primary);
+  background: var(--color-surface-glass-strong);
+  border: 2rpx solid var(--color-border-glass);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
   margin: 0;
   padding: 0;
-  width: 65rpx;
-  height: 65rpx;
+  width: 68rpx;
+  height: 68rpx;
   min-width: 44px;
   min-height: 44px;
   display: flex;
@@ -66,8 +80,9 @@
   font-size: 34rpx;
 }
 .nav-today {
-  width: 80rpx;
+  width: 96rpx;
   font-size: 23rpx;
+  font-weight: 600;
 }
 .demo-banner {
   margin: 10rpx 0 20rpx;
@@ -77,9 +92,12 @@
   line-height: 1.6;
 }
 .card {
-  padding: 31rpx;
-  border-radius: 38rpx;
-  box-shadow: none;
+  padding: 32rpx;
+  border-radius: var(--radius-card);
+  border: 1rpx solid var(--border-veil);
+  background: var(--surface-veil);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  box-shadow: var(--shadow-veil-edge);
 }
 .privacy-row {
   display: flex;
@@ -93,20 +111,22 @@
   display: flex;
   gap: 10rpx;
   align-items: center;
-  color: var(--color-primary);
+  color: var(--color-subtle);
+  font-weight: 500;
 }
 .privacy-label image {
   width: 25rpx;
   height: 25rpx;
 }
 .weather-prompt {
-  font-size: 30.77rpx;
+  font-size: 31rpx;
+  font-weight: 600;
   margin-bottom: 20rpx;
 }
 .weather-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 15.38rpx;
+  gap: 12rpx;
 }
 .weather-cell {
   width: 100%;
@@ -118,39 +138,73 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  background: var(--color-background);
-  border: 2rpx solid var(--color-border);
-  border-radius: 24rpx;
+  background: var(--color-surface-muted);
+  border: 2rpx solid transparent;
+  border-radius: var(--radius-tile);
   color: var(--color-text);
 }
+.weather-cell.weather-SUNNY.selected {
+  background: var(--color-sunny);
+  border-color: var(--color-sunny-border);
+  color: var(--color-sunny-ink);
+}
+.weather-cell.weather-PARTLY_CLOUDY.selected {
+  background: var(--color-partly);
+  border-color: var(--color-partly-border);
+  color: var(--color-partly-ink);
+}
+.weather-cell.weather-CLOUDY.selected {
+  background: var(--color-cloudy);
+  border-color: var(--color-cloudy-border);
+  color: var(--color-cloudy-ink);
+}
+.weather-cell.weather-RAINY.selected {
+  background: var(--color-rainy);
+  border-color: var(--color-rainy-border);
+  color: var(--color-rainy-ink);
+}
+.weather-cell.weather-STORMY.selected {
+  background: var(--color-stormy);
+  border-color: var(--color-stormy-border);
+  color: var(--color-stormy-ink);
+}
+.weather-cell.weather-TYPHOON.selected {
+  background: var(--color-typhoon);
+  border-color: var(--color-typhoon-border);
+  color: var(--color-typhoon-ink);
+}
+.weather-cell.weather-CUSTOM.selected {
+  background: var(--color-custom);
+  border-color: var(--color-custom-border);
+  color: var(--color-custom-ink);
+}
 .weather-cell.selected {
-  border: 2rpx solid var(--color-primary);
-  background: var(--color-brand-soft);
+  box-shadow: 0 6rpx 16rpx rgba(25, 26, 30, 0.06);
 }
 .weather-cell.selected .weather-label {
-  font-weight: 600;
-  color: var(--color-primary);
+  font-weight: 700;
 }
 .weather-cell[disabled] {
-  background: var(--color-background);
+  background: var(--color-surface-muted);
   color: var(--color-text);
 }
 .weather-cell[disabled] .weather-icon {
   opacity: 0.7;
 }
 .weather-icon {
-  width: 61.5rpx;
-  height: 61.5rpx;
+  width: 62rpx;
+  height: 62rpx;
 }
 .weather-label {
-  font-size: 26.92rpx;
+  font-size: 26rpx;
+  font-weight: 500;
   margin-top: 8rpx;
 }
 .weather-explainer {
   color: var(--color-muted);
   font-size: 14px;
   line-height: 1.6;
-  margin-top: 16rpx;
+  margin-top: 18rpx;
   text-align: center;
 }
 .primary-button,
@@ -164,17 +218,20 @@
   justify-content: center;
   padding: 18rpx;
   line-height: 1.5;
-  border-radius: 24rpx;
+  border-radius: var(--radius-pill);
   font-size: 30.77rpx;
-  margin: 18rpx 0 0;
+  font-weight: 600;
+  margin: 20rpx 0 0;
 }
 .primary-button {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--gradient-cta);
+  color: var(--color-cta-ink);
+  box-shadow: var(--shadow-cta);
 }
 .primary-button[disabled] {
-  background: var(--color-border);
+  background: rgba(212, 206, 236, 0.72);
   color: var(--color-muted);
+  box-shadow: none;
 }
 .operation-notice {
   color: var(--color-muted);
@@ -196,19 +253,22 @@
   color: var(--color-primary);
 }
 .entry-list {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
 }
 .entry-item {
   display: flex;
   align-items: center;
   width: 100%;
   min-height: 44px;
-  padding: 16rpx 0;
-  background: transparent;
+  padding: 22rpx 28rpx;
+  background: var(--surface-veil);
+  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
   text-align: left;
   line-height: 1.5;
-  margin: 0;
-  border-radius: 0;
+  margin: 0 0 18rpx;
+  border-radius: 34rpx;
 }
 .entry-main {
   flex: 1;
@@ -217,42 +277,54 @@
 .entry-title {
   color: var(--color-text);
   font-size: 29rpx;
+  font-weight: 600;
 }
 .write-entry .entry-title {
-  font-size: 26rpx;
-  color: var(--color-muted);
+  font-size: 27rpx;
+  color: var(--color-text);
 }
 .entry-arrow {
-  color: var(--color-muted);
-  font-size: 38rpx;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 500;
   margin-left: 12rpx;
+  flex-shrink: 0;
 }
 .needs-icon {
-  width: 73rpx;
-  height: 73rpx;
-  padding: 17rpx;
+  width: 72rpx;
+  height: 72rpx;
+  padding: 16rpx;
   box-sizing: border-box;
   background: var(--color-brand-soft);
-  border-radius: 23rpx;
-  margin-right: 26rpx;
+  border-radius: 22rpx;
+  margin-right: 22rpx;
 }
 .saved-card {
-  background: var(--color-partly);
-  border-radius: 38rpx;
-  padding: 32rpx;
+  background: var(--gradient-cta);
+  color: var(--color-cta-ink);
+  border-radius: var(--radius-card);
+  padding: 36rpx 34rpx;
+  box-shadow: var(--shadow-cta);
 }
 .saved-date,
 .saved-tags,
 .saved-empty {
   font-size: 26rpx;
-  color: var(--color-text);
+  color: rgba(255, 255, 255, 0.86);
   margin: 14rpx 0;
 }
 .saved-weather {
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  margin: 20rpx 0;
+  gap: 20rpx;
+  margin: 22rpx 0;
 }
 .saved-icon {
   flex-shrink: 0;
@@ -264,7 +336,8 @@
   min-width: 0;
   word-break: break-all;
   font-size: 46rpx;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--color-cta-ink);
 }
 .loading-state {
   padding: 80rpx 0;

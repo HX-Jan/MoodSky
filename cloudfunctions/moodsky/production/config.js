@@ -1,7 +1,7 @@
 const { createHmac, timingSafeEqual } = require('node:crypto');
 const APP_ID = 'wxf602e991ff44e6c8';
 const ENV_ID = 'mood-sky-d5gqy3spkff37566d';
-const RELEASE_VERSION = '0.5.6';
+const RELEASE_VERSION = '0.9.0';
 const PACKAGED_RELEASE = process.env.MOODSKY_PACKAGED_RELEASE === 'true';
 const PACKAGED_CHECKINS_PAUSED =
   PACKAGED_RELEASE && process.env.MOODSKY_PACKAGED_CHECKINS_PAUSED !== 'false';
@@ -23,6 +23,8 @@ function readProductionConfig(env = {}) {
   }
   const pauseCheckins = env.MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED;
   result.phoneLoginEnabled = env.MOODSKY_PHONE_LOGIN_ENABLED === 'true';
+  result.expansionEnabled = env.MOODSKY_EXPANSION_PILOT === 'true';
+  result.expansionSharingEnabled = env.MOODSKY_EXPANSION_STRUCTURED_SHARING === 'true';
   result.campusCheckinWritesPaused =
     pauseCheckins === undefined ? PACKAGED_CHECKINS_PAUSED : pauseCheckins !== 'false';
   return result;
@@ -62,7 +64,12 @@ function readServerConfig(env = {}, readLocal) {
   // Explicit platform switches override deployment settings; an absent switch
   // must not erase the reviewed server-only value. Invalid values fail closed.
   const settings = { ...local };
-  for (const name of ['MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED', 'MOODSKY_PHONE_LOGIN_ENABLED']) {
+  for (const name of [
+    'MOODSKY_CAMPUS_CHECKIN_WRITES_PAUSED',
+    'MOODSKY_PHONE_LOGIN_ENABLED',
+    'MOODSKY_EXPANSION_PILOT',
+    'MOODSKY_EXPANSION_STRUCTURED_SHARING',
+  ]) {
     if (env[name] !== undefined) {
       settings[name] = env[name];
     }

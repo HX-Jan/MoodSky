@@ -10,13 +10,22 @@ const { isExperience, EXPERIENCE_VERSION } = require('../../config/experience');
 const { createLocalAccount, FORMATS } = require('../../modules/account/week-one');
 const { checkHealth } = require('../../modules/system/health');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
+const {
+  pullWorkspaceRefresh,
+  finishWorkspaceRefresh,
+} = require('../../modules/expansion/workspace-refresh');
 const { cloudSessionState } = require('../../services/session-state');
 const api = require('../../services/api');
 const { hasRememberedLogin, forgetLogin } = require('../../modules/account/login-memory');
 const { profileView } = require('../../shared/profile');
 const { appRuntime } = require('../../modules/system/runtime');
 const { openPrivacyContract, clearPrivacyNotice } = require('../../modules/system/privacy');
-const { clientCapabilities, UNAVAILABLE_MESSAGE } = require('../../modules/system/capabilities');
+const {
+  clientCapabilities,
+  expansionPreviewReady,
+  expansionCloudReady,
+  UNAVAILABLE_MESSAGE,
+} = require('../../modules/system/capabilities');
 const {
   navigateOnce,
   resetPageNavigation,
@@ -43,6 +52,8 @@ function capabilityRows(envVersion) {
 const pageDefinition = {
   ...createAppShare({ route: 'pages/me/index' }),
   data: {
+    expansionAvailable: expansionPreviewReady(environment),
+    expansionCloud: expansionCloudReady(environment),
     isExperience: isExperience(environment),
     isProduction: environment.releaseProfile === 'production',
     wechatAuthenticated: false,
@@ -261,6 +272,7 @@ const pageDefinition = {
     }
   },
   onHide() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     clearPrivacyNotice(this);
     this._hidden = true;
     this._logoutConfirmation = null;
@@ -295,6 +307,9 @@ const pageDefinition = {
     this._hidden = false;
     this._healthSeq = 0;
     this._profileSeq = 0;
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
+      return;
+    }
     this.setData(capabilityRows(''));
     try {
       const info = wx.getAccountInfoSync?.().miniProgram;
@@ -330,6 +345,13 @@ const pageDefinition = {
     });
     this.refresh();
   },
+  onPullDownRefresh() {
+    return pullWorkspaceRefresh(
+      this,
+      typeof wx === 'undefined' ? undefined : wx,
+      '#profile-workspace',
+    );
+  },
   onShow() {
     resetPageNavigation(this);
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
@@ -338,6 +360,9 @@ const pageDefinition = {
     this._hidden = false;
     enableAppShare(wx);
     syncTab(this, 3);
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
+      return;
+    }
     this.syncWechatLogin();
     if (this.data.isProduction && (cloudSessionState.capture() || hasRememberedLogin(wx))) {
       this.loadWechatProfile();
@@ -347,6 +372,7 @@ const pageDefinition = {
     }
   },
   onUnload() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     clearPrivacyNotice(this);
     pausePageNavigation(this);
     this._disposed = true;

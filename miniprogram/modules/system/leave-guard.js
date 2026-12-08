@@ -20,6 +20,14 @@ function syncLeaveGuard(page, platform, message) {
   if (message) {
     page._leaveGuardCleanupNeeded = true;
   }
+  const onFailure = () => {
+    if (page._leaveGuardSequence === sequence) {
+      page._leaveGuardReady = false;
+      if (!message) {
+        page._leaveGuardNeedsSync = true;
+      }
+    }
+  };
   try {
     platform[method]({
       ...(message ? { message } : {}),
@@ -29,14 +37,10 @@ function syncLeaveGuard(page, platform, message) {
           page._leaveGuardCleanupNeeded = !!message;
         }
       },
-      fail: () => {
-        if (page._leaveGuardSequence === sequence) {
-          page._leaveGuardReady = false;
-        }
-      },
+      fail: onFailure,
     });
   } catch (_error) {
-    page._leaveGuardReady = false;
+    onFailure();
   }
 }
 module.exports = { syncLeaveGuard };

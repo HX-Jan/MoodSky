@@ -5,6 +5,7 @@ const {
   prepareSharedPage,
 } = require('../../modules/share/app-share');
 const environment = require('../../config/environment.local');
+const { expansionPreviewReady, expansionCloudReady } = require('../../modules/system/capabilities');
 const { cloudSessionState } = require('../../services/session-state');
 const { backOrHome } = require('../../modules/system/navigation');
 const {
@@ -49,6 +50,25 @@ const pageDefinition = {
         query,
       )
     ) {
+      return;
+    }
+    if (expansionPreviewReady(environment) || expansionCloudReady(environment)) {
+      wx.setNavigationBarTitle?.({
+        title: '心情日记',
+      });
+      this.setData({
+        expansionContext: {
+          date: query.date || '',
+          entryId: query.entryId || '',
+          edit: query.edit || '',
+          write: query.write || '',
+          card: query.card || '',
+          cardId: query.cardId || '',
+          activityId: query.activityId || '',
+          nodeId: query.nodeId || '',
+          fromTask: query.fromTask === '1',
+        },
+      });
       return;
     }
     this._suspended = false;
@@ -188,7 +208,9 @@ const pageDefinition = {
     pausePageNavigation(this);
     this._parentPage = null;
     this._leaveGuardNeedsSync = true;
-    this._syncLeaveGuard('');
+    if (!this.data.expansionContext) {
+      this._syncLeaveGuard('');
+    }
     if (this._journal) {
       this._journal.dispose();
     }

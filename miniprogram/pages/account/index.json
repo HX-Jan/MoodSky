@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "账号与数据" }
+{
+  "navigationBarTitleText": "账号与数据",
+  "navigationBarBackgroundColor": "#636EA0",
+  "navigationBarTextStyle": "white"
+}

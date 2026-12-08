@@ -1,0 +1,134 @@
+/* Animate the whole outfit around its feet. The touch target and the saved shape stay still. */
+.cloud-performance {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 84%;
+}
+.react-tilt {
+  animation: cloud-ear 760ms ease-in-out;
+}
+.react-nuzzle {
+  animation: cloud-nuzzle 800ms ease-in-out;
+}
+.react-shelter {
+  animation: cloud-shelter 780ms ease-in-out;
+}
+.react-squish {
+  animation: cloud-squish 640ms ease-out;
+}
+.react-settle {
+  animation: cloud-settle 720ms ease-in-out;
+}
+.react-sway {
+  animation: cloud-sway 820ms ease-in-out;
+}
+.react-peek {
+  animation: cloud-peek 740ms ease-in-out;
+}
+.react-hop {
+  animation: cloud-hop 620ms ease-out;
+}
+.react-bob {
+  animation: cloud-bob 650ms ease-in-out;
+}
+.react-pose {
+  animation: cloud-pose 780ms ease-in-out;
+}
+.react-tuck {
+  animation: cloud-tuck 660ms ease-in-out;
+}
+@keyframes cloud-ear {
+  30%,
+  58% {
+    transform: translateX(-4%) rotate(-5deg);
+  }
+}
+@keyframes cloud-nuzzle {
+  30%,
+  58% {
+    transform: translate(-5%, 2%) rotate(-4deg) scale(1.035, 0.97);
+  }
+}
+@keyframes cloud-shelter {
+  35%,
+  60% {
+    transform: translate(3%, 1%) rotate(7deg) scale(0.98);
+  }
+}
+@keyframes cloud-squish {
+  20% {
+    transform: scale(1.065, 0.94);
+  }
+  48% {
+    transform: scale(0.98, 1.03);
+  }
+  72% {
+    transform: scale(1.03, 0.98);
+  }
+}
+@keyframes cloud-settle {
+  28% {
+    transform: translateY(2%) scale(1.045, 0.96);
+  }
+  61% {
+    transform: scale(0.98, 1.03);
+  }
+}
+@keyframes cloud-sway {
+  25% {
+    transform: rotate(-6deg);
+  }
+  58% {
+    transform: rotate(6deg);
+  }
+  78% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes cloud-peek {
+  26% {
+    transform: translateY(5%) scale(1.04, 0.94);
+  }
+  56% {
+    transform: translate(7%, -3%) rotate(4deg);
+  }
+}
+@keyframes cloud-hop {
+  17% {
+    transform: scale(1.08, 0.91);
+  }
+  45% {
+    transform: translateY(-7%) rotate(-4deg);
+  }
+  73% {
+    transform: scale(1.045, 0.96);
+  }
+}
+@keyframes cloud-bob {
+  26% {
+    transform: rotate(7deg) translateY(2%);
+  }
+  62% {
+    transform: rotate(-4deg) translateY(-3%);
+  }
+}
+@keyframes cloud-pose {
+  25%,
+  63% {
+    transform: translate(3%, -2%) rotate(5deg);
+  }
+}
+@keyframes cloud-tuck {
+  28%,
+  52% {
+    transform: translateY(5%) rotate(-5deg) scale(1.03, 0.96);
+  }
+}
+.quiet .cloud-performance {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-performance {
+    animation: none;
+  }
+}

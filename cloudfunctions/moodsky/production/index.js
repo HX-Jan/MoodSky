@@ -8,8 +8,9 @@ const { createProductionBackend } = require('./backend');
 const { createProductionDatabase } = require('./database');
 const { createProductionAccounts } = require('./accounts');
 const { createPhoneLogin } = require('./phone-login');
+const { createExpansionEntry } = require('../expansion/entry');
 const { createCleanupReceiptSigner } = require('../identity');
-const { createHash } = require('node:crypto');
+const { createHash, createHmac } = require('node:crypto');
 const {
   APP_ID,
   ENV_ID,
@@ -19,6 +20,29 @@ const {
   same,
 } = require('./config');
 const BUILD_COMMIT = process.env.MOODSKY_BUILD_COMMIT;
+
+async function contentSuggestion(checkText, content, openid, scene) {
+  if (!checkText) {
+    return undefined;
+  }
+  let timer;
+  try {
+    const result = await Promise.race([
+      checkText({ content, openid, scene, version: 2 }),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, 4000);
+      }),
+    ]);
+    if (result?.errCode === 0 || result?.errcode === 0) {
+      return result.result?.suggest;
+    }
+    return undefined;
+  } catch (error) {
+    return error?.errCode === 87014 || error?.errcode === 87014 ? 'risky' : undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 function createProductionEntry({
   readIdentity,
   readConfig,
@@ -26,6 +50,9 @@ function createProductionEntry({
   now = () => new Date(),
   tasksWritesEnabled = false,
   exchangePhone,
+  checkExpansionText,
+  expansionEnabled = false,
+  expansionSharingEnabled = false,
 }) {
   return async (event) => {
     let requestId = null;
@@ -43,8 +70,38 @@ function createProductionEntry({
       if (typeof request.requestId === 'string' && REQUEST_ID_PATTERN.test(request.requestId)) {
         requestId = request.requestId;
       }
-      validateRequest(request);
       const config = readConfig();
+      if (request.action === 'expansion.dispatch') {
+        if (!expansionEnabled || !config) {
+          return failure(requestId, 'NOT_IMPLEMENTED', 'MoodSky 独立账号试用尚未开放。');
+        }
+        const caller = readIdentity();
+        if (
+          caller?.identityFromCurrentInvocation !== true ||
+          caller.APPID !== APP_ID ||
+          caller.ENV !== ENV_ID ||
+          typeof caller.OPENID !== 'string' ||
+          !caller.OPENID ||
+          !['wx_client', 'wx_devtools'].includes(caller.SOURCE)
+        ) {
+          return failure(requestId, 'FORBIDDEN', '请从 MoodSky 小程序打开。');
+        }
+        return createExpansionEntry({
+          db: openDatabase(),
+          clock: () => now().getTime(),
+          allowExternalCards: expansionSharingEnabled,
+          writesPaused: config.campusCheckinWritesPaused === true,
+          reviewNickname: (nickname) =>
+            contentSuggestion(checkExpansionText, nickname, caller.OPENID, 1),
+          reviewCampusPublication: (content) =>
+            contentSuggestion(checkExpansionText, content, caller.OPENID, 3),
+          callerDigest: createHmac('sha256', config.identityKey)
+            .update('expansion-attempt-v1\0')
+            .update(caller.OPENID)
+            .digest('hex'),
+        })(request);
+      }
+      validateRequest(request);
       if (request.action === 'system.health') {
         if (Object.keys(request.payload).length) {
           throw new AppError('INVALID_INPUT', '健康检查不接受额外参数。');
@@ -193,11 +250,15 @@ exports.main = async (event, platformContext) => {
     cloud = require('wx-server-sdk');
     cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   }
+  const config = readServerConfig(process.env);
   return createProductionEntry({
     readIdentity: () => readInvocationIdentity(platformContext),
-    readConfig: () => readServerConfig(process.env),
+    readConfig: () => config,
     exchangePhone: (code) => cloud.openapi.phonenumber.getPhoneNumber({ code }),
+    checkExpansionText: (input) => cloud.openapi.security.msgSecCheck(input),
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
+    expansionEnabled: config?.expansionEnabled === true,
+    expansionSharingEnabled: config?.expansionSharingEnabled === true,
     openDatabase: () =>
       createProductionDatabase(require('@cloudbase/node-sdk').init({ env: ENV_ID }).database()),
   })(event);

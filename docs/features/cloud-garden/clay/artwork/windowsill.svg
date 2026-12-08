@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="570" viewBox="0 0 900 475">
+<title>小云的窗台 · 雾蓝色拱窗</title>
+<defs>
+ <linearGradient id="wall" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#dedcf1"/><stop offset=".5" stop-color="#c9c9e1"/><stop offset="1" stop-color="#adb2d1"/></linearGradient>
+ <linearGradient id="arch" x1=".14" y1="0" x2=".87" y2="1"><stop stop-color="#ffffef"/><stop offset=".19" stop-color="#e7e4f4"/><stop offset=".55" stop-color="#b0b6d3"/><stop offset="1" stop-color="#8794b7"/></linearGradient>
+ <linearGradient id="inner" x1="0" y1=".1" x2=".85" y2="1"><stop stop-color="#8395b1"/><stop offset=".4" stop-color="#b0c2d5"/><stop offset=".99" stop-color="#e7dfd8"/></linearGradient>
+ <linearGradient id="sky" x1=".25" y1="0" x2=".6" y2="1"><stop stop-color="#91b8d3"/><stop offset=".50" stop-color="#bcd5e0"/><stop offset=".83" stop-color="#f1dcdb"/><stop offset="1" stop-color="#ffe7c9"/></linearGradient>
+ <linearGradient id="sill" x1="0" x2=".2" y2="1"><stop stop-color="#f4e7e1"/><stop offset=".7" stop-color="#ddcedc"/><stop offset="1" stop-color="#cabdd2"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eee0e3"/><stop offset=".2" stop-color="#cbc0d1"/><stop offset="1" stop-color="#9e96ae"/></linearGradient>
+ <linearGradient id="pad" x1=".45" y1="0" x2=".65" y2="1"><stop stop-color="#d7d9eb"/><stop offset=".55" stop-color="#b5bddb"/><stop offset="1" stop-color="#909bbb"/></linearGradient>
+ <linearGradient id="padEdge" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#b1b8d1"/><stop offset=".6" stop-color="#8e99b9"/><stop offset="1" stop-color="#79869f"/></linearGradient>
+ <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff0bf"/><stop offset=".45" stop-color="#eac492"/><stop offset="1" stop-color="#b08b78"/></linearGradient>
+ <linearGradient id="mint" x1="0" x2=".75" y2="1"><stop stop-color="#e7f1e5"/><stop offset=".42" stop-color="#b1cec7"/><stop offset="1" stop-color="#7e9c9d"/></linearGradient>
+ <linearGradient id="leaf" x1=".1" x2=".8" y2="1"><stop stop-color="#a0c4b1"/><stop offset=".5" stop-color="#79a292"/><stop offset="1" stop-color="#567e79"/></linearGradient>
+ <linearGradient id="book" x2=".8" y2="1"><stop stop-color="#d2c5da"/><stop offset=".5" stop-color="#ba9fbb"/><stop offset="1" stop-color="#8f829e"/></linearGradient>
+ <linearGradient id="pages" x2=".7" y2="1"><stop stop-color="#fff6dd"/><stop offset=".7" stop-color="#f3e2d1"/><stop offset="1" stop-color="#d5bbaf"/></linearGradient>
+ <radialGradient id="flower" cx="34%" cy="21%" r="80%"><stop stop-color="#fffced"/><stop offset=".65" stop-color="#f4decc"/><stop offset="1" stop-color="#d9bdc4"/></radialGradient>
+ <radialGradient id="shine" cx="0%" cy="4%" r="85%"><stop stop-color="#fff1da" stop-opacity=".59"/><stop offset="1" stop-color="#fff1da" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-35%" y="-60%" width="180%" height="230%"><feGaussianBlur stdDeviation="8"/></filter>
+ <filter id="soft" x="-25%" y="-40%" width="160%" height="210%"><feGaussianBlur stdDeviation="3.3"/></filter>
+ <clipPath id="glass"><path d="M208 314V156Q208 26 407 26h61q203 0 203 133v155Z"/></clipPath>
+ <g id="puff" fill="#fff6e9"><ellipse cx="0" cy="3" rx="41" ry="8"/><ellipse cx="-12" cy="-3" rx="16" ry="12"/><ellipse cx="6" cy="-6" rx="19" ry="14"/><ellipse cx="23" cy="0" rx="12" ry="8"/></g>
+ <g id="daisy"><g fill="url(#flower)"><ellipse cy="-9" rx="5.2" ry="8"/><ellipse cy="-9" rx="5.2" ry="8" transform="rotate(60)"/><ellipse cy="-9" rx="5.2" ry="8" transform="rotate(120)"/><ellipse cy="-9" rx="5.2" ry="8" transform="rotate(180)"/><ellipse cy="-9" rx="5.2" ry="8" transform="rotate(240)"/><ellipse cy="-9" rx="5.2" ry="8" transform="rotate(300)"/></g><circle r="5.8" fill="url(#gold)"/></g>
+</defs>
+<rect width="900" height="475" fill="url(#wall)"/><rect width="900" height="475" fill="url(#shine)"/>
+<g id="window">
+ <path d="M167 338V160Q167 -4 411 -4h60q244 0 244 165v177Z" transform="translate(7 10)" fill="#767c9c" opacity=".43" filter="url(#shadow)"/>
+ <path d="M158 335V154Q158 -7 407 -7h64q244 0 244 164v178Z" fill="url(#arch)"/>
+ <path d="M185 323V160Q185 13 408 13h62q222 0 222 148v162Z" fill="url(#inner)"/>
+ <g clip-path="url(#glass)"><rect x="198" y="14" width="490" height="310" fill="url(#sky)"/>
+ <g opacity=".64"><use href="#puff" transform="translate(273 112) scale(.8)"/><use href="#puff" transform="translate(536 69) scale(.57)"/><use href="#puff" transform="translate(628 127) scale(.77)"/></g>
+ <path d="M160 266q71-91 150-44t149-8q73-49 139-19t112-13v143H160Z" fill="#acbace"/>
+ <path d="M158 273q81-42 153-20t144-7q91-47 162-29t89-18v130H158Z" fill="#9eaec4"/>
+ <path d="M194 281q107-35 209-14t186-14q48-12 99-9v75H194Z" fill="#bbc8d2"/>
+ <g fill="#ffefd3" opacity=".39"><path d="M218 283q95-13 150-5-84-4-150 5zm234-2q69-11 124-7-68 2-124 7zm96 12q61-8 98-5-55 3-98 5z"/></g>
+ <path d="M239 18l38-10-78 242-13 9zm310 0 11 2-68 195-8 3z" fill="#fffbef" opacity=".13"/></g>
+ <path d="M603 54v258" stroke="#9aabc1" stroke-width="8"/><path d="M600 52v262" stroke="#dfdce4" stroke-width="5"/>
+ <path d="M145 316q2-5 16-5h552q10 0 13 6l4 11q0 6-8 7H151q-8 0-8-6z" fill="url(#arch)"/>
+</g>
+<g id="hanging-calendar" transform="translate(767 141) rotate(5)">
+ <rect x="-30" y="4" width="77" height="96" rx="9" fill="#756e8c" opacity=".38" filter="url(#soft)"/>
+ <rect x="-35" width="78" height="94" rx="9" fill="url(#book)"/><rect x="-32" y="2" width="70" height="84" rx="8" fill="url(#pages)"/>
+ <g stroke="#927f93" fill="none" stroke-width="4" stroke-linecap="round"><path d="M-16 7v-9q0-6 4-6t4 7"/><path d="M15 7v-9q0-6 4-6t4 7"/></g>
+ <path d="M-22 23h48" stroke="#ddc9c4" stroke-width="2"/>
+ <g fill="#c0abb1"><circle cx="-15" cy="37" r="3.1"/><circle cx="1" cy="37" r="3.1"/><circle cx="17" cy="37" r="3.1"/><circle cx="-15" cy="53" r="3.1"/><circle cx="17" cy="53" r="3.1"/><circle cx="-15" cy="68" r="3.1"/><circle cx="1" cy="68" r="3.1"/></g><circle cx="1" cy="53" r="7" fill="#d6a9ad"/><circle cx="1" cy="53" r="3.5" fill="#fff1db"/>
+</g>
+<g id="shelf"><path d="M0 326q140-15 245-12l655-8v139H0Z" fill="url(#sill)"/><path d="M0 417q385 9 900-15v73H0Z" fill="url(#side)"/><path d="M0 417q384 9 900-15" fill="none" stroke="#f3e5e7" stroke-width="3"/></g>
+<g id="cushion">
+ <ellipse cx="445" cy="392" rx="161" ry="21" fill="#746e8f" opacity=".40" filter="url(#shadow)"/>
+ <path d="M281 370q0-24 150-30t173 21v16q-3 27-161 31-155 4-162-24z" fill="url(#padEdge)"/>
+ <ellipse cx="442" cy="369" rx="162" ry="30" fill="url(#pad)" transform="rotate(-2 442 369)"/>
+ <path d="M289 381q132 38 302-6" fill="none" stroke="#eee8ee" opacity=".72" stroke-width="1.7" stroke-dasharray="4 6"/>
+ <ellipse cx="446" cy="365" rx="66" ry="11" fill="#77748e" opacity=".47" filter="url(#soft)"/>
+</g>
+<g id="vase">
+ <ellipse cx="95" cy="364" rx="54" ry="9" fill="#7f7c93" opacity=".38" filter="url(#soft)"/>
+ <path d="M79 317q-5-34-14-49m31 49q-2-52 15-86m-21 78q-21-26-36-25m35 12q13-31 36-35" fill="none" stroke="#859f91" stroke-width="3" stroke-linecap="round"/>
+ <path d="M87 296q-30-29-49-22 14 25 49 22zm13-23q4-27 29-32-6 23-29 32z" fill="url(#leaf)"/>
+ <use href="#daisy" transform="translate(65 260) rotate(-12) scale(.93)"/><use href="#daisy" transform="translate(112 228) rotate(17) scale(.8)"/>
+ <path d="M70 306q-5 0-5 5l2 8q-13 13-11 25 2 18 37 19 31 0 37-17 3-12-11-27l1-8q0-6-7-6Z" fill="url(#mint)"/><ellipse cx="91" cy="307" rx="25" ry="5" fill="#8fa9a2"/><ellipse cx="92" cy="306" rx="20" ry="2.5" fill="#778f89"/>
+ <path d="M67 335q-3 8 2 13" fill="none" stroke="#e1eee0" stroke-width="4" stroke-linecap="round" opacity=".72"/>
+</g>
+<g id="journal" transform="translate(729 359) rotate(-9)"><ellipse cx="5" cy="27" rx="67" ry="12" fill="#827e97" opacity=".37" filter="url(#soft)"/>
+ <path d="M-64-7l82-12 43 27-81 18-47-24Z" fill="#907e9b"/><path d="M-63-13l81-11 44 26-82 18-43-25Z" fill="url(#pages)"/><path d="M-65-16l82-12 44 27-81 15-45-24Z" fill="url(#book)"/>
+ <path d="M-42-19l41 26" stroke="#b49bb8" stroke-width="2"/><path d="M-2-12l14-2 8 4-15 3Z" fill="#f4dfc0"/>
+ <path d="M40 9l9 5 3-4-6-4Z" fill="#b58084"/></g>
+</svg>

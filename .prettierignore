@@ -3,6 +3,7 @@ package-lock.json
 cloudfunctions/moodsky/package-lock.json
 cloudfunctions/moodsky/shared/
 miniprogram/config/environment.local.js
+miniprogram/styles/cute-font.wxss
 project.private.config.json
 # Preserve imported raw evidence byte-for-byte.
 docs/test-reports/2026-10-15/artifacts/
@@ -81,3 +82,6 @@ docs/alpha/qinghan-zhang/closeout-20261127/evidence/
 # Keep basic-adoption raw receipts and historical snapshots unchanged.
 docs/alpha/xiang-hong/basic-adoption-20261128/evidence/
 docs/alpha/xiang-hong/basic-adoption-20261128/legacy/
+
+# Bundled from the pinned upstream GSAP core.
+miniprogram/garden/vendor/gsap-core.js

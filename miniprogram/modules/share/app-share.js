@@ -1,3 +1,4 @@
+const { expansionCloudReady, expansionPreviewReady } = require('../system/capabilities');
 const { isBusinessDate } = require('../../shared/date');
 const { cloudSessionState } = require('../../services/session-state');
 const { hasRememberedLogin } = require('../account/login-memory');
@@ -21,6 +22,7 @@ const PAGES = Object.freeze({
     '用月历回顾自己的天气，按月份整理记录，并查看天气分布与时间线。',
   ],
   'pages/me/index': ['我的', '管理自己的微信账号、头像昵称和私人数据，可申请导出或注销账号。'],
+  'pages/me/section/index': ['我的', '在「我的」管理自己的好友、消息和账号设置。'],
   'pages/review/archive/index': [
     '月份档案',
     '按月份整理自己的天气记录。档案卡片默认隐藏正文，记录只向本人展示。',
@@ -50,6 +52,13 @@ const PAGES = Object.freeze({
     '个人资料',
     '选择自己的头像和昵称，用于个人中心展示。个人资料随本人账号保存和管理。',
   ],
+});
+const EXPANSION_COPY = Object.freeze({
+  'pages/today/index': ['记心情', '用天气记下心情。记录仅自己可见。'],
+  'pages/record/index': ['心情日记', '写下今天的心情，也可以回看自己的日记。'],
+  'pages/tasks/index': ['校园', '看看校园路线，也可以约好友一起打卡。'],
+  'pages/universe/index': ['回顾', '用月历看自己的记录，也可以查看天气卡。'],
+  'pages/me/index': ['我的', '在这里管理好友、账号和个人数据。'],
 });
 const PRIVATE = new Set([
   'pages/record/index',
@@ -116,11 +125,15 @@ function shareQuery(route, page = {}) {
     .map(([key, value]) => key + '=' + encodeURIComponent(value))
     .join('&');
 }
+function pageCopy(name, expansion) {
+  return (expansion && EXPANSION_COPY[name]) || PAGES[name];
+}
+
 function shareTarget(route, page) {
   const name = routeName(route),
     query = shareQuery(name, page);
   return {
-    title: '校园情绪天气 · ' + PAGES[name][0],
+    title: '校园情绪天气 · ' + pageCopy(name, page?._expansionShare)[0],
     path: '/' + name + '?' + query,
     query,
     imageUrl: IMAGE,
@@ -194,20 +207,32 @@ function prepareSharedPage(page, platform, config, route, options = {}) {
   const name = routeName(route);
   page._shareOptions = options;
   const navigate = name === 'pages/tasks/index' ? platform?.navigateTo : platform?.redirectTo;
+  const expansionCloud = expansionCloudReady(config);
+  page._expansionShare = expansionCloud || expansionPreviewReady(config);
+  const previousAccountPage =
+    expansionCloud &&
+    (name.startsWith('pages/review/') ||
+      ['pages/account/index', 'pages/profile/index'].includes(name));
   if (
     isTimelinePreview(platform) ||
-    (name === 'pages/campus/index' && options.fromShare === 'page')
+    previousAccountPage ||
+    (['pages/campus/index', 'pages/me/section/index'].includes(name) &&
+      options.fromShare === 'page')
   ) {
+    const [title, description] = pageCopy(name, page._expansionShare);
     page.setData({
       shareSinglePage: true,
-      sharePageTitle: PAGES[name][0],
-      sharePageDescription: PAGES[name][1],
+      sharePageTitle: title,
+      sharePageDescription: previousAccountPage
+        ? '请从「回顾」或「我的」查看个人记录。'
+        : description,
     });
     return true;
   }
   const needsLogin =
     PRIVATE.has(name) || (name === 'pages/tasks/index' && options.view === 'history');
   if (
+    !expansionCloud &&
     config?.explicitWechatLogin === true &&
     options.fromShare === 'page' &&
     needsLogin &&

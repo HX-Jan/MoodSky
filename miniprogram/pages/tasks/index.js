@@ -18,9 +18,17 @@ const {
   pausePageNavigation,
 } = require('../../modules/system/page-navigation');
 const { createPrivateTaskService } = require('../../modules/tasks/service');
-const { clientCapabilities } = require('../../modules/system/capabilities');
+const {
+  clientCapabilities,
+  expansionPreviewReady,
+  expansionCloudReady,
+} = require('../../modules/system/capabilities');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { syncTab } = require('../../modules/presentation/jiaqi-design');
+const {
+  pullWorkspaceRefresh,
+  finishWorkspaceRefresh,
+} = require('../../modules/expansion/workspace-refresh');
 
 const ERROR_COPY = {
   UNAUTHENTICATED: '游客可以浏览建议；选择、完成、替换、跳过和历史需要登录。',
@@ -31,6 +39,9 @@ const ERROR_COPY = {
 const pageDefinition = {
   ...createAppShare({ route: 'pages/tasks/index' }),
   data: {
+    expansionAvailable: expansionPreviewReady(environment),
+    expansionCloud: expansionCloudReady(environment),
+    campusView: 'campus',
     isExperience: isExperience(environment),
     isDemo: false,
     isCloud: false,
@@ -69,6 +80,10 @@ const pageDefinition = {
         entryQuery,
       )
     ) {
+      return;
+    }
+    if (this.data.expansionCloud || this.data.expansionAvailable) {
+      wx.setNavigationBarTitle?.({ title: '校园' });
       return;
     }
     this._disposed = false;
@@ -135,6 +150,24 @@ const pageDefinition = {
     this.render();
   },
 
+  selectCampusView(event) {
+    const view = event.currentTarget.dataset.view;
+    if ((view === 'campus' || view === 'tasks') && view !== this.data.campusView) {
+      finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
+      this.setData({ campusView: view, partnerProgressContext: null });
+    }
+  },
+
+  openPartnerProgress() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
+    this.setData({ campusView: 'tasks', partnerProgressContext: { focusProgress: true } });
+  },
+
+  onPullDownRefresh() {
+    const selector = this.data.campusView === 'tasks' ? '#partner-workspace' : '#campus-workspace';
+    return pullWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx, selector);
+  },
+
   onShow() {
     if (this.data.shareSinglePage || this._shareLoginRedirected) {
       return;
@@ -174,6 +207,7 @@ const pageDefinition = {
     return this._cloud?.getWorkStatus?.();
   },
   onHide() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     this._hidden = true;
     pausePageNavigation(this);
     this._connectSequence++;
@@ -184,6 +218,7 @@ const pageDefinition = {
   },
 
   onUnload() {
+    finishWorkspaceRefresh(this, typeof wx === 'undefined' ? undefined : wx);
     this._disposed = true;
     this._leaveGuardNeedsSync = true;
     syncLeaveGuard(this, wx, '');
@@ -249,7 +284,7 @@ const pageDefinition = {
           ? '本次任务体验中'
           : '浏览示例建议'
         : authenticated
-          ? '合成账号已登录'
+          ? '正在使用演示账号'
           : '游客浏览',
       toggleLabel: this.data.isExperience
         ? authenticated
