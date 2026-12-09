@@ -194,6 +194,24 @@ async function closeInTransaction(deps, accountId) {
         // failed); the ledger belongs to the executor, not to a retried close.
         throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
       }
+      if (storedJob) {
+        // A pending job written by an older close path may predate the worker's
+        // guard fields. Normalize it here, before disabling the account, so the
+        // worker cannot reject a job this transaction just made unrecoverable.
+        const progress = readProgress(storedJob.progress);
+        if (storedJob.exportAccessRevoked !== true || storedJob.progress === undefined) {
+          const fixed = await jobRef.update({
+            data: {
+              exportAccessRevoked: true,
+              progress,
+              updatedAt: stamp,
+            },
+          });
+          if (fixed.stats?.updated !== 1) {
+            throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
+          }
+        }
+      }
       if (!storedJob) {
         // Guard fields required by domains/cleanup.js: ownerId, a pending state,
         // exportAccessRevoked === true and a per-collection progress map.

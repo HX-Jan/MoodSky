@@ -517,7 +517,7 @@ function createProductionAccountController({
         if (isCurrent()) {
           if (
             result.data?.jobId !== saved.jobId ||
-            !['pending', 'processing', 'completed'].includes(result.data.state)
+            !['pending', 'processing', 'completed', 'failed'].includes(result.data.state)
           ) {
             throw new AppError('INVALID_RESPONSE', '清理进度响应无效。');
           }
@@ -528,7 +528,9 @@ function createProductionAccountController({
             notice:
               result.data.state === 'completed'
                 ? '服务器已完成私人数据清理。'
-                : '服务器正在清理，可继续查询。',
+                : result.data.state === 'failed'
+                  ? '清理暂时失败，服务器会继续重试，可稍后查询。'
+                  : '服务器正在清理，可继续查询。',
           });
         }
       }),

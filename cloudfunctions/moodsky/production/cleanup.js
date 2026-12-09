@@ -13,6 +13,22 @@ const COLLECTIONS = Object.freeze([
   'deletion_markers',
   'place_corrections',
 ]);
+// place_checkins is still marked source-only in database/collections.json. A
+// target that has not deployed it must not wedge every account cleanup. Only a
+// confirmed missing-collection error is skipped; permission and transport
+// failures still abort the job.
+const OPTIONAL_COLLECTIONS = new Set(['place_checkins']);
+const MISSING_COLLECTION_CODE = -502005;
+function isMissingCollection(error) {
+  const code = error?.code ?? error?.errCode;
+  const message = String(error?.errMsg || error?.message || '');
+  return (
+    code === MISSING_COLLECTION_CODE ||
+    code === String(MISSING_COLLECTION_CODE) ||
+    /COLLECTION_NOT_(?:EXIST|FOUND)/i.test(message) ||
+    /collection (?:does not exist|not exist|not found)/i.test(message)
+  );
+}
 const fail = () => {
   throw new AppError('FORBIDDEN', '无法确认此清理任务。');
 };
@@ -25,7 +41,7 @@ function createProductionCleanup({ db, now = () => new Date() }) {
       job._id !== jobId ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(job.ownerId) ||
       job.exportAccessRevoked !== true ||
-      !['pending', 'processing', 'completed'].includes(job.state)
+      !['pending', 'processing', 'completed', 'failed'].includes(job.state)
     ) {
       return fail();
     }
@@ -62,12 +78,20 @@ function createProductionCleanup({ db, now = () => new Date() }) {
       return project(initial.job);
     }
     for (const collection of COLLECTIONS) {
-      const page = await db
-        .collection(collection)
-        .where({ ownerId: initial.job.ownerId })
-        .orderBy('_id', 'asc')
-        .limit(10)
-        .get();
+      let page;
+      try {
+        page = await db
+          .collection(collection)
+          .where({ ownerId: initial.job.ownerId })
+          .orderBy('_id', 'asc')
+          .limit(10)
+          .get();
+      } catch (error) {
+        if (OPTIONAL_COLLECTIONS.has(collection) && isMissingCollection(error)) {
+          continue;
+        }
+        throw error;
+      }
       if (!Array.isArray(page.data) || page.data.length > 10) {
         return fail();
       }
@@ -159,7 +183,7 @@ function createProductionCleanup({ db, now = () => new Date() }) {
     // One page per scheduler run. Repeated runs drain existing jobs without offsets.
     const result = await db
       .collection('cleanup_jobs')
-      .where({ state: db.command.in(['pending', 'processing']) })
+      .where({ state: db.command.in(['pending', 'processing', 'failed']) })
       .orderBy('_id', 'asc')
       .limit(5)
       .get();
