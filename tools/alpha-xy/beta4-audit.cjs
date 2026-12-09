@@ -271,14 +271,31 @@ add(
   '真机授权弹窗与系统设置往返未执行',
 );
 
+const gardenShareFiles = [];
+(function walkGarden(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkGarden(file);
+    } else if (/\.(js|json|wxml)$/.test(entry.name)) {
+      if (/onShareAppMessage|prepareSharedPage|showShareMenu/.test(fs.readFileSync(file, 'utf8'))) {
+        gardenShareFiles.push(path.relative(ROOT, file).split(path.sep).join('/'));
+      }
+    }
+  }
+})(path.join(ROOT, 'miniprogram', 'garden'));
+
 add(
   'SEC-03',
   '分享、二级页（#307）与路由参数零泄漏：fromShare=page 与 shareSinglePage 拦截私人页',
   shareWhitelist && shareNoPrivateParams && privateCopy && sectionGuard && shareSinglePageGuard
     ? '通过（本地代码）'
     : '不通过',
-  'app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage',
-  '真机转发卡片外观与 #307 二级页回退需真机复核',
+  'app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage；小花园（garden）' +
+    (gardenShareFiles.length === 0
+      ? '无任何 onShareAppMessage/prepareSharedPage/showShareMenu，分享路径不适用（0 处入口）'
+      : '分享入口：' + gardenShareFiles.join(', ')),
+  '真机转发卡片外观与 #307 二级页回退需真机复核；小花园本期无分享入口，真机无需覆盖',
 );
 
 const miniprogramFiles = [];
@@ -356,12 +373,33 @@ const remoteHits = nonVendor
   .map((file) => path.relative(ROOT, file));
 const gsapLocal = exists('miniprogram/garden/vendor/gsap-core.js');
 const fontDataUri = /data:font\/woff/.test(read('miniprogram/styles/cute-font.wxss'));
+const cloudSillFiles = [];
+(function walkSill(dir) {
+  if (!fs.existsSync(dir)) {
+    return;
+  }
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkSill(file);
+    } else if (/\.(js|json|wxml|wxss)$/.test(entry.name)) {
+      if (/https?:\/\//.test(fs.readFileSync(file, 'utf8'))) {
+        cloudSillFiles.push(path.relative(ROOT, file).split(path.sep).join('/'));
+      }
+    }
+  }
+})(path.join(ROOT, 'miniprogram', 'components', 'cloud-sill'));
 
 add(
   'SEC-06',
   '离线字体、GSAP 随包与零外网请求',
-  remoteHits.length === 0 && gsapLocal && fontDataUri ? '通过（本地代码）' : '不通过',
-  '非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI',
+  remoteHits.length === 0 && gsapLocal && fontDataUri && cloudSillFiles.length === 0
+    ? '通过（本地代码）'
+    : '不通过',
+  '非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI；components/cloud-sill ' +
+    (cloudSillFiles.length === 0
+      ? '无外网引用（0 处）'
+      : '存在外网引用：' + cloudSillFiles.join(', ')),
   '运行期请求需开发者工具 Network 与真机确认',
 );
 

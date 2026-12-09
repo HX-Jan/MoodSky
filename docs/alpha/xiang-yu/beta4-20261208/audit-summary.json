@@ -3,7 +3,7 @@
   "environmentLabel": "local-static-analysis",
   "scope": "static-only",
   "disclaimer": "静态源码与合成样例审计；不含真机、云函数运行期、微信后台与控制台验证，结论不构成合规测试或验收。",
-  "generatedAt": "2026-12-09T06:52:53.087Z",
+  "generatedAt": "2026-12-09T11:47:30.175Z",
   "auditedFiles": {
     "exportJson": {
       "bytes": 2875,
@@ -113,8 +113,8 @@
       "id": "SEC-03",
       "item": "分享、二级页（#307）与路由参数零泄漏：fromShare=page 与 shareSinglePage 拦截私人页",
       "conclusion": "通过（本地代码）",
-      "evidence": "app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage",
-      "limits": "真机转发卡片外观与 #307 二级页回退需真机复核"
+      "evidence": "app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage；小花园（garden）无任何 onShareAppMessage/prepareSharedPage/showShareMenu，分享路径不适用（0 处入口）",
+      "limits": "真机转发卡片外观与 #307 二级页回退需真机复核；小花园本期无分享入口，真机无需覆盖"
     },
     {
       "id": "SEC-04",
@@ -134,7 +134,7 @@
       "id": "SEC-06",
       "item": "离线字体、GSAP 随包与零外网请求",
       "conclusion": "通过（本地代码）",
-      "evidence": "非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI",
+      "evidence": "非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI；components/cloud-sill 无外网引用（0 处）",
       "limits": "运行期请求需开发者工具 Network 与真机确认"
     }
   ]
