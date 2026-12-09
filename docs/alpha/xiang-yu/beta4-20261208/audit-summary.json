@@ -1,7 +1,9 @@
 {
   "tool": "tools/alpha-xy/beta4-audit.cjs",
   "environmentLabel": "local-static-analysis",
-  "generatedAt": "2026-12-08T08:36:20.527Z",
+  "scope": "static-only",
+  "disclaimer": "静态源码与合成样例审计；不含真机、云函数运行期、微信后台与控制台验证，结论不构成合规测试或验收。",
+  "generatedAt": "2026-12-09T06:52:53.087Z",
   "auditedFiles": {
     "exportJson": {
       "bytes": 2875,
@@ -70,7 +72,10 @@
     "checkInBlocked": "这个地点目前暂停打卡。"
   },
   "clientDbHits": [],
-  "callFunctionFiles": [],
+  "callFunctionFiles": [
+    "miniprogram/services/api.js",
+    "miniprogram/services/expansion-api.js"
+  ],
   "consoleHits": [
     "cloudfunctions\\moodsky\\production\\worker.js:70"
   ],
@@ -115,7 +120,7 @@
       "id": "SEC-04",
       "item": "客户端权限隔离：不得绕过云函数直接读写私人集合",
       "conclusion": "通过（本地代码）",
-      "evidence": "miniprogram 无 wx.cloud.database/.collection(；云调用仅 ",
+      "evidence": "miniprogram 无 wx.cloud.database/.collection(；云调用仅经 miniprogram/services/api.js, miniprogram/services/expansion-api.js",
       "limits": "客户端代码审查，真实云端权限规则需控制台确认"
     },
     {

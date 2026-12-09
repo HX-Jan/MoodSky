@@ -4,6 +4,6 @@
 "SEC-01","微信后台隐私指引与剪贴板声明：真机模拟未声明剪贴板 errno 112 或超时，降级文案清晰、不死锁、不伪造成功","部分通过（代码与单测）","components/mood-workspace/index.js:98-103 errno 112 判定；:902-999 授权 60s、写入 8s、getPrivacySetting 4s 超时；文案「微信隐私指引暂不可用，可长按好友码复制」；tests/expansion-foundation.test.js:446-488 覆盖拒绝/超时/迟到成功","真机需在微信后台删除剪贴板声明后复核 toast 与 `copyCodeStatus`；本机未连接真实账号或设备"
 "SEC-02","拒绝隐私授权后的温和降级：copyCodeStatus 与 toast 一致，无循环弹窗、死锁或偷偷上传","部分通过（代码与单测）","copyFriendCode 仅在 privacy permission is not authorized 时重试一次；声明缺失不重复弹授权；`copyCodeStatus` 与 toast 同源；单测断言 8000ms 迟到成功不显示「已复制」","真机授权弹窗与系统设置往返未执行"
 "SEC-03","分享、二级页（#307）与路由参数零泄漏：fromShare=page 与 shareSinglePage 拦截私人页","通过（本地代码）","app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage","真机转发卡片外观与 #307 二级页回退需真机复核"
-"SEC-04","客户端权限隔离：不得绕过云函数直接读写私人集合","通过（本地代码）","miniprogram 无 wx.cloud.database/.collection(；云调用仅 ","客户端代码审查，真实云端权限规则需控制台确认"
+"SEC-04","客户端权限隔离：不得绕过云函数直接读写私人集合","通过（本地代码）","miniprogram 无 wx.cloud.database/.collection(；云调用仅经 miniprogram/services/api.js, miniprogram/services/expansion-api.js","客户端代码审查，真实云端权限规则需控制台确认"
 "SEC-05","UGC 声明与敏感信息日志：不打印正文、完整请求体、原始 OpenID、runtime.local.json","通过（本地代码）","cloudfunctions/moodsky 非 node_modules 唯一 console 调用：cloudfunctions\moodsky\production\worker.js:70（布尔与计数，无 ID/正文/凭证）","仅静态扫描仓库源码；运行期日志需控制台/云函数日志抽查"
 "SEC-06","离线字体、GSAP 随包与零外网请求","通过（本地代码）","非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI","运行期请求需开发者工具 Network 与真机确认"

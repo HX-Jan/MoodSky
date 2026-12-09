@@ -296,15 +296,17 @@ const clientDbHits = miniprogramFiles
   .filter((file) => /wx\.cloud\.database|\.collection\(/.test(fs.readFileSync(file, 'utf8')))
   .map((file) => path.relative(ROOT, file));
 const callFunctionFiles = miniprogramFiles.filter((file) =>
-  /wx\.cloud\.callFunction/.test(fs.readFileSync(file, 'utf8')),
+  /(?:wx|platform)\.cloud\.callFunction/.test(fs.readFileSync(file, 'utf8')),
 );
+const posix = (file) => path.relative(ROOT, file).split(path.sep).join('/');
+const callFunctionNames = callFunctionFiles.map(posix);
 
 add(
   'SEC-04',
   '客户端权限隔离：不得绕过云函数直接读写私人集合',
   clientDbHits.length === 0 ? '通过（本地代码）' : '不通过',
-  'miniprogram 无 wx.cloud.database/.collection(；云调用仅 ' +
-    callFunctionFiles.map((file) => path.relative(ROOT, file)).join(', '),
+  'miniprogram 无 wx.cloud.database/.collection(；云调用仅经 ' +
+    (callFunctionNames.join(', ') || '（未发现云调用）'),
   '客户端代码审查，真实云端权限规则需控制台确认',
 );
 
@@ -368,6 +370,9 @@ add(
 const summary = {
   tool: 'tools/alpha-xy/beta4-audit.cjs',
   environmentLabel: 'local-static-analysis',
+  scope: 'static-only',
+  disclaimer:
+    '静态源码与合成样例审计；不含真机、云函数运行期、微信后台与控制台验证，结论不构成合规测试或验收。',
   generatedAt: new Date().toISOString(),
   auditedFiles: {
     exportJson: {
@@ -390,7 +395,7 @@ const summary = {
   },
   places: { cases: placeResults, startBlocked, checkInBlocked },
   clientDbHits,
-  callFunctionFiles: callFunctionFiles.map((file) => path.relative(ROOT, file)),
+  callFunctionFiles: callFunctionFiles.map(posix),
   consoleHits,
   remoteHits,
   results,

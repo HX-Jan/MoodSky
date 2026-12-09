@@ -42,7 +42,7 @@ node tests/campus-week-one.test.js
 node scripts/mini-program-package-budget.js
 ```
 
-`beta4-audit.cjs` 连跑两次，`privacy-checklist-results.csv` 逐字节一致；`audit-summary.json` 除 `generatedAt` 外一致。
+`beta4-audit.cjs` 连跑两次，`privacy-checklist-results.csv` 逐字节一致；`audit-summary.json` 除 `generatedAt` 外一致，并以 `scope: "static-only"` 与 `disclaimer` 标明本工具只做静态源码与合成样例审计，不含真机、云函数运行期、微信后台与控制台验证。
 
 ## 3. 结果总览
 
@@ -51,7 +51,7 @@ node scripts/mini-program-package-budget.js
 | 导出内容不含密码/恢复码/OpenID（CLD-03） | JSON 2 篇日记、3 个收藏、2 条任务、3 条打卡、1 个月份装饰；Markdown 计数逐项一致；键名与值扫描 0 命中                                                                                              | `audit-summary.json` 的 `export`、`evidence/export/samples/` |
 | 地点停用（CLD-06）                       | `closed/expired/open/unknown` 四种状态判定正确；新建含暂停地点行动被 FORBIDDEN「这项行动有地点暂停打卡，请重新选择。」；行动内打卡被 FORBIDDEN「这个地点目前暂停打卡。」；历史与回执由仓库测试覆盖 | `audit-summary.json` 的 `places`、`place-pause-audit.md`     |
 | 分享与二级页隔离（SEC-03）               | `shareQuery` 仅 `fromShare/date/month/days/view`；`pages/me/section/index` 与 `pages/campus/index` 分享入口单页化，描述为「请从「回顾」或「我的」查看个人记录。」                                  | `app-share.js:87-127`、`:206-250`                            |
-| 客户端不直连私人集合（SEC-04）           | miniprogram 无 `wx.cloud.database`／`.collection(`，云调用仅 4 个 `callFunction` 入口                                                                                                              | `audit-summary.json` 的 `clientDbHits`                       |
+| 客户端不直连私人集合（SEC-04）           | miniprogram 无 `wx.cloud.database`／`.collection(`；云调用经 `services/api.js` 与 `services/expansion-api.js`，`modules/system/health.js` 只是包装                                                 | `audit-summary.json` 的 `clientDbHits`、`callFunctionFiles`  |
 | 云端日志不含正文/OpenID（SEC-05）        | 非 node_modules 源码只有 `production/worker.js` 一处 `console.info`，输出布尔与计数                                                                                                                | `audit-summary.json` 的 `consoleHits`                        |
 | 零外网与离线资源（SEC-06）               | 非 vendor 源码无 `http(s)://`；GSAP 与字体 data URI 随包                                                                                                                                           | `audit-summary.json` 的 `remoteHits`                         |
 | 包体积                                   | v0.8.0 主包 1,638.7 KiB、garden 1,282.7 KiB，均低于 1,800 KiB；源码守卫退出码 0                                                                                                                    | `package-budget.md`                                          |
