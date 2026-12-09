@@ -9,6 +9,8 @@ const {
   createAccountTransactions,
 } = require('../cloudfunctions/moodsky/stores/account-transaction');
 const { createAccountDomain } = require('../cloudfunctions/moodsky/services/account-candidate');
+const { createProductionDatabase } = require('../cloudfunctions/moodsky/production/database');
+const { withOfflineWxDatabase } = require('./helpers/offline-wx-database');
 
 const OWNER = 'synthetic_cleanup_recovery_owner';
 const JOB = 'synthetic_cleanup_recovery_job';
@@ -164,6 +166,36 @@ test('a failed job with an active owner is reset by a retried close', async () =
   assert.equal(f.inspect()['cleanup_jobs:' + jobId].state, 'pending');
   const result = await drain(createProductionCleanup({ db: f.db }), jobId);
   assert.equal(result.state, 'completed');
+});
+
+test('failed jobs back off until their retry window, then drain on the next tick', async () => {
+  const fixed = new Date('2026-12-09T01:00:00.000Z');
+  const cases = [
+    ['2026-12-09T00:00:00.000Z', { examined: 1, completed: 1, retry: 0 }],
+    ['2026-12-09T00:59:00.000Z', { examined: 0, completed: 0, retry: 0 }],
+  ];
+  for (const [updatedAt, expected] of cases) {
+    await withOfflineWxDatabase(
+      seed({
+        ['cleanup_jobs:' + JOB]: {
+          _id: JOB,
+          ownerId: OWNER,
+          state: 'failed',
+          exportAccessRevoked: true,
+          progress: {},
+          updatedAt,
+        },
+      }),
+      async ({ nativeDb }) => {
+        const result = await createProductionCleanup({
+          db: createProductionDatabase(nativeDb),
+          now: () => fixed,
+        }).tick();
+        assert.deepEqual(result, expected);
+      },
+      { nativeDatabase: true, productionMaintenanceReads: true },
+    );
+  }
 });
 
 test('a failed cleanup job with a disabled owner is retried by the worker', async () => {

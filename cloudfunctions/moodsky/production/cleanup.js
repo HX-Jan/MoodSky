@@ -19,6 +19,17 @@ const COLLECTIONS = Object.freeze([
 // failures still abort the job.
 const OPTIONAL_COLLECTIONS = new Set(['place_checkins']);
 const MISSING_COLLECTION_CODE = -502005;
+const FAILED_RETRY_MS = 5 * 60 * 1000;
+function safeErrorCode(error) {
+  const code = error?.code ?? error?.errCode;
+  if (typeof code === 'string' || typeof code === 'number') {
+    const value = String(code);
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(value)) {
+      return value;
+    }
+  }
+  return 'UNKNOWN';
+}
 function isMissingCollection(error) {
   const code = error?.code ?? error?.errCode;
   const message = String(error?.errMsg || error?.message || '');
@@ -32,7 +43,7 @@ function isMissingCollection(error) {
 const fail = () => {
   throw new AppError('FORBIDDEN', '无法确认此清理任务。');
 };
-function createProductionCleanup({ db, now = () => new Date() }) {
+function createProductionCleanup({ db, now = () => new Date(), logger = null }) {
   async function guard(tx, jobId) {
     const ref = tx.collection('cleanup_jobs').doc(jobId);
     const job = (await ref.get()).data;
@@ -181,28 +192,74 @@ function createProductionCleanup({ db, now = () => new Date() }) {
   }
   async function tick() {
     // One page per scheduler run. Repeated runs drain existing jobs without offsets.
-    const result = await db
+    const active = await db
       .collection('cleanup_jobs')
-      .where({ state: db.command.in(['pending', 'processing', 'failed']) })
+      .where({ state: db.command.in(['pending', 'processing']) })
       .orderBy('_id', 'asc')
       .limit(5)
       .get();
-    if (!Array.isArray(result.data) || result.data.length > 5) {
+    if (!Array.isArray(active.data) || active.data.length > 5) {
       return fail();
     }
+    const jobs = [...active.data];
+    // Failed jobs back off after their previous attempt. They are queried
+    // separately so a page of recently-failed rows cannot hide pending work.
+    if (jobs.length < 5) {
+      const cutoff = new Date(now().getTime() - FAILED_RETRY_MS).toISOString();
+      const failed = await db
+        .collection('cleanup_jobs')
+        .where({ state: 'failed', updatedAt: db.command.lte(cutoff) })
+        .orderBy('_id', 'asc')
+        .limit(5 - jobs.length)
+        .get();
+      if (!Array.isArray(failed.data) || failed.data.length > 5 - jobs.length) {
+        return fail();
+      }
+      jobs.push(...failed.data);
+    }
     const outcomes = [];
-    for (const job of result.data) {
+    const retryCodes = new Set();
+    for (const job of jobs) {
       try {
         outcomes.push((await step(job._id)).state);
-      } catch {
+      } catch (error) {
         outcomes.push('retry');
+        retryCodes.add(safeErrorCode(error));
+        if (job.state === 'failed') {
+          await deferFailed(job);
+        }
       }
+    }
+    if (retryCodes.size && logger && typeof logger.warn === 'function') {
+      logger.warn(
+        JSON.stringify({
+          event: 'moodsky-cleanup-retry',
+          count: outcomes.filter((state) => state === 'retry').length,
+          codes: [...retryCodes],
+        }),
+      );
     }
     return {
       examined: outcomes.length,
       completed: outcomes.filter((state) => state === 'completed').length,
       retry: outcomes.filter((state) => state === 'retry').length,
     };
+  }
+  async function deferFailed(job) {
+    const stamp = now().toISOString();
+    try {
+      await db.runTransaction(async (tx) => {
+        const ref = tx.collection('cleanup_jobs').doc(job._id);
+        const current = (await ref.get()).data;
+        if (!current || current.state !== 'failed') {
+          return;
+        }
+        const attempts = Number.isSafeInteger(current.failureCount) ? current.failureCount + 1 : 1;
+        await ref.update({ data: { updatedAt: stamp, failureCount: attempts } });
+      });
+    } catch {
+      // The next tick retries; a failed backoff write must not fail the batch.
+    }
   }
   return { step, tick };
 }

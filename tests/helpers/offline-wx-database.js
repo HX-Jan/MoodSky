@@ -110,8 +110,17 @@ async function withOfflineWxDatabase(
             assert.ok(Number.isInteger(params.limit) && params.limit >= 1 && params.limit <= 10);
             let matches;
             if (isJobs) {
-              assert.deepEqual(query, { state: { $in: ['pending', 'processing', 'failed'] } });
-              matches = (row) => ['pending', 'processing', 'failed'].includes(row.state);
+              if (query.state && query.state.$in) {
+                assert.deepEqual(query, { state: { $in: ['pending', 'processing'] } });
+                matches = (row) => ['pending', 'processing'].includes(row.state);
+              } else {
+                assert.equal(query.state, 'failed');
+                assert.ok(query.updatedAt && typeof query.updatedAt.$lte === 'string');
+                matches = (row) =>
+                  row.state === 'failed' &&
+                  typeof row.updatedAt === 'string' &&
+                  row.updatedAt <= query.updatedAt.$lte;
+              }
             } else if (isExpiry) {
               assert.deepEqual(Object.keys(query).sort(), ['expiresAt', 'state']);
               assert.deepEqual(Object.keys(query.expiresAt), ['$lte']);

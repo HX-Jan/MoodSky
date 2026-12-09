@@ -52,7 +52,11 @@ function createWorkerEntry({ readConfig, readIdentity, openDatabase }) {
     try {
       const db = openDatabase();
       const expiredExports = await createExportMaintenance({ db })();
-      return { ok: true, expiredExports, ...(await createProductionCleanup({ db }).tick()) };
+      return {
+        ok: true,
+        expiredExports,
+        ...(await createProductionCleanup({ db, logger: console }).tick()),
+      };
     } catch {
       return { ok: false, code: 'RETRY_REQUIRED' };
     }
