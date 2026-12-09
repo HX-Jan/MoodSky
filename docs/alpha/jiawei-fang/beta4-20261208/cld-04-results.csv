@@ -1,0 +1,21 @@
+area,case,status,localEvidence,externalDependency,notes
+close,W6-JF-C01 关闭即停用,local-pass,9 个私人入口 ACCOUNT_DISABLED；公共建议可读,真实云事务,关闭返回 disabled + pending job
+close,W6-JF-C01 旧会话,local-pass,服务端账号门禁先拒绝；重注册用例旧 scope UNAUTHENTICATED,真实客户端会话缓存,sessionRevoked=false 不等于可读私人数据
+cleanup,W6-JF-C02 A 清理后归零,local-pass,每个私人集合 ownerA 行数 0,真实多实例清理,A 仍被 ACCOUNT_DISABLED 拒绝
+cleanup,W6-JF-C02 B 不受影响,local-pass,B 每个集合行数 1；B 偏好可读,真实账号,清理按 ownerId 过滤
+cleanup,W6-JF-C02 公共数据完整,local-pass,task_templates 保留；公共建议关闭后可读,真实公共目录,公共材料不进入个人清理
+cleanup,W6-JF-C02 进度汇总,local-pass,progress 各集合计数和 = COLLECTIONS.length,真实 job 进度,本地 step 完成
+receipt,W6-JF-C03 回执绑定 job,local-pass,错 job/伪造/B 无 token 均 FORBIDDEN,真实回执签名,回执只读本 job
+close,W6-JF-C04 关闭失败,local-pass,账号保持 active；无孤儿 job,真实事务回滚,失败后可重试
+close,W6-JF-C05 重复关闭,local-pass,复用同一 job；清理后仍 completed,真实幂等,不重复入队
+reregister,account-reregistration 旧数据不可达,local-pass,旧导出 FORBIDDEN；旧 scope UNAUTHENTICATED,真实 OPENID,新账号空数据
+reregister,account-reregistration 旧清理不伤新账号,local-pass,旧 job 完成后新写入仍在,真实定时器,旧/新 generation 隔离
+reregister,account-reregistration B 隔离,local-pass,B 日记仍为 SYNTHETIC B,真实账号,A 重注册不影响 B
+campus,campus-personal 公共材料保留,local-pass,places/supportResources/taskTemplates 数量不变,真实校园数据,其他账号行保留
+campus,campus-personal 停用账号可清理,local-pass,acc_off 的私人行被删,真实禁用账号,可信调用方传 accountId
+export,export-account-fence 导出围栏,local-pass,按 owner 与账号状态隔离,真实导出任务,导出不跨账号
+identity,account-identity 无登录进度,local-pass,受限回执无登录可读；错 job/伪造拒绝,真实回执服务,不弹登录
+cloud,真实云 close/export/cleanup,external-pending,未执行,真实云函数/存储,不把本地当云端
+trigger,真实定时器/多实例,external-pending,未执行,真实触发器/并发,本地 step 不等于云端执行
+device,真机停用/切号/弱网,external-pending,未执行,真实设备,第 5 组补验
+console,控制台 0 报错/0 404,external-pending,未执行,微信控制台,负责人补验

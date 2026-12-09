@@ -1,0 +1,10 @@
+date: 2026-12-08 (Asia/Shanghai)
+repo: HX-Jan/MoodSky
+commit: 73508e730ee55396e2c9c828691ae2d690be419d
+version: 0.9.0
+node: v24.15.0
+npm: 11.12.1
+platform: win32 x64
+os: 10.0.26300
+cloud deps: wx-server-sdk 4.0.2, @cloudbase/node-sdk 3.17.2
+mode: local synthetic fixtures + offline wx database; no live cloud

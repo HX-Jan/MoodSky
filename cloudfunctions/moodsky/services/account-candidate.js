@@ -189,10 +189,34 @@ async function closeInTransaction(deps, accountId) {
       if (storedJob && storedJob.ownerId !== accountId) {
         throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
       }
-      if (storedJob && !OPEN_JOB_STATES.includes(storedJob.state)) {
-        // Never overwrite a row the cleanup worker already advanced (completed or
-        // failed); the ledger belongs to the executor, not to a retried close.
-        throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
+      if (storedJob) {
+        const retry = storedJob.state === CLEANUP_FAILED;
+        if (!retry && !OPEN_JOB_STATES.includes(storedJob.state)) {
+          throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
+        }
+        // Normalize a job from an older close attempt before disabling the account.
+        // Keep any previously recorded cleanup progress.
+        const progress = readProgress(storedJob.progress);
+        if (
+          retry ||
+          storedJob.exportAccessRevoked !== true ||
+          storedJob.progress === undefined ||
+          storedJob.progress === null
+        ) {
+          const state = retry ? CLEANUP_PENDING : storedJob.state;
+          const fixed = await jobRef.update({
+            data: {
+              state,
+              exportAccessRevoked: true,
+              progress,
+              updatedAt: stamp,
+            },
+          });
+          if (fixed.stats?.updated !== 1) {
+            throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
+          }
+          storedJob.state = state;
+        }
       }
       if (!storedJob) {
         // Guard fields required by domains/cleanup.js: ownerId, a pending state,

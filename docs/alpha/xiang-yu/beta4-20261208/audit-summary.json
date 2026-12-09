@@ -1,0 +1,143 @@
+{
+  "tool": "tools/alpha-xy/beta4-audit.cjs",
+  "environmentLabel": "local-static-analysis",
+  "scope": "static-only",
+  "disclaimer": "静态源码与合成样例审计；不含真机、云函数运行期、微信后台与控制台验证，结论不构成合规测试或验收。",
+  "generatedAt": "2026-12-09T14:13:47.618Z",
+  "auditedFiles": {
+    "exportJson": {
+      "bytes": 2875,
+      "sha256": "a492f79508cb9b640f6667be46fa9348048e5bf742d35b3a91078f0b8820deab"
+    },
+    "exportMarkdown": {
+      "bytes": 1834,
+      "sha256": "27119c0c787d523c471b19c98cf52cb06dffa333a2885a07e74101933cce75ab"
+    }
+  },
+  "export": {
+    "counts": {
+      "journals": 2,
+      "favorites": 3,
+      "taskHistory": 2,
+      "checkins": 3,
+      "monthDecorations": 1
+    },
+    "markdownCounts": {
+      "journals": 2,
+      "favorites": 3,
+      "taskHistory": 2,
+      "checkins": 3,
+      "monthDecorations": 1
+    },
+    "countsMatch": true,
+    "unexpectedTop": [],
+    "unexpectedData": [],
+    "keyHits": [],
+    "valueHits": []
+  },
+  "places": {
+    "cases": [
+      {
+        "name": "paused",
+        "expected": "closed",
+        "actual": "closed",
+        "ok": true
+      },
+      {
+        "name": "closed-state",
+        "expected": "closed",
+        "actual": "closed",
+        "ok": true
+      },
+      {
+        "name": "expired",
+        "expected": "expired",
+        "actual": "expired",
+        "ok": true
+      },
+      {
+        "name": "verified",
+        "expected": "open",
+        "actual": "open",
+        "ok": true
+      },
+      {
+        "name": "bad-date",
+        "expected": "unknown",
+        "actual": "unknown",
+        "ok": true
+      }
+    ],
+    "startBlocked": "这项行动有地点暂停打卡，请重新选择。",
+    "checkInBlocked": "这个地点目前暂停打卡。",
+    "companionInvitationCreated": true
+  },
+  "clientDbHits": [],
+  "callFunctionFiles": [
+    "miniprogram/services/api.js",
+    "miniprogram/services/expansion-api.js"
+  ],
+  "consoleHits": [
+    "cloudfunctions/moodsky/production/cleanup.js:230",
+    "cloudfunctions/moodsky/production/worker.js:74"
+  ],
+  "remoteHits": [],
+  "results": [
+    {
+      "id": "CLD-03",
+      "item": "我的数据导出：JSON 与 Markdown 同类条目数量一致，且不含密码明文/哈希、恢复码、他人日记正文、原始 OpenID",
+      "conclusion": "通过（本地合成）",
+      "evidence": "journals=2, favorites=3, taskHistory=2, checkins=3, monthDecorations=1; jsonKeys=journals/favorites/taskHistory/preferences/monthDecorations/checkins",
+      "limits": "样例来自 SIMULATED_C2XY 合成账号与本地内存库；真实云端导出与真机领取待 CLD-01/02 外部补验"
+    },
+    {
+      "id": "CLD-06",
+      "item": "后台地点停用：已停用地点标「暂停打卡」且无法打卡，旧记录只读可看",
+      "conclusion": "通过（本地代码与测试）",
+      "evidence": "placeStatus=paused:closed/closed-state:closed/expired:expired/verified:open/bad-date:unknown; soloStartBlocked=这项行动有地点暂停打卡，请重新选择。; checkInBlocked=这个地点目前暂停打卡。; companionInvitationCreated=true",
+      "limits": "界面文案与红点需真机确认；历史记录只读由 tests/manual-campus-checkin.test.js 的「retired place keeps its owner history」用例覆盖"
+    },
+    {
+      "id": "SEC-01",
+      "item": "微信后台隐私指引与剪贴板声明：真机模拟未声明剪贴板 errno 112 或超时，降级文案清晰、不死锁、不伪造成功",
+      "conclusion": "部分通过（代码与单测）",
+      "evidence": "components/mood-workspace/index.js:98-103 errno 112 判定；:902-999 授权 60s、写入 8s、getPrivacySetting 4s 超时；文案「微信隐私指引暂不可用，可长按好友码复制」；tests/expansion-foundation.test.js:446-488 覆盖拒绝/超时/迟到成功",
+      "limits": "真机需在微信后台删除剪贴板声明后复核 toast 与 `copyCodeStatus`；本机未连接真实账号或设备"
+    },
+    {
+      "id": "SEC-02",
+      "item": "拒绝隐私授权后的温和降级：copyCodeStatus 与 toast 一致，无循环弹窗、死锁或偷偷上传",
+      "conclusion": "部分通过（代码与单测）",
+      "evidence": "copyFriendCode 仅在 privacy permission is not authorized 时重试一次；声明缺失不重复弹授权；`copyCodeStatus` 与 toast 同源；单测断言 8000ms 迟到成功不显示「已复制」",
+      "limits": "真机授权弹窗与系统设置往返未执行"
+    },
+    {
+      "id": "SEC-03",
+      "item": "分享、二级页（#307）与路由参数零泄漏：fromShare=page 与 shareSinglePage 拦截私人页",
+      "conclusion": "通过（本地代码）",
+      "evidence": "app-share.js:87-127 shareQuery 仅 fromShare/date/month/days/view；:206-250 me/section 与 campus 分享单页化并给出固定文案；:174-205 parseShareReturn 白名单；pages/me/section/index.js onLoad 先 prepareSharedPage；小花园（garden）无任何 onShareAppMessage/prepareSharedPage/showShareMenu，分享路径不适用（0 处入口）",
+      "limits": "真机转发卡片外观与 #307 二级页回退需真机复核；小花园本期无分享入口，真机无需覆盖"
+    },
+    {
+      "id": "SEC-04",
+      "item": "客户端权限隔离：不得绕过云函数直接读写私人集合",
+      "conclusion": "通过（本地代码）",
+      "evidence": "miniprogram 无 wx.cloud.database/.collection(；云调用仅经 miniprogram/services/api.js, miniprogram/services/expansion-api.js",
+      "limits": "客户端代码审查，真实云端权限规则需控制台确认"
+    },
+    {
+      "id": "SEC-05",
+      "item": "UGC 声明与敏感信息日志：不打印正文、完整请求体、原始 OpenID、runtime.local.json",
+      "conclusion": "通过（本地代码）",
+      "evidence": "cloudfunctions/moodsky 维护与清理日志位置：cloudfunctions/moodsky/production/cleanup.js:230, cloudfunctions/moodsky/production/worker.js:74（布尔、计数和固定错误码；清理日志由定向测试检查）",
+      "limits": "仅静态扫描仓库源码；运行期日志需控制台/云函数日志抽查"
+    },
+    {
+      "id": "SEC-06",
+      "item": "离线字体、GSAP 随包与零外网请求",
+      "conclusion": "通过（本地代码）",
+      "evidence": "非 vendor 源码无 http(s):// 引用；gsap-core.js 与 NOTICE.txt 本地随包；cute-font.wxss 字体为 base64 data URI；components/cloud-sill 无外网引用（0 处）",
+      "limits": "运行期请求需开发者工具 Network 与真机确认"
+    }
+  ]
+}
