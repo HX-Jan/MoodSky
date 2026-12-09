@@ -1,4 +1,4 @@
-# Beta Blog #4: Privacy Boundaries and the Account Lifecycle
+# Group 9 Beta Sprint Log 4: Privacy Boundaries and the Account Lifecycle (0.9.0)
 
 Beta 4 added no new pages. We went back over three boundaries: what can leave through sharing or export, which private entrances must close after account closure, and what happens to other people's data and public material during cleanup. This pass produced local, static and synthetic evidence only — no device, no real cloud function and no WeChat console were involved. The device and cloud tracks are listed separately in section 6.
 
