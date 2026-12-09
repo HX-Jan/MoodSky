@@ -189,9 +189,28 @@ async function closeInTransaction(deps, accountId) {
       if (storedJob && storedJob.ownerId !== accountId) {
         throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
       }
+      if (storedJob && storedJob.state === CLEANUP_FAILED) {
+        // A failed job can belong to an account that is still active (for example,
+        // the old store path failed the disable). A retried close is the only
+        // recovery signal, so reset that same deterministic job instead of
+        // refusing forever; completed jobs still belong to the executor.
+        const progress = readProgress(storedJob.progress);
+        const reset = await jobRef.update({
+          data: {
+            state: CLEANUP_PENDING,
+            exportAccessRevoked: true,
+            progress,
+            updatedAt: stamp,
+          },
+        });
+        if (reset.stats?.updated !== 1) {
+          throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
+        }
+        storedJob.state = CLEANUP_PENDING;
+      }
       if (storedJob && !OPEN_JOB_STATES.includes(storedJob.state)) {
-        // Never overwrite a row the cleanup worker already advanced (completed or
-        // failed); the ledger belongs to the executor, not to a retried close.
+        // Never overwrite a row the cleanup worker already advanced (completed);
+        // the ledger belongs to the executor, not to a retried close.
         throw new AppError(ERROR_CODES.CONFLICT, RETRY_MESSAGE);
       }
       if (storedJob) {

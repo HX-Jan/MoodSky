@@ -128,6 +128,44 @@ test('a pending deterministic job without guard fields is repaired before the ac
   assert.equal(result.state, 'completed');
 });
 
+test('a failed job with an active owner is reset by a retried close', async () => {
+  const owner = OWNER;
+  const jobId = jobIdFor(owner);
+  const f = databaseFixture({
+    ['accounts:' + owner]: {
+      _id: owner,
+      identityKind: 'wechat-hmac-v1',
+      status: 'active',
+      journalLayout: 'deterministic-days-v1',
+      operationFence: 0,
+      exportEpoch: 0,
+    },
+    ['cleanup_jobs:' + jobId]: {
+      _id: jobId,
+      ownerId: owner,
+      state: 'failed',
+      exportAccessRevoked: true,
+      progress: {},
+    },
+  });
+  const domain = createAccountDomain({
+    store: {},
+    transactions: createAccountTransactions(f.db),
+    issueCleanupReceipt: () => 'synthetic_receipt',
+    readCleanupJob: async () => null,
+  });
+  const closed = await domain.handle({
+    action: 'account.close',
+    payload: { confirm: 'CLOSE' },
+    actor: { accountId: owner },
+    requestId: 'req_cleanup_failed_retry',
+  });
+  assert.equal(closed.cleanup.jobId, jobId);
+  assert.equal(f.inspect()['cleanup_jobs:' + jobId].state, 'pending');
+  const result = await drain(createProductionCleanup({ db: f.db }), jobId);
+  assert.equal(result.state, 'completed');
+});
+
 test('a failed cleanup job with a disabled owner is retried by the worker', async () => {
   const f = databaseFixture(
     seed({
