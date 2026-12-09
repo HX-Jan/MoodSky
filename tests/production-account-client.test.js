@@ -258,3 +258,22 @@ test('production transport sends account binding to the formal function and reje
   });
   await assert.rejects(pending, (error) => error.code === 'UNAUTHENTICATED');
 });
+test('a failed cleanup state is shown as retryable instead of INVALID_RESPONSE', async () => {
+  const f = fixture({
+    submit: async () => ({
+      ok: true,
+      data: {
+        accountStatus: 'disabled',
+        cleanup: { jobId: 'synthetic_cleanup', state: 'pending' },
+        receipt: 'synthetic_receipt',
+      },
+    }),
+    cleanupStatus: async (jobId) => ({ ok: true, data: { jobId, state: 'failed' } }),
+  });
+  await f.controller.load();
+  await f.controller.close();
+  await f.controller.cleanupStatus();
+  assert.equal(f.latest().closure.state, 'failed');
+  assert.match(f.latest().notice, /重试/);
+  f.controller.dispose();
+});

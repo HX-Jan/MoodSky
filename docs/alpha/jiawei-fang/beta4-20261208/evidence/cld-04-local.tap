@@ -1,0 +1,269 @@
+TAP version 13
+# Subtest: JF01-A01 first trusted entry provisions one account and a repeat entry reuses it
+ok 1 - JF01-A01 first trusted entry provisions one account and a repeat entry reuses it
+  ---
+  duration_ms: 1.2692
+  type: 'test'
+  ...
+# Subtest: JF01-A02 missing trusted identity is rejected before any account read
+ok 2 - JF01-A02 missing trusted identity is rejected before any account read
+  ---
+  duration_ms: 0.4582
+  type: 'test'
+  ...
+# Subtest: JF01-A03 concurrent first entries leave exactly one account behind
+ok 3 - JF01-A03 concurrent first entries leave exactly one account behind
+  ---
+  duration_ms: 1.2959
+  type: 'test'
+  ...
+# Subtest: JF01-A04 a disabled account stays disabled and is never rebuilt as active
+ok 4 - JF01-A04 a disabled account stays disabled and is never rebuilt as active
+  ---
+  duration_ms: 0.1895
+  type: 'test'
+  ...
+# Subtest: JF01-A05 without first-login provisioning the gate answers UNAUTHENTICATED
+ok 5 - JF01-A05 without first-login provisioning the gate answers UNAUTHENTICATED
+  ---
+  duration_ms: 0.1366
+  type: 'test'
+  ...
+# Subtest: JF01-A06 payload identity fields are rejected before any account read
+ok 6 - JF01-A06 payload identity fields are rejected before any account read
+  ---
+  duration_ms: 0.2527
+  type: 'test'
+  ...
+# Subtest: JF01-A07 an account row without an internal id cannot become an actor
+ok 7 - JF01-A07 an account row without an internal id cannot become an actor
+  ---
+  duration_ms: 0.1148
+  type: 'test'
+  ...
+# Subtest: JF01-A08 the shipped entry keeps trusted private requests NOT_IMPLEMENTED without wired adapters
+ok 8 - JF01-A08 the shipped entry keeps trusted private requests NOT_IMPLEMENTED without wired adapters
+  ---
+  duration_ms: 0.1079
+  type: 'test'
+  ...
+# Subtest: JF03-B01 cleanup progress without a receipt is forbidden, not a login prompt
+ok 9 - JF03-B01 cleanup progress without a receipt is forbidden, not a login prompt
+  ---
+  duration_ms: 0.1782
+  type: 'test'
+  ...
+# Subtest: JF03-B02 a restricted cleanup_status receipt passes the gate without any login
+ok 10 - JF03-B02 a restricted cleanup_status receipt passes the gate without any login
+  ---
+  duration_ms: 0.2152
+  type: 'test'
+  ...
+# Subtest: JF03-B03 a receipt issued for another permission is refused
+ok 11 - JF03-B03 a receipt issued for another permission is refused
+  ---
+  duration_ms: 0.099
+  type: 'test'
+  ...
+# Subtest: JF03-B04 a receipt never acts as a login and never revives a disabled account
+ok 12 - JF03-B04 a receipt never acts as a login and never revives a disabled account
+  ---
+  duration_ms: 0.3931
+  type: 'test'
+  ...
+# Subtest: explicit re-registration gives an empty owner and scope; old requests, exports and cleanup cannot reach the new account
+ok 13 - explicit re-registration gives an empty owner and scope; old requests, exports and cleanup cannot reach the new account
+  ---
+  duration_ms: 23.5637
+  type: 'test'
+  ...
+# Subtest: concurrent confirmations and a lost response reuse one new account without clearing its later writes
+ok 14 - concurrent confirmations and a lost response reuse one new account without clearing its later writes
+  ---
+  duration_ms: 3.2228
+  type: 'test'
+  ...
+# Subtest: a second closure creates another empty generation and rejects stale confirmations or close recovery from the first
+ok 15 - a second closure creates another empty generation and rejects stale confirmations or close recovery from the first
+  ---
+  duration_ms: 2.9042
+  type: 'test'
+  ...
+# Subtest: registration requires this invocation identity, explicit confirmation and its own closed-account scope
+ok 16 - registration requires this invocation identity, explicit confirmation and its own closed-account scope
+  ---
+  duration_ms: 0.7915
+  type: 'test'
+  ...
+# Subtest: failure between new-account creation and routing update rolls back both sides
+ok 17 - failure between new-account creation and routing update rolls back both sides
+  ---
+  duration_ms: 2.7664
+  type: 'test'
+  ...
+# Subtest: locked SDK runs re-registration and old cleanup with distinct owner scopes offline
+ok 18 - locked SDK runs re-registration and old cleanup with distinct owner scopes offline
+  ---
+  duration_ms: 39.903
+  type: 'test'
+  ...
+# Subtest: locked SDK task history starts empty after registration even while the old history still exists
+ok 19 - locked SDK task history starts empty after registration even while the old history still exists
+  ---
+  duration_ms: 7.3321
+  type: 'test'
+  ...
+# Subtest: export collects only the server-supplied owner and projects private fields
+ok 20 - export collects only the server-supplied owner and projects private fields
+  ---
+  duration_ms: 6.9147
+  type: 'test'
+  ...
+# Subtest: a second account cannot read the first account data
+ok 21 - a second account cannot read the first account data
+  ---
+  duration_ms: 0.3783
+  type: 'test'
+  ...
+# Subtest: cleanup is idempotent, owner-scoped and keeps shared campus material
+ok 22 - cleanup is idempotent, owner-scoped and keeps shared campus material
+  ---
+  duration_ms: 0.4286
+  type: 'test'
+  ...
+# Subtest: cleanup runs for a disabled account resolved by the caller
+ok 23 - cleanup runs for a disabled account resolved by the caller
+  ---
+  duration_ms: 0.1999
+  type: 'test'
+  ...
+# Subtest: an absent trusted account is rejected instead of exporting everyone
+ok 24 - an absent trusted account is rejected instead of exporting everyone
+  ---
+  duration_ms: 0.5636
+  type: 'test'
+  ...
+# Subtest: synthetic snapshot isolation permits disjoint writes without undoing another transaction commit
+ok 25 - synthetic snapshot isolation permits disjoint writes without undoing another transaction commit
+  ---
+  duration_ms: 30.4066
+  type: 'test'
+  ...
+# Subtest: export creation cannot commit a new job from an active snapshot after account disablement
+ok 26 - export creation cannot commit a new job from an active snapshot after account disablement
+  ---
+  duration_ms: 5.0647
+  type: 'test'
+  ...
+# Subtest: export creation rereads its sources after a concurrent account-fenced source mutation
+ok 27 - export creation rereads its sources after a concurrent account-fenced source mutation
+  ---
+  duration_ms: 2.0716
+  type: 'test'
+  ...
+# Subtest: new export jobs require an existing valid account fence and never initialize legacy account metadata
+ok 28 - new export jobs require an existing valid account fence and never initialize legacy account metadata
+  ---
+  duration_ms: 1.7908
+  type: 'test'
+  ...
+# Subtest: locked SDK fence-write failure rolls back export creation and preserves the original retry
+ok 29 - locked SDK fence-write failure rolls back export creation and preserves the original retry
+  ---
+  duration_ms: 3.0978
+  type: 'test'
+  ...
+# Subtest: sixteen same-ID export callers create one job and advance the account fence only once
+ok 30 - sixteen same-ID export callers create one job and advance the account fence only once
+  ---
+  duration_ms: 8.2452
+  type: 'test'
+  ...
+# Subtest: export snapshot consistency ignores unrelated operation-fence advances when all source versions remain equal
+ok 31 - export snapshot consistency ignores unrelated operation-fence advances when all source versions remain equal
+  ---
+  duration_ms: 0.399
+  type: 'test'
+  ...
+# Subtest: JF05-W4-10 a target environment without task_checkin_links still completes production cleanup
+ok 32 - JF05-W4-10 a target environment without task_checkin_links still completes production cleanup
+  ---
+  duration_ms: 49.2033
+  type: 'test'
+  ...
+# Subtest: JF05-W4-11 permission and network failures on an existing collection abort cleanup
+    # Subtest: PERMISSION_DENIED
+    ok 1 - PERMISSION_DENIED
+      ---
+      duration_ms: 2.8266
+      type: 'test'
+      ...
+    # Subtest: network failure
+    ok 2 - network failure
+      ---
+      duration_ms: 2.1824
+      type: 'test'
+      ...
+    1..2
+ok 33 - JF05-W4-11 permission and network failures on an existing collection abort cleanup
+  ---
+  duration_ms: 5.46
+  type: 'test'
+  ...
+# Subtest: JF05-W4-12 candidate cleanup still deletes only the closing owner links
+ok 34 - JF05-W4-12 candidate cleanup still deletes only the closing owner links
+  ---
+  duration_ms: 1.7341
+  type: 'test'
+  ...
+# Subtest: JF05-W4-13 production cleanup never references the candidate collection
+ok 35 - JF05-W4-13 production cleanup never references the candidate collection
+  ---
+  duration_ms: 3.3007
+  type: 'test'
+  ...
+# Subtest: W6-JF-P01 preferences stay owner-scoped and a partial write never resets the other field
+ok 36 - W6-JF-P01 preferences stay owner-scoped and a partial write never resets the other field
+  ---
+  duration_ms: 9.7768
+  type: 'test'
+  ...
+# Subtest: W6-JF-C01 close disables the account, revokes private access and enqueues one job
+ok 37 - W6-JF-C01 close disables the account, revokes private access and enqueues one job
+  ---
+  duration_ms: 5.8963
+  type: 'test'
+  ...
+# Subtest: W6-JF-C02 cleanup removes only the closing owner and B plus public data stay intact
+ok 38 - W6-JF-C02 cleanup removes only the closing owner and B plus public data stay intact
+  ---
+  duration_ms: 6.3394
+  type: 'test'
+  ...
+# Subtest: W6-JF-C03 a progress receipt only reads the job it was issued for
+ok 39 - W6-JF-C03 a progress receipt only reads the job it was issued for
+  ---
+  duration_ms: 0.6422
+  type: 'test'
+  ...
+# Subtest: W6-JF-C04 a failed close commit leaves the account active and no orphan job
+ok 40 - W6-JF-C04 a failed close commit leaves the account active and no orphan job
+  ---
+  duration_ms: 1.0505
+  type: 'test'
+  ...
+# Subtest: W6-JF-C05 repeated close reuses one job before and after cleanup
+ok 41 - W6-JF-C05 repeated close reuses one job before and after cleanup
+  ---
+  duration_ms: 0.9352
+  type: 'test'
+  ...
+1..41
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 513.7255
