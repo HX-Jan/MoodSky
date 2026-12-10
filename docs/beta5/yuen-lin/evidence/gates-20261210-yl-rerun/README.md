@@ -25,7 +25,7 @@
 | 6    | `git status --short`                                                                                                                                                                   | 仅本次新增的未跟踪证据目录；无源码改动                                                                                                        | [06-git-status.txt](06-git-status.txt)                       |
 | 7    | `node` 调用 `scripts/mini-program-package-budget.js` 的测量函数                                                                                                                        | main **1,561.3 KiB**、garden **1,541.3 KiB**，上限 1,800 KiB/包；均通过                                                                       | [07-package-budget.txt](07-package-budget.txt)               |
 
-补充：PR #323 的 GitHub Actions `quality` 检查在预跑 head 上通过（1m11s），在推送复核证据后的 head `8e962ad` 上通过（51s，run 48501274953），记录见 [08-pr323-ci-checks.txt](08-pr323-ci-checks.txt)。该 CI 证明文档分支的通用质量检查通过，不替代本目录在 `fe8bac0` 上的产品门禁实跑。
+补充：PR #323 的 GitHub Actions `quality` 检查在预跑 head 通过（1m11s），在推送复核证据后的 head `8e962ad` 通过（51s，run 48501274953），在记录 head `97ee97d` 通过（53s，run 48501587985），记录见 [08-pr323-ci-checks.txt](08-pr323-ci-checks.txt)。该 CI 证明文档分支的通用质量检查通过，不替代本目录在 `fe8bac0` 上的产品门禁实跑。
 
 ## 三、与 Linghan 预跑（12/10）对照
 

@@ -10,7 +10,7 @@
 ## 一、已核对通过
 
 1. **范围**：`git diff fe8bac0..ab58601` 仅新增 `docs/beta5/**` 14 个文件，无产品源码、接口、数据库或云配置改动，符合功能冻结纪律。
-2. **CI**：PR #323 的 GitHub Actions `quality` 通过（1m11s，run 48493828561 / job 148971049288）。
+2. **CI**：PR #323 的 GitHub Actions `quality` 在预跑 head 通过（1m11s，run 48493828561 / job 148971049288），在复核证据 head `8e962ad` 通过（51s，run 48501274953），在记录 head `97ee97d` 通过（53s，run 48501587985）。
 3. **预跑门禁**：我在独立克隆、`fe8bac0` detached HEAD 复跑同一组命令，结果与预跑一致：定向 36/36、`npm run check` 1,863/1,863、`team:check:production` 8/8、`git diff --check` 干净。证据见 `docs/beta5/yuen-lin/evidence/gates-20261210-yl-rerun/README.md`。
 4. **缺陷台账 P2–P4**：逐条回链到 `docs/beta2/zhifeng-dai/bug-cards.md`、`docs/beta2/yifan/02-leave-guard-review.md`、`docs/beta2/yifan/04-wxml-wxss-review.md`、`docs/beta3/qinghan-zhang/retest-beta-p3-01.md`、`docs/beta3/junhan-huang/review-findings.csv`、`docs/beta4/beta-blog-04.md` 与 #320/#321/#322；状态与证据一致。
 5. **Smoke 清单结构**：36 项与执行方案逐条对应；结果列留空，未提前填 PASS；triage 模板与演示清单可直接用于 12/11–12/12。
@@ -67,4 +67,4 @@
 - [x] 台账逐条回链
 - [x] 区分本地/离线/模拟器/真机/云端
 - [x] 未把未执行项写成通过
-- [ ] 待用户确认后，将可公开的复核意见发到 PR #323
+- [x] 已发布到 PR #323（2026-12-10，review 6276016917：https://github.com/HX-Jan/MoodSky/pull/323#pullrequestreview-6276016917）
