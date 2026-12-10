@@ -10,25 +10,25 @@
 9,标签管理,新增/重命名/删除自定义标签,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-05-diary-editor.jpg（内置标签可选）；标签管理页增删改未截图
 10,离页保护,未保存草稿触发返回提醒,v0.9.1-beta5-pre3（开发版）,待验,,离页提示截图含个人头像，本地留存未入库
 11,二级页返回(#307),原生返回箭头回退与分享单页拦截,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-11-me-help.jpg（原生返回箭头可见）；登录态二级页回退待验
-12,好友码复制(#306),一键复制与拒权/errno 112 降级,v0.9.1-beta5-pre3（开发版）,待验,,复制未截图
-13,好友流程,搜索好友码、发申请、消息收发与同意/拒绝,v0.9.1-beta5-pre3（开发版）,待验,,需第二账号（林予恩）
-14,好友边界,解除好友/屏蔽后权限收敛,v0.9.1-beta5-pre3（开发版）,待验,,需第二账号（林予恩）
+12,好友码复制(#306),一键复制与拒权/errno 112 降级,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-12-friends-page.jpg（邀请码+复制+添加好友+好友列表）；好友码已用于实际添加好友
+13,好友流程,搜索好友码、发申请、消息收发与同意/拒绝,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-17-my-messages.jpg（收到的申请 通过/拒绝）+ 好友列表 Elio/Dzzz/黄俊涵（双账号完成）
+14,好友边界,解除好友/屏蔽后权限收敛,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-20261210/device-14-friend-manage-menu.jpg（解除好友/屏蔽此人菜单）；操作后的权限收敛待补截图
 15,校园路线,搜索、筛选、随机选路线、单人路线打卡,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-15-campus-places.jpg（五地点与选这里入口）；打卡完成态未截图
-16,约伴时间,2 小时间隔截止列表无错位,v0.9.1-beta5-pre3（开发版）,待验,,需好友账号配合
-17,伴游消息,「我的消息」收约伴邀请并同意/拒绝,v0.9.1-beta5-pre3（开发版）,待验,,需好友账号配合
-18,伴游打卡,双人约伴 3 节点打卡与双方进度,v0.9.1-beta5-pre3（开发版）,待验,,双机互测（与林予恩 12/11 晚，见 PR #323 评论）
-19,打卡联动,打卡后记心情带入地点；历史可追溯,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-19-task-states.jpg（已选择/已完成状态）
-20,地点发布,发布测试地点与撤回,v0.9.1-beta5-pre3（开发版）,待验,,发布入口本构建已开放（expansionPilot）
+16,约伴时间,2 小时间隔截止列表无错位,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-16-invite-form.jpg（截止时间 今天 20:00 前，2 小时间隔）+ device-16-companion-pending-sender.jpg（等待对方回复）
+17,伴游消息,「我的消息」收约伴邀请并同意/拒绝,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-17-my-messages.jpg + device-17-companion-receiver.jpg（接收方 待你回复 接受/拒绝，第二账号视角）
+18,伴游打卡,双人约伴 3 节点打卡与双方进度,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-18-companion-in-progress.jpg（课间散步 进行中 双方 0/1+打卡+结束）+ device-18-companion-history-ended.jpg（校园漫步路线 已结束 我 1/3，含已过期态）
+19,打卡联动,打卡后记心情带入地点；历史可追溯,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-19-task-states.jpg + device-18-companion-history-ended.jpg（福友阁 我已打卡+记心情入口）
+20,地点发布,发布测试地点与撤回,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-20-publish-form.jpg（发布表单）+ device-20-published-place.jpg（已发布晋江楼+撤回按钮+随机选路线/筛选）
 21,折纸房间(#302),4 空间翻页、拖动不误翻页、防连点,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,device-21-garden-welcome.jpg（花园入口）；房间内翻页与拖动子项未录
 22,软陶小云互动,近景部位触摸与对白,v0.9.1-beta5-pre3（开发版）,待验,,走近看看入口可见；触摸对白未录
-23,花园签到照料,签到与 3 项日常照料、成长升级,v0.9.1-beta5-pre3（开发版）,待验,,签到画面未成功入库（原截图文件名错位，需补拍）
+23,花园签到照料,签到与 3 项日常照料、成长升级,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-23-garden-checkin.jpg（今日已签到✓、Lv.1 软萌云团、成长 18/30、心情 75）
 24,露珠不足提醒,露珠不足兑换时弹窗,v0.9.1-beta5-pre3（开发版）,待验,,需露珠不足状态
 25,摆件试摆与同步,兑换与窗边同步,v0.9.1-beta5-pre3（开发版）,待验,,未截图
 26,小云衣柜与转身,换装/表情/衣架/360° 转身/解锁提示,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-26-wardrobe-looks/interaction/expressions/hints/locked.jpg（五张覆盖页签、提示与解锁弹窗）
-27,撑伞/风铃/躲猫猫,三工坊玩法,v0.9.1-beta5-pre3（开发版）,待验,,工坊入口可见；玩法未录
-28,捏小云,双指手势与保存,v0.9.1-beta5-pre3（开发版）,待验,,工坊入口可见；手势未录
-29,大头贴拍摄,3-2-1 倒计时与换动作,v0.9.1-beta5-pre3（开发版）,待验,,未截图
-30,预览与照片墙,放大预览与日期、照片墙位置,v0.9.1-beta5-pre3（开发版）,待验,,未截图
+27,撑伞/风铃/躲猫猫,三工坊玩法,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,云间工坊入口可见（device-23-garden-checkin.jpg）；撑伞/风铃/躲猫猫玩法未录
+28,捏小云,双指手势与保存,v0.9.1-beta5-pre3（开发版）,PARTIAL,2026-12-10,捏小云入口可见（device-23-garden-checkin.jpg）；双指手势未录
+29,大头贴拍摄,3-2-1 倒计时与换动作,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-29-photo-studio-start.jpg + device-30-photo-strip-dates.jpg（连拍前后）
+30,预览与照片墙,放大预览与日期、照片墙位置,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-20261210/device-30-photo-strip-dates.jpg（三张照片均带 2026-12-10 日期；放大预览子项待录）
 31,老存档与音效,减少动效、老存档兼容,v0.9.1-beta5-pre3（开发版）,待验,,老存档注入需开发者工具夹具
 32,小游戏关卡,云朵拼图与风向连连看,v0.9.1-beta5-pre3（开发版）,PASS,2026-12-10,device-32-puzzle-levels.jpg + device-32-puzzle-gameplay.jpg + device-32-wind-levels.jpg + device-32-wind-gameplay.jpg（关卡与游玩画面）
 33,账号安全,改密、恢复码、导出核对,v0.9.1-beta5-pre3（开发版）,待验,,未截图

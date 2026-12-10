@@ -12,3 +12,7 @@
 | sim-beta5-03-universe-calendar.png | pages/universe/index | 「天气宇宙」显示小花园入口与回顾服务未连接提示。月历画面待补。 |
 | sim-beta5-04-me.png                | pages/me/index       | 「我的」页：本地演示账号态                                     |
 | sim-beta5-06-garden-foldroom.png   | garden/index         | 小花园入口的温室引导和「进花园」按钮。房间翻页待实测。         |
+
+## 第二轮真机截图（19:23-19:31，双账号）
+
+第二轮使用两个真实账号（本人 + eun/黄俊涵）覆盖好友/约伴/发布流程，共 13 张，文件名 device-18/16/20/14/17/23/29/30 系列，均已按实际内容命名。两轮合计 40 张。

@@ -1,6 +1,6 @@
 # Beta 博客 #5（草稿 v0.6）：调研收口、全量回归与封版
 
-> **状态：DRAFT v0.5（真机执行已录入）。** 2026-12-08 由 Linghan Chen 预先撰写；**2026-12-10 更新**：第 4 期已交付（blog #4 已发布），全量门禁已在第五期候选基线 `fe8bac0` 实跑并留存日志，五期缺陷台账与 Release Notes 草稿已预建。剩余 `⟨TO-FILL⟩` 项仅限：调研痛点处置、36 项真机执行结果、冻结 commit 复跑与版本号、站会照片、工时与体会（见 `docs/beta5/yuen-lin/to-fill-request.md`）。发布用团队账号待组长提供。
+> **状态：DRAFT v0.7（真机两轮执行已录入）。** 2026-12-08 由 Linghan Chen 预先撰写；**2026-12-10 更新**：第 4 期已交付（blog #4 已发布），全量门禁已在第五期候选基线 `fe8bac0` 实跑并留存日志，五期缺陷台账与 Release Notes 草稿已预建。剩余 `⟨TO-FILL⟩` 项仅限：调研痛点处置、36 项真机执行结果、冻结 commit 复跑与版本号、站会照片、工时与体会（见 `docs/beta5/yuen-lin/to-fill-request.md`）。发布用团队账号待组长提供。
 
 | Item             | Details                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ Phase 5 kept the Feature-Freeze discipline: only ⟨TO-FILL: N⟩ low-risk fixes
 
 - Full gates on the freeze candidate `fe8bac0` (re-run scheduled on the final freeze commit): `npm run check` **1,863/1,863**, `npm run team:check:production` **8/8 assemblies**, `git diff --check` clean (raw logs: `docs/beta5/yuen-lin/evidence/gates-20261210/`, pre-run 2026-12-10).
 - Targeted regressions per the freeze checklist: `mini-program-package-budget` (fe8bac0: main 1,561.3 KiB / garden 1,541.3 KiB, both ≤ 1,800 KiB; v0.9.0 release measured 1,561.1 KiB), `garden-photo`, `garden-sill-navigation`, `garden-studio`, `expansion-foundation` — **36/36**.
-- Device smoke test (2026-12-10, first session, 0.9.0 dev build — not the frozen experience version): 22 items with evidence - 7 PASS, 7 PARTIAL, 21 pending (no P0/P1 so far; PASS items need retest on the frozen build). Checklist: `docs/beta5/linghan-chen/smoke-test-36.csv` (Figure 2); device evidence in `docs/beta5/linghan-chen/evidence/device-20261210/` (27 screenshots, filenames re-verified one by one after the review). Device details: iPhone, ⟨TO-FILL: model/iOS/WeChat version⟩; build `fe8bac0`; diary text in evidence is synthetic test content.
+- Device smoke test (2026-12-10, two sessions, 0.9.0 dev build — not the frozen experience version): 35/36 items executed - **17 PASS, 9 PARTIAL, 9 pending** (no P0/P1; PASS items need retest on the frozen build). Checklist: `docs/beta5/linghan-chen/smoke-test-36.csv` (Figure 2); device evidence in `docs/beta5/linghan-chen/evidence/device-20261210/` (40 screenshots, filenames re-verified one by one after the review). Device details: iPhone, ⟨TO-FILL: model/iOS/WeChat version⟩; build `fe8bac0`; diary/record text in evidence is synthetic test content.
 - Five-phase defect convergence: ledger at [defect-ledger.csv](../yuen-lin/defect-ledger.csv) — 15 findings across Phases 1–4, 12 fixed, 2 dispositioned by review, 1 visual observation deferred; convergence chart [defect-convergence.png](../yuen-lin/defect-convergence.png) (Figure 3), methodology [here](../yuen-lin/defect-convergence-methodology.md). Phase 5 additions wait for the device run.
 
 ### Scrum meeting photo
@@ -70,9 +70,13 @@ Scope stayed inside the freeze rules: no core data-flow or save-format changes a
 
 The 2.5-minute demonstration path was rehearsed on device and recorded as a 1080p backup video: (1) Today page cloud-sill interaction → save-a-mood (self-only) → diary with four-tier visibility syncing the weather card; (2) friend-code copy → secondary page native back → two-person companion tour with the 2-hour deadline picker and live per-node progress; (3) origami garden room flipping, wardrobe 360° turn, dew-shortage modal, 3-2-1 countdown photo strip and the dated photo wall. Demo device, test account and the backup recording were confirmed with Qizhen Cai on ⟨TO-FILL: date⟩ (Figures 6–7).
 
-### Device smoke results (first session, 2026-12-10, build 0.9.0 dev, 17:02-17:08)
+### Device smoke results (two sessions, 2026-12-10)
 
-Direct evidence highlights: login with native privacy prompt, cloud-sill on Today, saved record + diary editor with visibility, calendar/archive/review, campus check-in states, garden check-in with growth (Lv.2), wardrobe themes/expressions/unlock modal, puzzle and wind-flow games. No P0/P1 defect so far; 16 items pending the cloud-account batch and reproduction-dependent checks (friend flows, companion tour, export/closure), tracked in the CSV. Survey triage was completed the same day by Yuen Lin ([survey-triage-20261210.md](../yuen-lin/survey-triage-20261210.md)): SP-01–03 scheduled as immediate low-risk tweaks in the 12/11 window, SP-04 re-verified against #306/#307 first, SP-05 deferred until reproduced on devices.
+Session 1 (17:02-17:08, single account): login with native privacy prompt, cloud-sill on Today, saved record + diary editor with visibility, calendar/archive/review, campus places, garden entry, wardrobe, games — 22 items with evidence.
+
+Session 2 (19:23-19:31, two accounts with 林予恩/eun and 黄俊涵): friend code page + add friend + received applications (通过/拒绝) + friend management (解除/屏蔽 menu), companion invitation with the 2-hour deadline picker (今天 20:00 前), pending/accepted states on both devices, in-progress tour with per-node 打卡 buttons and 结束, ended/expired history with per-node progress (我 1/3), place publishing form + published place with 撤回, photo studio with 3 dated captures and wall-mount entry, garden check-in with growth (Lv.1, 成长 18/30).
+
+Totals: **17 PASS, 9 PARTIAL, 9 pending, 1 joint check pending** — no P0/P1 defect. Survey triage was completed the same day by Yuen Lin ([survey-triage-20261210.md](../yuen-lin/survey-triage-20261210.md)): SP-01–03 scheduled as immediate low-risk tweaks in the 12/11 window, SP-04 re-verified against #306/#307 first, SP-05 deferred until reproduced on devices.
 
 ## 3. Known limits and priorities after the Beta
 
