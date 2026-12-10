@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" viewBox="0 0 900 460" role="img" aria-labelledby="chartTitle chartDesc">
+  <title id="chartTitle">MoodSky Beta 五期缺陷收敛曲线（P1–P4 实测，P5 待执行）</title>
+  <desc id="chartDesc">截至 2026-12-10，P1 至 P4 共发现 15 条缺陷，已修复 12 条、销项 2 条、观察待验 1 条；P5 数据待 12/11–12/12 执行后登记。</desc>
+  <rect width="900" height="460" fill="#fbf9f4"/>
+
+  <text x="50" y="38" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="21" font-weight="700" fill="#222">MoodSky Beta 五期缺陷收敛（P1–P4 实测，P5 待执行）</text>
+  <text x="50" y="62" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="12.5" fill="#666">口径：defect-ledger.csv 条目数；关闭 = 已修复 + 已销项；不按严重度加权；P5 不预估</text>
+
+  <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="12.5" fill="#444">
+    <line x1="50" y1="84" x2="78" y2="84" stroke="#3b6ea5" stroke-width="3"/>
+    <circle cx="64" cy="84" r="4" fill="#3b6ea5"/>
+    <text x="86" y="88">累计发现</text>
+
+    <line x1="200" y1="84" x2="228" y2="84" stroke="#2f6f4e" stroke-width="3"/>
+    <circle cx="214" cy="84" r="4" fill="#2f6f4e"/>
+    <text x="236" y="88">累计关闭（修复+销项）</text>
+
+    <line x1="430" y1="84" x2="458" y2="84" stroke="#b5543f" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <circle cx="444" cy="84" r="4" fill="#b5543f"/>
+    <text x="466" y="88">累计未关闭</text>
+  </g>
+
+  <rect x="670" y="110" width="170" height="240" fill="#f0ece2"/>
+  <line x1="670" y1="110" x2="670" y2="350" stroke="#c8c1b2" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="755" y="130" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="11.5" fill="#8a8172" text-anchor="middle">未执行窗口</text>
+
+  <g stroke="#ddd8cc" stroke-width="1">
+    <line x1="90" y1="350" x2="830" y2="350"/>
+    <line x1="90" y1="292.5" x2="830" y2="292.5"/>
+    <line x1="90" y1="235" x2="830" y2="235"/>
+    <line x1="90" y1="177.5" x2="830" y2="177.5"/>
+    <line x1="90" y1="120" x2="830" y2="120"/>
+  </g>
+  <g stroke="#e9e4d8" stroke-width="1">
+    <line x1="160" y1="120" x2="160" y2="350"/>
+    <line x1="300" y1="120" x2="300" y2="350"/>
+    <line x1="440" y1="120" x2="440" y2="350"/>
+    <line x1="580" y1="120" x2="580" y2="350"/>
+    <line x1="740" y1="120" x2="740" y2="350"/>
+  </g>
+
+  <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="11.5" fill="#777" text-anchor="end">
+    <text x="78" y="354">0</text>
+    <text x="78" y="296.5">4</text>
+    <text x="78" y="239">8</text>
+    <text x="78" y="181.5">12</text>
+    <text x="78" y="124">16</text>
+  </g>
+  <text x="30" y="235" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#777" text-anchor="middle" transform="rotate(-90 30 235)">累计条目数</text>
+  <text x="460" y="405" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="12" fill="#777" text-anchor="middle">Beta 期次</text>
+
+  <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="12.5" fill="#555" text-anchor="middle">
+    <text x="160" y="370" font-weight="600">P1</text>
+    <text x="160" y="386" font-size="10.5" fill="#888">12/03–04</text>
+    <text x="300" y="370" font-weight="600">P2</text>
+    <text x="300" y="386" font-size="10.5" fill="#888">12/05–06</text>
+    <text x="440" y="370" font-weight="600">P3</text>
+    <text x="440" y="386" font-size="10.5" fill="#888">12/06–07</text>
+    <text x="580" y="370" font-weight="600">P4</text>
+    <text x="580" y="386" font-size="10.5" fill="#888">12/08–09</text>
+    <text x="740" y="370" font-weight="600">P5</text>
+    <text x="740" y="386" font-size="10.5" fill="#888">12/11–12</text>
+  </g>
+
+  <polyline points="160,278.125 300,220.625 440,191.875 580,134.375" fill="none" stroke="#3b6ea5" stroke-width="3"/>
+  <polyline points="160,278.125 300,220.625 440,206.25 580,148.75" fill="none" stroke="#2f6f4e" stroke-width="3"/>
+  <polyline points="160,350 300,350 440,335.625 580,335.625" fill="none" stroke="#b5543f" stroke-width="2.5" stroke-dasharray="6 4"/>
+
+  <g fill="#3b6ea5">
+    <circle cx="160" cy="278.125" r="5"/>
+    <circle cx="300" cy="220.625" r="5"/>
+    <circle cx="440" cy="191.875" r="5"/>
+    <circle cx="580" cy="134.375" r="5"/>
+  </g>
+  <g fill="#2f6f4e">
+    <circle cx="160" cy="278.125" r="5"/>
+    <circle cx="300" cy="220.625" r="5"/>
+    <circle cx="440" cy="206.25" r="5"/>
+    <circle cx="580" cy="148.75" r="5"/>
+  </g>
+  <g fill="#b5543f">
+    <circle cx="160" cy="350" r="4.5"/>
+    <circle cx="300" cy="350" r="4.5"/>
+    <circle cx="440" cy="335.625" r="4.5"/>
+    <circle cx="580" cy="335.625" r="4.5"/>
+  </g>
+
+  <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">
+    <g fill="#3b6ea5">
+      <text x="160" y="266">5</text>
+      <text x="300" y="208">9</text>
+      <text x="440" y="179">11</text>
+      <text x="580" y="122">15</text>
+    </g>
+    <g fill="#2f6f4e">
+      <text x="160" y="300">5</text>
+      <text x="300" y="242">9</text>
+      <text x="440" y="228">10</text>
+      <text x="580" y="171">14</text>
+    </g>
+    <g fill="#b5543f" text-anchor="start">
+      <text x="594" y="340">1</text>
+      <text x="454" y="340">1</text>
+      <text x="314" y="345">0</text>
+      <text x="174" y="345">0</text>
+    </g>
+  </g>
+
+  <g fill="#b9b2a4">
+    <circle cx="740" cy="134.375" r="5" fill="#fbf9f4" stroke="#3b6ea5" stroke-width="2" stroke-dasharray="3 2"/>
+    <circle cx="740" cy="148.75" r="5" fill="#fbf9f4" stroke="#2f6f4e" stroke-width="2" stroke-dasharray="3 2"/>
+    <circle cx="740" cy="335.625" r="4.5" fill="#fbf9f4" stroke="#b5543f" stroke-width="2" stroke-dasharray="3 2"/>
+  </g>
+  <text x="740" y="326" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="10.5" fill="#8a8172" text-anchor="middle">待登记</text>
+
+  <text x="90" y="423" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="11.5" fill="#8a8172">注：BETA-P3-02（折页镜像方向）为观察待验，待 smoke #21 真机评估；P5 数据待调研与 36 项 Smoke Test 后登记，不预估。</text>
+  <text x="90" y="441" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="10.5" fill="#9b9486">数据源：docs/beta5/yuen-lin/defect-ledger.csv · 统计与绘制：Yuen Lin · 2026-12-10 · 预跑基线 fe8bac0</text>
+</svg>
