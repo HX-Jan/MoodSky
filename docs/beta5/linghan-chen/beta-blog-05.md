@@ -56,7 +56,7 @@ Phase 5 kept the Feature-Freeze discipline: only ⟨TO-FILL: N⟩ low-risk fixes
 
 ### Overall project progress
 
-All five Beta phases completed on schedule: Phase 1 froze `v0.8.0` on 12/04, Phases 2–3 finished the record-chain and social/garden deep testing (blogs #2/#3), Phase 4 covered cloud consistency, privacy compliance and device compatibility ([blog #4](https://bbs.csdn.net/topics/620642143)), and Phase 5 closed the survey loop and froze the release. The gate history stayed green on every phase baseline; the per-package budget guard introduced in Phase 1 (`scripts/mini-program-package-budget.js`) blocked no regression in Phases 2–5.
+All five Beta phases are scheduled to complete by December 12 (final numbers ⟨TO-FILL⟩): Phase 1 froze `v0.8.0` on 12/04, Phases 2–3 finished the record-chain and social/garden deep testing (blogs #2/#3), Phase 4 covered cloud consistency, privacy compliance and device compatibility ([blog #4](https://bbs.csdn.net/topics/620642143)), and Phase 5 closed the survey loop and froze the release. The gate history stayed green on every phase baseline; the per-package budget guard introduced in Phase 1 (`scripts/mini-program-package-budget.js`) blocked no regression in Phases 2–5.
 
 ### Burn-up chart
 

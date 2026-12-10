@@ -16,7 +16,7 @@
 
 1. 博客 #5 全框架与双人分工信息（课程表头、成员学号/账号、五期引用链接）。
 2. 36 项终验清单骨架（依据《总览手册》第五期条目逐条转写）。
-3. 第五期门禁执行顺序备忘（`cloud:prepare` → 定向单测 → `check` → `team:check:production` → `git diff --check`，与总览手册 3.3 节一致）。
+3. 第五期门禁执行顺序备忘——**先环境准备再跑检查**（按复核意见补充，缺云函数依赖时 check 会误报失败）：`npm ci` → `npm ci --prefix cloudfunctions/moodsky` → `npm run setup` → `npm run cloud:prepare` → 定向单测 → `npm run check` → `npm run team:check:production` → `git diff --check`。
 
 **12/10 更新（第 4 期已交付，基线更新为 `fe8bac0` = #322 整合，#318 已并入主干）**，以下已完成：
 
