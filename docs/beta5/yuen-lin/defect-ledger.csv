@@ -1,0 +1,17 @@
+期次,编号,来源/发现人,模块,描述,严重度,处理,状态,复核证据,来源记录
+P1,BETA-P1-01,第一组实测（外部记录；由 Xiang Hong / Qizhen Chen 汇总）,好友与剪贴板,好友码不能复制（隐私弹窗竞态跳过剪贴板写入）,P1,#303/#306 加固并发锁、超时与 errno 112 降级,已修复,SOC-01 回归；tests/expansion-foundation.test.js,docs/beta3/qinghan-zhang/soc-results.csv；PR #303/#306
+P1,BETA-P1-02,第一组实测（外部记录）,mood-workspace,好友约伴截止时间选择太少且 18:00 误显示 17:59,P1,#303 改为 2 小时间隔并修正格式化,已修复,SOC-05 回归；deadline-ui 审查通过,docs/beta3/qinghan-zhang/soc-results.csv；PR #303
+P1,BETA-P1-03,第一组实测（外部记录）,校园约伴,校园漫步路线无法打卡且看不到进度、邀请永远 pending,P1,#303/#316 打通消息入口、双方独立打卡与进度展示,已修复,SOC-06 真机回归（beta3）,docs/beta3/qinghan-zhang/soc-results.csv；PR #303/#316
+P1,BETA-P1-04,第一组实测（外部记录）,小花园,露珠不足购买装扮时缺少明确提醒,P2,#305 弹窗写明差额与获取途径,已修复,GAR-02 回归,docs/beta3/qinghan-zhang/gar-results.csv；PR #305
+P1,BETA-P1-05,第一组实测（外部记录）,小花园,大头贴指引不清、照片墙位置不便、照片缺日期,P2,#305 3-2-1 倒计时、点击放大、照片墙移位、日期水印,已修复,GAR-05 回归；老存档兼容 GAR-08,docs/beta3/qinghan-zhang/gar-results.csv；PR #305
+P2,BETA-P2-01,Zhifeng Dai,小云窗台,游客点窗台快捷入口没有反馈,P2,#311 增加登录提示并阻止游客跳转,已修复,REC-11 回归,docs/beta2/zhifeng-dai/bug-cards.md；PR #311
+P2,BETA-P2-02,Yifan Ji,离页保护,微信解除原生离页保护失败后后续同步可能直接返回,P1,#311 记录待重试状态并模拟重试,已修复,REC-12 真机待验（smoke #10）,docs/beta2/zhifeng-dai/bug-cards.md；docs/beta2/yifan/02-leave-guard-review.md；PR #311
+P2,BETA-P2-03,Zhifeng Dai,记录二级页,记录二级页没有登录后回跳入口,P3,源码核对按既有流程销项,已销项,审查记录 docs/beta2/yifan,docs/beta2/yifan/02-leave-guard-review.md
+P2,BETA-P2-04,Zhifeng Dai,布局,怀疑首页底部导航遮住正文,P3,确认无底部胶囊且有安全区留白,已销项,审查记录 docs/beta2/yifan,docs/beta2/yifan/04-wxml-wxss-review.md
+P3,BETA-P3-01,Qinghan Zhang,校园约伴,个人打卡后地点暂停误拦好友邀请,P1,#316 邀请与打卡分离校验,已修复,SOC-06/07 回归；integration 复测,docs/beta3/qinghan-zhang/retest-beta-p3-01.md；PR #316
+P3,BETA-P3-02,Junhan Huang,折纸动画,fold-direction 镜像方向视觉观察,低,观察项；列真机手感评估,观察待验,smoke #21 真机执行时登记,docs/beta3/junhan-huang/review-findings.csv；docs/beta5/linghan-chen/smoke-test-36.csv
+P4,BETA-P4-01,Jiawei Fang,云端清理,缺少可选集合的结构化检测,P1,#321 明确缺集合错误码并保留重试,已修复,CLD-04 本地 43/43；integration 复测,docs/beta4/beta-blog-04.md；PR #320/#321/#322；tests/week4-jf05-cleanup-recovery.test.js
+P4,BETA-P4-02,Jiawei Fang,云端清理,旧清理任务失败后不再推进,P1,#321 修复旧任务并按固定窗口重试失败任务,已修复,同上,docs/beta4/beta-blog-04.md；PR #321/#322；tests/week4-jf05-cleanup-recovery.test.js
+P4,BETA-P4-03,Jiawei Fang,云端清理,清理日志字段不固定（存在泄漏风险面）,P1,#321 固定日志事件、计数与错误码（SEC-05 配套）,已修复,同上,docs/beta4/beta-blog-04.md；PR #321/#322
+P4,BETA-P4-04,Jiawei Fang,mood-workspace,清理空进度与客户端状态展示缺陷,P2,#321 补空进度修复与客户端状态,已修复,同上,docs/beta4/beta-blog-04.md；PR #321/#322；tests/production-account-client.test.js
+P5,BETA-P5-xx,"待登记（12/09 中期调研已收，5 个 Top 痛点已分诊）",待定,"调研痛点小修与 36 项真机 Smoke Test 新发现；改进项在确认可复现缺陷后才计入条目",待定,"12/11–12/12 执行时登记；分诊见 survey-triage-20261210.csv",待执行,"smoke-test-36.csv + survey-triage-20261210.csv + 正式调研报告","docs/beta5/linghan-chen/smoke-test-36.csv；docs/beta5/yuen-lin/survey-triage-20261210.md"

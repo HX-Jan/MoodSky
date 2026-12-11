@@ -1443,19 +1443,20 @@ Component({
           this.setData({ cloudHealth: { summary: health.message || '暂时无法读取云端版本。' } });
           return;
         }
-        const comparable = Boolean(CLIENT_BUILD && health.buildCommit && health.version);
-        const sameBuild =
-          comparable && CLIENT_BUILD === health.buildCommit && APP_VERSION === health.version;
+        let summary = '构建号缺失，无法比较';
+        if (health.version && health.version !== APP_VERSION) {
+          summary = '与客户端版本不一致';
+        } else if (health.configured !== true) {
+          summary = '云服务配置尚未确认';
+        } else if (CLIENT_BUILD && health.buildCommit && health.version) {
+          summary = CLIENT_BUILD === health.buildCommit ? '与客户端同一构建' : '与客户端构建不一致';
+        }
         this.setData({
           cloudHealth: {
             version:
               (health.version || '未知') +
               (health.buildCommit ? ' (' + health.buildCommit.slice(0, 7) + ')' : ''),
-            summary: comparable
-              ? sameBuild
-                ? '与客户端同一构建'
-                : '与客户端构建不一致'
-              : '构建号缺失，无法比较',
+            summary,
           },
         });
       });
