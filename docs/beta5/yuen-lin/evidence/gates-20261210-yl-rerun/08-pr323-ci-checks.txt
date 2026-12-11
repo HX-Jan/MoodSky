@@ -1,0 +1,7 @@
+# PR #323 Yuen Lin 复核与 CI 记录（2026-12-10）
+
+review: https://github.com/HX-Jan/MoodSky/pull/323#pullrequestreview-6276016917
+
+quality	pass	1m11s	https://github.com/HX-Jan/MoodSky/actions/runs/48493828561/job/148971049288	pre-run head ab58601
+quality	pass	51s	https://github.com/HX-Jan/MoodSky/actions/runs/48501274953/job/148995912778	evidence head 8e962ad
+quality	pass	53s	https://github.com/HX-Jan/MoodSky/actions/runs/48501587985/job/148996934718	record head 97ee97d

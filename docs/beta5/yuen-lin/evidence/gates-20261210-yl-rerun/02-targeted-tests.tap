@@ -1,0 +1,44 @@
+✔ expansion journal scopes multiple entries by actor, retains stable order and verifies retries (3.0709ms)
+✔ custom tag libraries are private and edits preserve text on existing journal entries (0.7882ms)
+✔ campus search combines route and place keywords with non-overlapping duration filters (0.3291ms)
+✔ the local demo restores tags per synthetic account without restoring entries (0.6592ms)
+✔ four weather-card policies apply to detail and list without exposing private fields (1.2954ms)
+✔ an offline service denies external publication until explicitly allowed (0.2855ms)
+✔ friend invitations and both participants must complete their own check-in before completion (0.6993ms)
+✔ password candidate verifies independent identity, single-use recovery and revoked sessions (500.5346ms)
+✔ all five built-in routes retain solo progress and enforce companion cancellation, refusal and expiry (1.8116ms)
+✔ the preview stays closed for production and keeps synthetic actors isolated when enabled (0.3369ms)
+✔ the existing tabs share one actor through friend invitations, check-ins, journals and weather cards (19.6442ms)
+✔ blocking hides both public cards and does not transfer the right to unblock (0.3925ms)
+✔ card versions follow source edits, place removal, and audience removals (0.4494ms)
+✔ single-account quotas enforce each ceiling and expired activities release slots (7.3746ms)
+✔ calendar uses saved time, with day counts, month filtering, and deletion fallback (0.3584ms)
+✔ declined requests cool down, reciprocal requests connect, and profiles use preset values (0.3588ms)
+✔ writing a diary applies all four audiences and shares structured fields only (0.8834ms)
+✔ editing a quick note can attach a card, sync a visit and withdraw it by changing visibility (0.4503ms)
+✔ synchronizing a legacy journal keeps card IDs and private notes while withdrawing duplicate shares (0.3401ms)
+✔ the booth counts down for each saved pose and a retake needs a fresh replacement confirmation (1.9575ms)
+✔ leaving the booth cancels a pending shutter before the next visit (1.1526ms)
+✔ a camera touch during the countdown leaves the selected pose and timer alone (0.4504ms)
+✔ queued workshop, object and camera taps wait for a room fold to finish (0.1889ms)
+✔ sill links and the parent journal button contend for one navigation lock (1.1411ms)
+✔ trying a look preserves expression and saved clothes until the mixed outfit is confirmed (7.2498ms)
+✔ v1 migration retains furniture, currency, star discovery and the unfinished game without writing on read (0.6908ms)
+✔ invalid costumes, fabricated notes and malformed photo strips cannot be saved (0.8178ms)
+✔ three framed snapshots preserve the photographed costume, weather, shape and layout (0.3538ms)
+✔ all 27 phrases have a deterministic playable reply and hide-and-seek uses the current garden and costume (0.3881ms)
+✔ old outfits, hangers and photos acquire defaults without changing the stored V2 record (0.5077ms)
+✔ garden accepts dated and legacy undated frames together and rejects impossible dates (0.2955ms)
+✔ prop shortfalls and locked outfits give visible feedback before and after selecting a position (0.6881ms)
+✔ three timed exposures capture live poses, preview both strips, and cancel on lifecycle shutdown (1.0579ms)
+✔ source size follows app.json and counts each file once (6.4761ms)
+✔ the budget reports every overflowing package and its largest files in order (4.3083ms)
+✔ source at the safety threshold passes (3.1203ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 698.8436

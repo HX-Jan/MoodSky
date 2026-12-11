@@ -1,0 +1,10 @@
+门禁独立复跑环境记录（Yuen Lin）
+时间：2026-12-10 15:28–15:32（Asia/Shanghai, UTC+08:00）
+运行提交：fe8bac02957cbe9e762c28f1942f5c06c3abd80f（main，0.9.0 + Beta 2/3/4 修复整合 #313/#316/#317/#322）
+分支状态：detached HEAD（隔离克隆 E:\MoodSky\beta5-yuen-lin-work；未修改产品源码）
+操作系统：Microsoft Windows 11 家庭版 中文版 10.0.26300
+Node：v24.16.0（仓库 engines >=24 <25；Linghan 预跑为 v24.18.0，均满足约束）
+npm：11.13.0
+Git：2.54.0.windows.1
+PowerShell：5.1.26100.9818
+CPU：Intel Core i7-14650HX
