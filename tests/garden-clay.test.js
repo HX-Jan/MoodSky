@@ -48,10 +48,19 @@ test('fold navigation wraps, ignores repeat taps during a fold, and honors reduc
     },
   };
   assert.equal(step(0, -1), 3);
-  view.unfoldTo(1);
-  view.unfoldTo(2);
+  view.selectRoom({ currentTarget: { dataset: { index: 1 } } });
+  view.selectRoom({ currentTarget: { dataset: { index: 2 } } });
   assert.equal(view.data.roomIndex, 1);
   assert.equal(view.data.foldFrom, 0);
+  view.closeFold();
+  const { foldFrame } = require('../miniprogram/garden/paper-fold');
+  view.roomDoor();
+  assert.equal(view.data.roomIndex, 3);
+  assert.deepEqual(view.data.foldFrame, foldFrame(0, 1));
+  view.closeFold();
+  view.roomDoor();
+  assert.equal(view.data.roomIndex, 0);
+  assert.deepEqual(view.data.foldFrame, foldFrame(0, -1));
   view.closeFold();
   view.data.save.quiet = true;
   view.roomDoor();
@@ -231,4 +240,24 @@ test('the window sill drops its reusable canvas buffers on detach', (t) => {
     keys.map((key) => view[key]),
     keys.map(() => null),
   );
+});
+
+test('the garden template exposes room selection and selected clay and photo actions', () => {
+  const { readFileSync } = require('node:fs');
+  const template = readFileSync(require.resolve('../miniprogram/garden/index.wxml'), 'utf8');
+  assert.match(
+    template,
+    /wx:for="{{rooms}}"[^\n]+bindtap="selectRoom"[^\n]+aria-pressed="{{index === roomIndex}}"/,
+  );
+  for (const [state, options] of [
+    ['clayShape', ['bread', 'bunny', 'round']],
+    ['photoPose', ['sit', 'listen', 'laugh']],
+  ]) {
+    for (const option of options) {
+      assert.ok(
+        template.includes('class="{{' + state + " === '" + option + "' ? 'active' : ''}}\""),
+      );
+      assert.ok(template.includes('aria-pressed="{{' + state + " === '" + option + '\'}}"'));
+    }
+  }
 });

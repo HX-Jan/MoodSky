@@ -7,6 +7,7 @@ const config = require('../../config/environment.local');
 const { getWorkspace } = require('../../modules/expansion/workspace-client');
 const { activeGardenKey } = require('../../modules/garden/storage-key');
 const { cloudSessionState } = require('../../services/session-state');
+const { vibrateLight } = require('../../modules/system/haptics');
 const { model } = require('../../modules/garden/clay-model');
 const { render } = require('../../modules/garden/clay-render');
 const windowsillProps = [
@@ -92,6 +93,9 @@ Component({
     ...actionMethods,
     wornOutfit() {
       return this.data.outfit || this._saved || {};
+    },
+    onWearReaction() {
+      vibrateLight(wx, { quiet: Boolean(this.wornOutfit().quiet) });
     },
     refresh() {
       if (!this._live) {
@@ -248,6 +252,7 @@ Component({
       this._lastTime = now;
       clearTimeout(this._relax);
       this.setData({ said: line, reaction: zone });
+      vibrateLight(wx, { quiet: Boolean(save.quiet) });
       this.paint();
       this._relax = setTimeout(() => {
         this.setData({ reaction: '' });

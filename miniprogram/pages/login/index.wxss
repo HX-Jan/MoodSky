@@ -211,6 +211,11 @@ page {
   background: transparent;
   font-size: 26rpx;
 }
+.expansion-login .password-toggle {
+  margin: 0 0 0 auto;
+  padding: 0 10rpx;
+  font-weight: 600;
+}
 @media (max-width: 340px) {
   .expansion-login-page {
     padding-left: 26rpx;

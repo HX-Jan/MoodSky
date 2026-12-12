@@ -29,6 +29,7 @@ const pageDefinition = {
   ...createAppShare({ route: 'pages/login/index' }),
   data: {
     agreed: false,
+    showPassword: false,
     passwordMode: 'login',
     nicknameLimit: NICKNAME_LIMIT,
     independentLogin: expansionCloudReady(environment) || passwordPreview,
@@ -90,7 +91,12 @@ const pageDefinition = {
   onPasswordMode(event) {
     const mode = event.currentTarget.dataset.mode;
     if (!this.data.wechatLoginBusy && ['login', 'register', 'recover'].includes(mode)) {
-      this.setData({ passwordMode: mode, passwordNotice: '' });
+      this.setData({ passwordMode: mode, passwordNotice: '', showPassword: false });
+    }
+  },
+  onTogglePassword() {
+    if (!this.data.wechatLoginBusy) {
+      this.setData({ showPassword: !this.data.showPassword });
     }
   },
   async onPasswordSubmit(event) {
@@ -126,6 +132,7 @@ const pageDefinition = {
       if (mode !== 'recover') {
         this.workspace.accept(result);
       }
+      this.setData({ showPassword: false });
       if (result.recoveryCode) {
         this.setData({ recoveryCode: result.recoveryCode });
         if (!this._hidden) {
@@ -529,6 +536,7 @@ const pageDefinition = {
     if (this.data.independentLogin) {
       this.setData({
         agreed: false,
+        showPassword: false,
         passwordFormKey: (this.data.passwordFormKey || 0) + 1,
       });
     }
@@ -550,6 +558,7 @@ const pageDefinition = {
   onUnload() {
     this._passwordContinue = null;
     if (this.data.independentLogin) {
+      this.setData({ showPassword: false });
       syncLeaveGuard(this, wx, '');
     }
     this._passwordAttempt = null;

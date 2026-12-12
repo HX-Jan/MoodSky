@@ -2,6 +2,7 @@ const config = require('../config/environment.local');
 const { getWorkspace } = require('../modules/expansion/workspace-client');
 const { cloudSessionState } = require('../services/session-state');
 const { activeGardenKey } = require('../modules/garden/storage-key');
+const { vibrateLight } = require('../modules/system/haptics');
 const { isTimelinePreview } = require('../modules/share/app-share');
 const { scenes, items, levels, getLevel } = require('./catalogue');
 const {
@@ -50,6 +51,13 @@ function present(save) {
     level?.kind === 'puzzle'
       ? [2, 0, 3, 1].map((i) => ({ i, used: save.round.tiles[i], label: corners[i] }))
       : [];
+  const levelProgress = { puzzle: { cleared: 0, total: 0 }, wind: { cleared: 0, total: 0 } };
+  const book = levels.map((level) => {
+    const found = save.cleared.includes(level.id);
+    levelProgress[level.kind].total += 1;
+    levelProgress[level.kind].cleared += Number(found);
+    return { ...level, found };
+  });
   return {
     save,
     ...studio.options(save),
@@ -64,7 +72,8 @@ function present(save) {
       label: slots[i],
       item: items.find((item) => item.id === id) || null,
     })),
-    book: levels.map((l) => ({ ...l, found: save.cleared.includes(l.id) })),
+    book,
+    levelProgress,
   };
 }
 const freshView = {
@@ -280,6 +289,7 @@ Page({
         { nurtureNotice },
       )
     ) {
+      vibrateLight(wx, { quiet: Boolean(this.data.save?.quiet) });
       this.showEffect({ effect: action });
     }
   },
@@ -558,6 +568,7 @@ Page({
     }
     if (done) {
       this.setData({ screen: 'result', result: { ...level, reward } });
+      vibrateLight(wx, { quiet: Boolean(this.data.save?.quiet) });
       if (this.data.save.sound) {
         this.ring();
       }

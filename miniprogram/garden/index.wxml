@@ -119,6 +119,9 @@
         </view>
       </view>
       <view class="room-nav"><button id="prev-room" data-step="-1" aria-label="上一间" bindtap="turnRoom">‹</button><text class="room-name">{{rooms[roomIndex].name}}</text><button id="next-room" data-step="1" aria-label="下一间" bindtap="turnRoom">›</button><button id="room-door" class="room-door" bindtap="roomDoor">{{roomIndex===3?'回小屋':'去云岛'}}</button></view>
+      <view class="room-dots">
+        <button wx:for="{{rooms}}" wx:key="id" id="room-dot-{{index}}" class="room-dot {{index === roomIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="selectRoom" disabled="{{folding}}" aria-label="{{'切换到' + item.name}}" aria-pressed="{{index === roomIndex}}"><view class="room-dot-mark" /></button>
+      </view>
       <view wx:if="{{skyMenu}}" class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" data-id="{{item.id}}" class="{{save.scene===item.id?'active':''}}" bindtap="setSky">{{item.name}}</button></view>
       <view wx:if="{{wallShortcut}}" class="wall-shortcut" role="status">
         <text>照片已挂上墙</text>
@@ -150,8 +153,8 @@
       <view class="tools"><button id="codex" data-screen="book" bindtap="showScreen">天气图鉴 · {{save.cleared.length}}</button><button id="settings" data-screen="settings" bindtap="showScreen">设置</button></view>
     </block>
     <block wx:elif="{{screen === 'levels'}}">
-      <view class="title">{{kind === 'puzzle' ? '云朵拼图' : '风向连连看'}}</view><view class="muted">首次完成每关可得 3 颗露珠。</view>
-      <block wx:for="{{book}}" wx:key="id"><button wx:if="{{item.kind === kind}}" class="line" id="level-{{item.id}}" data-id="{{item.id}}" bindtap="play"><view>{{item.name}}</view><text>{{item.found ? '再玩一次' : '开始'}}　›</text></button></block>
+      <view class="title">{{kind === 'puzzle' ? '云朵拼图' : '风向连连看'}}</view><view class="muted">已完成 {{levelProgress[kind].cleared}} / {{levelProgress[kind].total}} 关 · 首次完成每关可得 3 颗露珠。</view>
+      <block wx:for="{{book}}" wx:key="id"><button wx:if="{{item.kind === kind}}" class="line" id="level-{{item.id}}" data-id="{{item.id}}" bindtap="play"><view>{{item.name}}</view><text>{{item.found ? '已通关 · 再玩一次' : '开始'}}　›</text></button></block>
     </block>
     <block wx:elif="{{screen === 'game' && level}}">
       <view class="title">{{level.name}}</view>
@@ -311,7 +314,7 @@
   <view class="title">捏一只小云</view><view class="muted">两指向外拉，或朝上揪两下。也可以点下面的手势。</view>
   <view class="mirror clay-mat" id="clay-pad" bindtouchstart="clayStart" catchtouchmove="clayMove" bindtouchend="clayEnd" bindtouchcancel="clayCancel">
     <view class="mirror-cloud" aria-role="button" aria-label="摸摸小云" catchtap="greetInStudio"><template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:clayShape,motion:greeting.motion,pose:greeting ? greeting.pose : ''}}"/></view></view>
-  <view class="actions"><button id="bread" data-shape="bread" bindtap="shapePick">拉面包</button><button id="bunny" data-shape="bunny" bindtap="shapePick">揪兔耳</button><button data-shape="round" bindtap="shapePick">揉回一团</button></view>
+  <view class="actions"><button id="bread" data-shape="bread" bindtap="shapePick" class="{{clayShape === 'bread' ? 'active' : ''}}" aria-pressed="{{clayShape === 'bread'}}">拉面包</button><button id="bunny" data-shape="bunny" bindtap="shapePick" class="{{clayShape === 'bunny' ? 'active' : ''}}" aria-pressed="{{clayShape === 'bunny'}}">揪兔耳</button><button data-shape="round" bindtap="shapePick" class="{{clayShape === 'round' ? 'active' : ''}}" aria-pressed="{{clayShape === 'round'}}">揉回一团</button></view>
   <view class="say">{{notice || (clayShape==='bunny'?'有一只耳朵歪了。':clayShape==='bread'?'再拉，就要变法棍啦。':'轻点捏，刚晒松软。')}}</view><button id="keep-shape" class="primary" bindtap="keepShape">就长这样</button>
 </block>
 <block wx:elif="{{screen === 'sill'}}"><cloud-sill id="cloud-sill" closeup="{{true}}" outfit="{{save}}" bind:back="gardenHome"/></block>
@@ -326,7 +329,7 @@
     </view>
   </view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="photo-spot-{{index}}" data-i="{{index}}" bindtap="photoPosition" disabled="{{shooting}}" class="{{photoSpot===index?'active':''}}">{{item}}</button></view>
-  <view class="actions"><button id="sit" data-pose="sit" bindtap="pose">坐坐好</button><button id="listen" data-pose="listen" bindtap="pose">敲风铃</button><button id="laugh" data-pose="laugh" bindtap="pose">挠挠它</button></view>
+  <view class="actions"><button id="sit" data-pose="sit" bindtap="pose" class="{{photoPose === 'sit' ? 'active' : ''}}" aria-pressed="{{photoPose === 'sit'}}">坐坐好</button><button id="listen" data-pose="listen" bindtap="pose" class="{{photoPose === 'listen' ? 'active' : ''}}" aria-pressed="{{photoPose === 'listen'}}">敲风铃</button><button id="laugh" data-pose="laugh" bindtap="pose" class="{{photoPose === 'laugh' ? 'active' : ''}}" aria-pressed="{{photoPose === 'laugh'}}">挠挠它</button></view>
   <button class="primary" id="shutter" disabled="{{shooting}}" bindtap="startPhoto">{{shooting?'正在连拍':frames.length?'重新连拍':'开始连拍'}}</button>
   <template wx:if="{{frames.length}}" is="strip" data="{{photos:frames}}"/>
   <view class="say" wx:if="{{notice}}">{{notice}}</view>
