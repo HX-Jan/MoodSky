@@ -41,6 +41,43 @@ function memory() {
     },
   };
 }
+test('turning off garden sound stops the sparse studio audio pool', (t) => {
+  let pageDefinition;
+  const previous = globalThis.Page;
+  globalThis.Page = (definition) => {
+    pageDefinition = definition;
+  };
+  const path = require.resolve('../miniprogram/garden/index');
+  try {
+    delete require.cache[path];
+    require(path);
+  } finally {
+    globalThis.Page = previous;
+    delete require.cache[path];
+  }
+  const play = t.mock.fn();
+  const stop = t.mock.fn();
+  const page = studioPage(t, { createInnerAudioContext: () => ({ play, stop, onError() {} }) });
+  page.openStudio('music');
+  t.after(() => clearTimeout(page._tapTimer));
+  page.data.save.sound = true;
+  page.tapNote(tap({ i: 2 }));
+  assert.equal(play.mock.callCount(), 1);
+  assert.equal(0 in page._studioAudio, false);
+  page._studioAudio[1] = {};
+  page.change = (update) => {
+    update(page.data.save);
+    return true;
+  };
+  assert.doesNotThrow(() => pageDefinition.toggle.call(page, tap({ field: 'sound' })));
+  assert.equal(page.data.save.sound, false);
+  assert.equal(stop.mock.callCount(), 1);
+  page.data.save.sound = true;
+  page._audio = {};
+  assert.doesNotThrow(() => pageDefinition.toggle.call(page, tap({ field: 'sound' })));
+  assert.equal(stop.mock.callCount(), 2);
+});
+
 test('trying a look preserves expression and saved clothes until the mixed outfit is confirmed', (t) => {
   const page = studioPage(t);
   page.openStudio('wardrobe');

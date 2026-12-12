@@ -412,8 +412,8 @@ Page({
       if (this.data.save.sound) {
         this.ring();
       } else {
-        this._audio?.stop();
-        this._studioAudio?.stop();
+        this._audio?.stop?.();
+        this._studioAudio?.forEach((audio) => audio?.stop?.());
       }
     }
   },
