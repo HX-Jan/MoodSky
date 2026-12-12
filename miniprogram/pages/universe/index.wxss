@@ -328,7 +328,8 @@
   border: 1rpx solid var(--border-veil);
   border-bottom: 0;
   background: rgba(255, 252, 255, 0.56);
-  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: none;
   justify-content: space-between;
   gap: 0 12rpx;
@@ -366,8 +367,9 @@
   border: 1rpx solid var(--border-veil);
   border-top: 0;
   background: rgba(255, 252, 255, 0.56);
-  backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
-  box-shadow: 0 16rpx 40rpx rgba(96, 84, 146, 0.07);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 24rpx 30rpx -24rpx rgba(96, 84, 146, 0.12);
 }
 
 .expansion-page .calendar-signin {
