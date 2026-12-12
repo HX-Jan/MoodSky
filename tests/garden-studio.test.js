@@ -258,7 +258,7 @@ test('prop shortfalls and locked outfits give visible feedback before and after 
 });
 
 test('three timed exposures capture live poses, preview both strips, and cancel on lifecycle shutdown', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 3, 23, 59, 56) });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date('2026-12-03T15:59:56Z') });
   const page = studioPage(t);
   page.data.save.quiet = true;
   const firstDate = localDateKey();
@@ -282,8 +282,9 @@ test('three timed exposures capture live poses, preview both strips, and cancel 
     assert.equal(page.data.frames[index].date, localDateKey());
     t.mock.timers.tick(240);
   }
+  assert.equal(firstDate, '2026-12-03');
   assert.equal(page.data.frames[0].date, firstDate);
-  assert.notEqual(page.data.frames[2].date, firstDate);
+  assert.equal(page.data.frames[2].date, '2026-12-04');
   assert.equal(page.data.shooting, false);
   page.previewStripPhoto(tap({ index: 1 }));
   assert.deepEqual(page.data.previewPhoto, { index: 2, photo: page.data.frames[1] });
