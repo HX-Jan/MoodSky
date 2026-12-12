@@ -4,7 +4,7 @@
   min-height: 100vh;
   box-sizing: border-box;
   background: transparent;
-  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 26rpx 40rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 .day-cell-pressed {
   opacity: 0.65;
@@ -123,7 +123,10 @@
 .day-cell {
   flex: 1;
   min-width: 0;
-  height: 92rpx;
+  min-height: 98rpx;
+  height: auto;
+  padding: 6rpx 2rpx;
+  gap: 2rpx;
   margin: 4rpx 3rpx;
   border-radius: 22rpx;
   display: flex;
@@ -133,41 +136,57 @@
   box-sizing: border-box;
 }
 .day-number {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 23rpx;
   line-height: 1.3;
   font-weight: 600;
 }
-.emotion-segment.weather-SUNNY,
+.emotion-segment.weather-SUNNY {
+  background: var(--color-sunny-border);
+}
 .day-cell--recorded.weather-SUNNY {
   background: var(--color-sunny);
   color: var(--color-sunny-ink);
 }
-.emotion-segment.weather-PARTLY_CLOUDY,
+.emotion-segment.weather-PARTLY_CLOUDY {
+  background: var(--color-partly-border);
+}
 .day-cell--recorded.weather-PARTLY_CLOUDY {
   background: var(--color-partly);
   color: var(--color-partly-ink);
 }
-.emotion-segment.weather-CLOUDY,
+.emotion-segment.weather-CLOUDY {
+  background: var(--color-cloudy-border);
+}
 .day-cell--recorded.weather-CLOUDY {
   background: var(--color-cloudy);
   color: var(--color-cloudy-ink);
 }
-.emotion-segment.weather-RAINY,
+.emotion-segment.weather-RAINY {
+  background: var(--color-rainy-border);
+}
 .day-cell--recorded.weather-RAINY {
   background: var(--color-rainy);
   color: var(--color-rainy-ink);
 }
-.emotion-segment.weather-STORMY,
+.emotion-segment.weather-STORMY {
+  background: var(--color-stormy-border);
+}
 .day-cell--recorded.weather-STORMY {
   background: var(--color-stormy);
   color: var(--color-stormy-ink);
 }
-.emotion-segment.weather-TYPHOON,
+.emotion-segment.weather-TYPHOON {
+  background: var(--color-typhoon-border);
+}
 .day-cell--recorded.weather-TYPHOON {
   background: var(--color-typhoon);
   color: var(--color-typhoon-ink);
 }
-.emotion-segment.weather-CUSTOM,
+.emotion-segment.weather-CUSTOM {
+  background: var(--color-custom-border);
+}
 .day-cell--recorded.weather-CUSTOM {
   background: var(--color-custom);
   color: var(--color-custom-ink);
@@ -186,6 +205,8 @@
   display: none;
 }
 .day-count {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   color: var(--color-primary);
   font-size: 20rpx;
   line-height: 1.1;
@@ -306,7 +327,7 @@
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   border: 1rpx solid var(--border-veil);
   border-bottom: 0;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 252, 255, 0.56);
   backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
   box-shadow: none;
   justify-content: space-between;
@@ -323,7 +344,8 @@
 }
 
 .expansion-page .month-title {
-  font-family: var(--font-display, var(--font-ui));
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   padding: 0 6rpx;
   color: var(--color-text);
   font-size: 32rpx;
@@ -343,7 +365,7 @@
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   border: 1rpx solid var(--border-veil);
   border-top: 0;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 252, 255, 0.56);
   backdrop-filter: blur(28px) saturate(132%) brightness(1.06);
   box-shadow: 0 16rpx 40rpx rgba(96, 84, 146, 0.07);
 }
@@ -383,8 +405,11 @@
   font-weight: 700;
   box-shadow: var(--shadow-cta);
 }
+.expansion-page .calendar-signin .entry-button {
+  margin: 14rpx auto;
+}
 .expansion-page .calendar-card .day-cell--recorded {
-  min-height: 44px;
+  min-height: max(44px, 98rpx);
 }
 .expansion-page .month-title {
   min-height: 44px;
@@ -400,8 +425,21 @@
   background: var(--color-brand-soft);
   color: var(--color-brand-ink);
 }
+@media (max-width: 360px) {
+  .expansion-page .month-privacy {
+    padding-left: 12rpx;
+    padding-right: 12rpx;
+    column-gap: 8rpx;
+  }
+  .month-privacy .month-button.month-today {
+    padding: 0 10rpx;
+    font-size: 22rpx;
+  }
+}
 .emotion-bar {
   display: flex;
+  gap: 3rpx;
+  background: rgba(255, 255, 255, 0.45);
   height: 16rpx;
   margin: 16rpx 0;
   border-radius: var(--radius-pill);
@@ -416,6 +454,8 @@
   flex-wrap: wrap;
 }
 .emotion-chip {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   gap: 8rpx;

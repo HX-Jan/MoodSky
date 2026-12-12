@@ -1,3 +1,4 @@
+const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { setImmediate: nextTurn } = require('node:timers/promises');
@@ -780,7 +781,7 @@ test('expanded settings compare full cloud build identifiers via the public heal
   const call = globalThis.wx.cloud.callFunction;
   const requests = [];
   let cloudBuild = buildCommit;
-  let cloudVersion = '1.0.2';
+  let cloudVersion = '1.0.3';
   let configured = true;
   globalThis.wx.cloud.callFunction = async (options) => {
     if (options.data.action === 'system.health') {
@@ -803,16 +804,16 @@ test('expanded settings compare full cloud build identifiers via the public heal
   Object.assign(record.data, { scope: 'profile', context: {} });
   await record.lifetimes.attached.call(record);
   record.showProfileSection('account');
-  assert.equal(record.data.clientVersion, 'MoodSky 1.0.2 (aaaaaaa)');
+  assert.equal(record.data.clientVersion, 'MoodSky 1.0.3 (aaaaaaa)');
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.2 (aaaaaaa)',
+    version: '1.0.3 (aaaaaaa)',
     summary: '与客户端同一构建',
   });
   cloudBuild = buildCommit.slice(0, -1) + 'b';
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.2 (aaaaaaa)',
+    version: '1.0.3 (aaaaaaa)',
     summary: '与客户端构建不一致',
   });
   cloudBuild = buildCommit;
@@ -1241,4 +1242,23 @@ test('password visibility preserves the form key and resets on mode change, succ
   login.onTogglePassword();
   login.onUnload();
   assert.equal(login.data.showPassword, false);
+});
+
+test('body text and numeric fields use the readable system font and weather layouts share selectors', () => {
+  const tokens = readFileSync(require.resolve('../miniprogram/styles/mood-aura.wxss'), 'utf8');
+  const workspace = readFileSync(
+    require.resolve('../miniprogram/components/mood-workspace/index.wxss'),
+    'utf8',
+  );
+  assert.match(tokens, /--font-ui:\s*'PingFang SC'[^;]*sans-serif;/);
+  assert.doesNotMatch(tokens, /--font-ui:\s*var\(--font-display\)/);
+  assert.match(workspace, /^\.weather-grid\s*\{[^}]*justify-content:\s*center;/m);
+  assert.match(
+    workspace,
+    /^\.weather-cell\s*\{[^}]*width:\s*calc\(\(100% - 3 \* var\(--weather-gap\) - 1rpx\) \/ 4\);/m,
+  );
+  assert.match(
+    workspace,
+    /\.field-count\s*\{[^}]*font-family:\s*var\(--font-ui\);[^}]*tabular-nums/,
+  );
 });

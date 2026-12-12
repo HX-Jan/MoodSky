@@ -4,8 +4,7 @@
   font-family: var(--font-ui);
   color: #25233d;
 }
-.field-heading,
-button {
+.field-heading {
   font-family: var(--font-display, var(--font-ui));
 }
 .page .card {

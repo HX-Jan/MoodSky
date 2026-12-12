@@ -261,3 +261,17 @@ test('the garden template exposes room selection and selected clay and photo act
     }
   }
 });
+
+test('garden controls distinguish primary and selected states without filling the scene hit areas', () => {
+  const { readFileSync } = require('node:fs');
+  const style = readFileSync(require.resolve('../miniprogram/garden/index.wxss'), 'utf8');
+  assert.match(style, /\.garden \.actions button\.primary\s*\{[^}]*var\(--gradient-cta\)/);
+  assert.match(style, /\.garden \.actions button\.active,[^{]*\{[^}]*#ede0f5/);
+  assert.match(style, /\.garden \.prop-target\.selected\s*\{[^}]*background:\s*transparent;/);
+  assert.match(
+    style,
+    /\.garden \.room-dots \.room-dot\.active,[^{]*\{[^}]*background:\s*transparent;/,
+  );
+  assert.doesNotMatch(style, /\.garden \.closet-tabs button\s*[,\{]/);
+  assert.doesNotMatch(style, /^\.garden (?:button)?\.(?:active|selected)\s*[,\{]/m);
+});

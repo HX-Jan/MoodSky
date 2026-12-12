@@ -3,7 +3,7 @@
   position: relative;
   z-index: 1;
   min-height: 100vh;
-  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 26rpx 40rpx calc(216rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
   background: transparent;
 }

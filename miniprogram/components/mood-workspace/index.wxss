@@ -22,7 +22,6 @@ button[disabled] {
 .choice,
 .small-tag,
 .primary {
-  font-family: var(--font-display, var(--font-ui));
   margin: 0;
   padding: 12rpx 24rpx;
   border-radius: var(--radius-pill);
@@ -275,23 +274,31 @@ button[disabled] {
 }
 
 .today-date {
-  margin: 4rpx 0 14rpx;
+  margin: 4rpx 0 16rpx;
+  gap: 12rpx;
 }
 
 .today-date .date-chip {
-  display: block;
-  padding: 0 0 0 4rpx;
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 0;
-  box-shadow: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2rpx;
+  padding: 10rpx 24rpx;
+  border-radius: 30rpx;
+  background: var(--surface-veil-strong);
+  backdrop-filter: blur(20px) saturate(132%);
+  -webkit-backdrop-filter: blur(20px) saturate(132%);
+  border: 1rpx solid var(--border-veil);
+  box-shadow: var(--shadow-veil-edge);
+  color: var(--color-text);
 }
 
 .date-caption {
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 24rpx;
-  text-shadow: 0 2rpx 8rpx rgba(45, 43, 74, 0.22);
+  color: var(--color-muted);
+  font-size: 22rpx;
+  line-height: 1.25;
+  text-shadow: none;
 }
 
 .today-date .date-value {
@@ -300,35 +307,37 @@ button[disabled] {
 }
 
 .today-date .date-month-day {
-  font-family: var(--font-display, var(--font-ui));
-  color: #ffffff;
-  font-size: 64rpx;
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -1rpx;
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  font-size: 38rpx;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 4rpx 14rpx rgba(45, 43, 74, 0.24);
+  text-shadow: none;
 }
 
 .date-icon {
-  width: 34rpx;
-  height: 34rpx;
+  width: 30rpx;
+  height: 30rpx;
   opacity: 0.92;
 }
 
 .today-date .nav-btn {
-  background: rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(12px);
-  border: 2rpx solid rgba(255, 255, 255, 0.54);
+  background: var(--surface-veil-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1rpx solid var(--border-veil);
   border-radius: var(--radius-pill);
-  color: #ffffff;
-  box-shadow: 0 4rpx 14rpx rgba(45, 43, 74, 0.14);
+  color: var(--color-text);
+  box-shadow: var(--shadow-veil-edge);
 }
 
 .today-date .nav-btn[disabled] {
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.56);
-  opacity: 0.55;
+  background: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: var(--color-subtle);
+  opacity: 0.65;
   box-shadow: none;
 }
 
@@ -354,7 +363,7 @@ button[disabled] {
   margin: 0;
 }
 
-.today-panel .weather-grid {
+.weather-grid {
   --weather-gap: 12rpx;
   display: flex;
   flex-wrap: wrap;
@@ -362,8 +371,8 @@ button[disabled] {
   gap: var(--weather-gap);
 }
 
-.today-panel .weather-cell {
-  width: calc((100% - 3 * var(--weather-gap)) / 4);
+.weather-cell {
+  width: calc((100% - 3 * var(--weather-gap) - 1rpx) / 4);
   height: 126rpx;
   padding: 10rpx 0;
   border: 1rpx solid rgba(255, 255, 255, 0.2);
@@ -374,59 +383,58 @@ button[disabled] {
   box-shadow: inset 0 0 18rpx rgba(255, 255, 255, 0.22);
 }
 
-.today-panel .weather-cell.selected {
+.weather-cell.selected {
   box-shadow: 0 10rpx 26rpx rgba(75, 68, 122, 0.14);
 }
 
-.today-panel .weather-cell.selected.weather-SUNNY {
+.weather-cell.selected.weather-SUNNY {
   background: var(--color-sunny);
   border-color: var(--color-sunny-border);
   color: var(--color-sunny-ink);
 }
 
-.today-panel .weather-cell.selected.weather-PARTLY_CLOUDY {
+.weather-cell.selected.weather-PARTLY_CLOUDY {
   background: var(--color-partly);
   border-color: var(--color-partly-border);
   color: var(--color-partly-ink);
 }
 
-.today-panel .weather-cell.selected.weather-CLOUDY {
+.weather-cell.selected.weather-CLOUDY {
   background: var(--color-cloudy);
   border-color: var(--color-cloudy-border);
   color: var(--color-cloudy-ink);
 }
 
-.today-panel .weather-cell.selected.weather-RAINY {
+.weather-cell.selected.weather-RAINY {
   background: var(--color-rainy);
   border-color: var(--color-rainy-border);
   color: var(--color-rainy-ink);
 }
 
-.today-panel .weather-cell.selected.weather-STORMY {
+.weather-cell.selected.weather-STORMY {
   background: var(--color-stormy);
   border-color: var(--color-stormy-border);
   color: var(--color-stormy-ink);
 }
 
-.today-panel .weather-cell.selected.weather-TYPHOON {
+.weather-cell.selected.weather-TYPHOON {
   background: var(--color-typhoon);
   border-color: var(--color-typhoon-border);
   color: var(--color-typhoon-ink);
 }
 
-.today-panel .weather-cell.selected.weather-CUSTOM {
+.weather-cell.selected.weather-CUSTOM {
   background: var(--color-custom);
   border-color: var(--color-custom-border);
   color: var(--color-custom-ink);
 }
 
-.today-panel .weather-icon {
+.weather-icon {
   width: 70rpx;
   height: 70rpx;
 }
 
-.today-panel .weather-label {
-  font-family: var(--font-display, var(--font-ui));
+.weather-label {
   margin-top: 4rpx;
   font-size: 24rpx;
   font-weight: 500;
@@ -467,7 +475,6 @@ button[disabled] {
 }
 
 .today-actions .primary-button {
-  font-family: var(--font-display, var(--font-ui));
   background: var(--gradient-cta);
   color: var(--color-cta-ink);
   font-weight: 600;
@@ -481,7 +488,6 @@ button[disabled] {
 }
 
 .today-actions .choice {
-  font-family: var(--font-display, var(--font-ui));
   background: rgba(255, 255, 255, 0.46);
   backdrop-filter: blur(16px);
   border: 1rpx solid rgba(255, 255, 255, 0.42);
@@ -506,6 +512,7 @@ button[disabled] {
 }
 
 .journal-time {
+  font-family: var(--font-ui);
   flex: none;
   font-variant-numeric: tabular-nums;
 }
@@ -985,12 +992,13 @@ button[disabled] {
 }
 .search-box {
   display: flex;
+  margin-bottom: 12rpx;
   align-items: center;
   position: relative;
 }
 .search-box .field {
   width: 100%;
-  margin-top: 0;
+  margin: 0;
   padding-right: 48px;
 }
 .search-box .search-clear {
@@ -1013,6 +1021,7 @@ button[disabled] {
   gap: 12rpx;
 }
 .field-count {
+  font-family: var(--font-ui);
   color: var(--color-muted);
   font-size: 24rpx;
   font-variant-numeric: tabular-nums;
@@ -1028,7 +1037,7 @@ button[disabled] {
   display: inline-flex;
   align-items: center;
   gap: 12rpx;
-  min-height: 68rpx;
+  min-height: 44px;
   padding: 0 18rpx;
 }
 .random-route {
@@ -1055,6 +1064,8 @@ button[disabled] {
   font-weight: 500;
 }
 .count-badge {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   flex: none;
 }
 
@@ -1115,6 +1126,7 @@ button[disabled] {
   box-shadow: var(--shadow-veil-edge);
 }
 .primary-button {
+  font-family: var(--font-display, var(--font-ui));
   background: var(--gradient-cta);
   color: var(--color-cta-ink);
   border-radius: var(--radius-pill);

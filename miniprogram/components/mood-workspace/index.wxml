@@ -19,7 +19,7 @@
     </button>
   </view>
   <view wx:if="{{entry.weather === 'CUSTOM'}}" class="custom-weather">
-    <view class="field-heading field-with-count">天气名称 <text class="field-count">{{weatherNameCount}}/{{weatherNameLimit}}</text></view>
+    <view class="field-heading field-with-count">天气名称 <text class="field-count {{weatherNameCount > weatherNameLimit ? 'over-limit' : ''}}">{{weatherNameCount}}/{{weatherNameLimit}}</text></view>
     <input class="field" value="{{entry.weatherName}}" maxlength="-1" bindinput="setWeatherName" placeholder="例如：雨后彩虹" />
   </view>
 </template>
@@ -192,7 +192,7 @@
         <view class="muted hint-line">正文和标签仅自己可见，好友仅在天气卡中看到天气、日期与打卡地点。</view>
       </view>
       <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather || busy}}">{{editId ? '保存修改' : '保存日记'}}</button>
-      <button class="choice quiet centered-cancel" bindtap="clearEntry">取消</button>
+      <button class="choice centered-cancel" bindtap="clearEntry">取消</button>
     </view>
     <view wx:if="{{!editId}}" class="panel">
       <view class="row heading-row day-heading">
@@ -243,7 +243,7 @@
       </view>
       <view wx:if="{{copyCodeStatus}}" class="muted copy-code-status" role="status">{{copyCodeStatus}}</view>
       <view wx:if="{{avatarEditor}}" class="profile-section">
-        <view class="field-heading field-with-count">昵称 <text class="field-count">{{nicknameCount}}/{{nicknameLimit}}</text></view>
+        <view class="field-heading field-with-count">昵称 <text class="field-count {{nicknameCount > nicknameLimit ? 'over-limit' : ''}}">{{nicknameCount}}/{{nicknameLimit}}</text></view>
         <input class="field" value="{{avatarEditor.nickname}}" aria-label="昵称" placeholder="最多 {{nicknameLimit}} 个字符" maxlength="-1" bindinput="changeNickname" />
         <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" bindchange="chooseProfileAvatar"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
         <button class="primary" bindtap="saveProfile" disabled="{{busy}}">保存名片</button>
@@ -481,13 +481,13 @@
       </view>
       <view class="field-heading">预计时长 <text class="muted">（分钟，选填）</text></view>
       <input class="field" type="number" data-field="duration" value="{{campusDraft.duration}}" maxlength="4" aria-label="预计时长，分钟" bindinput="changeCampusField" placeholder="例如：20" />
-      <view class="field-heading field-with-count">简介 <text class="field-count">{{campusDescriptionCount}}/{{campusLimits.description}}</text></view>
+      <view class="field-heading field-with-count">简介 <text class="field-count {{campusDescriptionCount > campusLimits.description ? 'over-limit' : ''}}">{{campusDescriptionCount}}/{{campusLimits.description}}</text></view>
       <textarea class="field text-entry" data-field="description" value="{{campusDraft.description}}" maxlength="-1" aria-label="简介" bindinput="changeCampusField" placeholder="最多 {{campusLimits.description}} 个字符" />
       <view class="field-heading">到访提示 <text class="muted">（选填）</text></view>
       <textarea class="field text-entry" data-field="tip" value="{{campusDraft.tip}}" maxlength="-1" aria-label="到访提示" bindinput="changeCampusField" placeholder="例如：傍晚人少，雨天路滑" />
       <view class="muted hint-line">{{cloud ? '审核通过后，其他试用用户可以看到这条推荐。' : '切换演示账号也能看到这条推荐。'}}</view>
       <button class="primary-button" bindtap="publishCampusPlace" disabled="{{busy || !campusDraft.place || !campusDraft.tags.length || !campusDraft.description}}">确认发布</button>
-      <button class="choice quiet centered-cancel" bindtap="closeCampusDraft">取消</button>
+      <button class="choice centered-cancel" bindtap="closeCampusDraft">取消</button>
     </view>
     <view wx:if="{{!campusPublications.length && !campusDraft}}" class="muted">还没有发布的校园地点。</view>
     <view wx:for="{{campusPublications}}" wx:key="id" class="item">

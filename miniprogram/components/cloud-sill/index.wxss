@@ -2,7 +2,7 @@
 .sill-shell {
   font-family: var(--font-ui);
   margin: 8rpx 0 20rpx;
-  border-radius: 28rpx;
+  border-radius: var(--radius-card, 42rpx);
   background: #e9e6f1;
   overflow: hidden;
   color: #454665;
@@ -12,11 +12,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14rpx 28rpx 9rpx;
+  padding: 16rpx 32rpx 10rpx;
   background: linear-gradient(100deg, #ece7ed, #d9d9eb);
   min-height: 53rpx;
 }
 .sill-heading text {
+  font-family: var(--font-display, var(--font-ui));
   font-size: 32rpx;
   font-weight: 600;
   line-height: 1.4;
@@ -220,6 +221,33 @@ button:after {
   left: 50%;
 }
 
+@media (max-width: 340px) {
+  .head {
+    top: 6%;
+    height: 23.5%;
+  }
+  .cheek {
+    top: 29.5%;
+    height: 23.5%;
+  }
+  .belly {
+    top: 53%;
+    height: 23.5%;
+  }
+  .foot-left,
+  .foot-right {
+    top: 76.5%;
+    width: 23.5%;
+    height: 23.5%;
+  }
+  .foot-left {
+    left: 26.5%;
+  }
+  .foot-right {
+    left: 50%;
+  }
+}
+
 /* The labels and the objects share a tap handler. */
 .cue {
   position: absolute;
@@ -250,7 +278,7 @@ button:after {
 }
 .journal-cue {
   right: 3%;
-  top: 96%;
+  top: 80%;
   color: #fff8f2;
   background: #7e596a;
   border-radius: 3rpx 9rpx 9rpx 3rpx;

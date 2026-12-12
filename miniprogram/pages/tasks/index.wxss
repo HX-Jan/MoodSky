@@ -4,7 +4,7 @@
   min-height: 100vh;
   box-sizing: border-box;
   background: transparent;
-  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 26rpx 40rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 
 .demo-banner {
@@ -245,5 +245,4 @@
   font-family: var(--font-ui);
   padding-left: 40rpx;
   padding-right: 40rpx;
-  padding-bottom: calc(186rpx + env(safe-area-inset-bottom));
 }

@@ -1,3 +1,4 @@
+const { readFileSync } = require('node:fs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { initial, createStore } = require('../miniprogram/garden/store');
@@ -433,4 +434,13 @@ test('a look with a locked piece gives a hint without replacing the outfit', (t)
   page.tryLook(tap({ id: look.id }));
   assert.equal(page.data.fitting, fitting);
   assert.match(page.data.notice, /折纸船帽.*解锁条件/);
+});
+
+test('the room souvenir stays tappable and every photostrip frame uses a fixed grid track', () => {
+  const rooms = readFileSync(require.resolve('../miniprogram/garden/rooms.wxss'), 'utf8');
+  const studio = readFileSync(require.resolve('../miniprogram/garden/studio.wxss'), 'utf8');
+  assert.match(rooms, /\.garden \.room-souvenir\s*\{[^}]*z-index:\s*3\s*;/);
+  assert.match(studio, /\.strip\s*\{[^}]*display:\s*grid;[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(studio, /\.strip\s*>\s*\.paper\s*\{[^}]*min-width:\s*0\s*;/);
+  assert.doesNotMatch(studio, /\.garden button\.paper\b/);
 });
