@@ -15,6 +15,7 @@ const {
 } = require('../shared/expansion-contract');
 
 const deriveKey = promisify(scrypt);
+const MAX_SESSIONS_PER_ACCOUNT = 5;
 const SESSION_AGE = 8 * 60 * 60 * 1000;
 const LIMIT_WINDOW = 15 * 60 * 1000;
 const CLOSE_AGE = 24 * 60 * 60 * 1000;
@@ -63,6 +64,7 @@ function createExpansionCandidate({
   templates,
   canCheckIn,
   allowExternalCard,
+  allowPublicCardDrafts,
   state = {},
   maxAccounts = Infinity,
   generateId,
@@ -70,7 +72,7 @@ function createExpansionCandidate({
   receiptInput,
   writeProjection,
   callerDigest,
-  replaceLoginSession = false,
+  replaceLoginSession = () => false,
   reviewNickname,
   reviewCampusPublication,
 } = {}) {
@@ -79,6 +81,7 @@ function createExpansionCandidate({
     templates,
     canCheckIn,
     allowExternalCard,
+    allowPublicCardDrafts,
     generateId,
     generateFriendCode: () => randomBytes(8).toString('hex'),
     receiptMaxAge,
@@ -112,7 +115,27 @@ function createExpansionCandidate({
     return key;
   }
 
-  function openSession(account) {
+  function accountsWithoutSession() {
+    const active = new Set([...sessions.values()].map(({ id }) => id));
+    return [...accounts.values()].filter(({ id }) => !active.has(id)).length;
+  }
+
+  function trimSessions(id, limit, replaceOldest = false) {
+    const existing = [...sessions]
+      .filter(([, session]) => session.id === id)
+      .sort(([, a], [, b]) => a.expiresAt - b.expiresAt);
+    const evictions = Math.max(Number(replaceOldest), existing.length - limit);
+    for (const [key] of existing.slice(0, evictions)) {
+      sessions.delete(key);
+    }
+  }
+
+  for (const id of new Set([...sessions.values()].map((session) => session.id))) {
+    trimSessions(id, MAX_SESSIONS_PER_ACCOUNT);
+  }
+
+  function openSession(account, replaceOldest = false) {
+    trimSessions(account.id, MAX_SESSIONS_PER_ACCOUNT - 1, replaceOldest);
     const token = randomSecret();
     sessions.set(digest(token).toString('hex'), {
       id: account.id,
@@ -141,7 +164,12 @@ function createExpansionCandidate({
       ? 'username:' + username
       : 'username-sha256:' + digest(JSON.stringify(username)).toString('hex');
 
-  function budgets(username) {
+  const passwordBudgetKey = (account) => 'authenticated:' + account.id;
+
+  function budgets(username, account, session) {
+    if (session) {
+      return [[passwordBudgetKey(account), 8]];
+    }
     return [
       ['global', 240],
       ...(callerDigest ? [['caller:' + callerDigest, 30]] : []),
@@ -149,8 +177,8 @@ function createExpansionCandidate({
     ];
   }
 
-  function checkBudget(username) {
-    for (const [key, limit] of budgets(username)) {
+  function checkBudget(limits) {
+    for (const [key, limit] of limits) {
       const bucket = attempts.get(key);
       requireCondition(
         !bucket || bucket.until <= clock() || bucket.count < limit,
@@ -160,9 +188,9 @@ function createExpansionCandidate({
     }
   }
 
-  function failed(username, code, message) {
+  function chargeBudget(limits) {
     const now = clock();
-    for (const [key] of budgets(username)) {
+    for (const [key] of limits) {
       const bucket = attempts.get(key);
       attempts.set(
         key,
@@ -171,6 +199,10 @@ function createExpansionCandidate({
           : { count: 1, until: now + LIMIT_WINDOW },
       );
     }
+  }
+
+  function failed(limits, code, message) {
+    chargeBudget(limits);
     throw new CredentialFailure(code, message);
   }
 
@@ -211,6 +243,21 @@ function createExpansionCandidate({
   function checkRegistration(username) {
     conflictUnless(!accounts.has(username), '此账号已被使用。');
     requireCondition(accounts.size < maxAccounts, 'FORBIDDEN', '本次试用账号名额已满。');
+  }
+
+  function reserveRegistration(payload) {
+    checkRegistration(checkedUsername(payload.username));
+    checkedPassword(payload.password);
+    if (payload.nickname !== undefined) {
+      checkedNickname(payload.nickname);
+    }
+    // Bound both the cost for an individual caller and the number of persisted buckets.
+    const limits = [
+      ['register:global', 60],
+      ['register:caller:' + callerDigest, 3],
+    ];
+    checkBudget(limits);
+    chargeBudget(limits);
   }
 
   async function approvedNickname(input) {
@@ -264,7 +311,7 @@ function createExpansionCandidate({
     if (action === 'account.close' && closedBefore(token)) {
       return {};
     }
-    const { username, account } = subject(token, action, payload);
+    const { username, account, key: session } = subject(token, action, payload);
     if (action === 'auth.register') {
       checkRegistration(username);
       checkedPassword(payload.password);
@@ -272,7 +319,7 @@ function createExpansionCandidate({
         payload.nickname === undefined ? undefined : await approvedNickname(payload.nickname);
       return { nickname, next: await newPassword(payload.password) };
     }
-    checkBudget(username);
+    checkBudget(budgets(username, account, session));
     const current = fingerprint(account);
     if (action === 'auth.recover') {
       checkedPassword(payload.password);
@@ -313,28 +360,23 @@ function createExpansionCandidate({
       workspace.addProfile(created.id, name, randomBytes(8).toString('hex'));
       return { ...openSession(created), recoveryCode };
     }
-    checkBudget(username);
+    const limits = budgets(username, account, key);
+    checkBudget(limits);
     conflictUnless(fingerprint(account) === prepared.current, '账号资料已更新，请重新操作。');
     if (!prepared.correct) {
       if (action === 'auth.recover') {
-        failed(username, 'UNAUTHENTICATED', '账号或恢复码有误。');
+        failed(limits, 'UNAUTHENTICATED', '账号或恢复码有误。');
       }
       if (action === 'auth.login') {
-        failed(username, 'UNAUTHENTICATED', '账号或密码有误。');
+        failed(limits, 'UNAUTHENTICATED', '账号或密码有误。');
       }
-      failed(username, 'FORBIDDEN', '当前密码有误。');
+      failed(limits, 'FORBIDDEN', '当前密码有误。');
     }
 
     switch (action) {
       case 'auth.login': {
         attempts.delete(usernameBudgetKey(username));
-        if (replaceLoginSession) {
-          const oldest = [...sessions].find(([, session]) => session.id === account.id);
-          if (oldest) {
-            sessions.delete(oldest[0]);
-          }
-        }
-        return openSession(account);
+        return openSession(account, replaceLoginSession(accountsWithoutSession()));
       }
       case 'auth.recover':
         Object.assign(account, prepared.next);
@@ -348,6 +390,7 @@ function createExpansionCandidate({
         return { saved: true };
       case 'account.close':
         accounts.delete(username);
+        attempts.delete(passwordBudgetKey(account));
         revokeSessions(account.id);
         workspace.removeProfile(account.id);
         closedTokens.set(key, clock() + CLOSE_AGE);
@@ -357,6 +400,8 @@ function createExpansionCandidate({
 
   return {
     prepare,
+    reserveRegistration,
+    accountsWithoutSession,
     snapshot() {
       return {
         accounts: [...accounts].map(([username, account]) => [

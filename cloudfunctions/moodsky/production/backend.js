@@ -26,6 +26,8 @@ function createProductionBackend({
   tasksWritesEnabled = false,
   requiredScope,
   resolveAccount,
+  reviewProfileNickname,
+  reviewProfileAvatar,
 }) {
   const accounts = createProductionAccounts({ db, config, now });
   const readers = createAccountReaders({ db });
@@ -65,7 +67,13 @@ function createProductionBackend({
     now,
     writesPaused: config.campusCheckinWritesPaused,
   });
-  const profile = createProductionProfile({ db, transactions: accounts.transactions, now });
+  const profile = createProductionProfile({
+    db,
+    transactions: accounts.transactions,
+    now,
+    reviewNickname: reviewProfileNickname,
+    reviewAvatar: reviewProfileAvatar,
+  });
   const tasks = createTasksDomain({
     store: createTransactionalTasksStore({
       db,

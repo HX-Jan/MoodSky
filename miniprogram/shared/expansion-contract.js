@@ -155,9 +155,9 @@ function conflictUnless(condition, message) {
   requireCondition(condition, 'CONFLICT', message);
 }
 
-function cardAudience(value, friendIds, isFriend) {
+function cardAudience(value, friendIds, isFriend, audiences = AUDIENCES) {
   invalidUnless(
-    AUDIENCES.some(({ id }) => id === value),
+    audiences.some(({ id }) => id === value),
     '请选择可见范围。',
   );
   if (value === 'SELF' || value === 'PUBLIC' || value === 'FRIENDS_ALL') {

@@ -6,6 +6,9 @@ const {
   requireCondition,
 } = require('./expansion-contract');
 
+const MAX_TERMINAL_ACTIVITIES = 30;
+const TERMINAL_ACTIVITY_STATES = new Set(['completed', 'declined', 'ended', 'expired']);
+
 function createCollaboration({
   clock,
   nextId,
@@ -37,10 +40,22 @@ function createCollaboration({
   const blocker = (item) => item.blockedBy || item.from;
   const ongoing = (activity) =>
     ['pending', 'active'].includes(activity.status) && activity.deadline > clock();
-  function pruneExpired() {
-    for (const activity of activities.values()) {
+  function pruneActivityHistory() {
+    const counts = new Map();
+    // Map insertion order is the persisted ordering used by the activity history.
+    for (const [key, activity] of [...activities].reverse()) {
       if (['pending', 'active'].includes(activity.status) && activity.deadline <= clock()) {
         activity.status = 'expired';
+      }
+      if (!TERMINAL_ACTIVITY_STATES.has(activity.status)) {
+        continue;
+      }
+      if (activity.memberIds.some((id) => counts.get(id) === MAX_TERMINAL_ACTIVITIES)) {
+        activities.delete(key);
+        continue;
+      }
+      for (const id of activity.memberIds) {
+        counts.set(id, (counts.get(id) || 0) + 1);
       }
     }
   }
@@ -205,6 +220,7 @@ function createCollaboration({
         '这项行动有地点暂停打卡，请重新选择。',
       );
     }
+    pruneActivityHistory();
     const memberIds = friendId === undefined ? [self] : [self, friendId];
     requireCondition(runningCount(self) < 10, 'FORBIDDEN', '进行中的行动已达 10 项。');
     const activity = {
@@ -277,9 +293,9 @@ function createCollaboration({
   return {
     isFriend,
     isBlocked,
-    pruneExpired,
     visited,
     listActivities(self) {
+      pruneActivityHistory();
       return Array.from(activities.values())
         .filter(({ memberIds }) => memberIds.includes(self))
         .reverse()
@@ -306,6 +322,7 @@ function createCollaboration({
       }
     },
     snapshot() {
+      pruneActivityHistory();
       return {
         relationships: [...relationships],
         activities: [...activities].map(([id, activity]) => [

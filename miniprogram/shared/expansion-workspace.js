@@ -2,6 +2,7 @@ const { WEATHER_TYPES, LIMITS } = require('./constants');
 const { businessDate, canCreateEntry, isBusinessDate } = require('./date');
 const { validateJournalInput, REQUEST_ID_PATTERN } = require('./validation');
 const {
+  AUDIENCES,
   PUBLIC_ACTIONS,
   NICKNAMES,
   checkedNickname,
@@ -26,6 +27,7 @@ function createExpansionWorkspace({
   clock = Date.now,
   templates,
   allowExternalCard = () => false,
+  allowPublicCardDrafts = true,
   canCheckIn = () => false,
   state = {},
   generateId,
@@ -187,11 +189,12 @@ function createExpansionWorkspace({
       invalidUnless(friends === undefined, '请先选择可见范围。');
       return null;
     }
-    invalidUnless(
-      JOURNAL_CARD_AUDIENCES.some(({ id }) => id === audience),
-      '请选择可见范围。',
+    const selected = cardAudience(
+      audience,
+      friends,
+      (id) => collaboration.isFriend(self, id),
+      JOURNAL_CARD_AUDIENCES,
     );
-    const selected = cardAudience(audience, friends, (id) => collaboration.isFriend(self, id));
     if (!current) {
       requireCardCapacity(self);
     }
@@ -391,7 +394,12 @@ function createExpansionWorkspace({
     { sourceId, audience, friends, includeWeather, includeDate, includePlace, note = '' },
   ) {
     const entry = ownedEntry(self, sourceId);
-    const selected = cardAudience(audience, friends, (id) => collaboration.isFriend(self, id));
+    const selected = cardAudience(
+      audience,
+      friends,
+      (id) => collaboration.isFriend(self, id),
+      allowPublicCardDrafts ? AUDIENCES : JOURNAL_CARD_AUDIENCES,
+    );
     invalidUnless(
       typeof note === 'string' && Array.from(note).length <= 120,
       '短句最多 120 个字。',
@@ -530,6 +538,7 @@ function createExpansionWorkspace({
   function deleteTag(self, payload) {
     const { kind, name } = checkedTagChange(payload);
     const library = readTags(self);
+    notFoundUnless(library[kind].includes(name));
     profiles.set(self, {
       ...readProfile(self),
       customTags: { ...library, [kind]: library[kind].filter((label) => label !== name) },
@@ -730,7 +739,6 @@ function createExpansionWorkspace({
       collaboration.removeProfile(id);
     },
     snapshot() {
-      collaboration.pruneExpired();
       return {
         sequence,
         profiles: [...profiles],
