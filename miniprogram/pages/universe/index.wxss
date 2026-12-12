@@ -82,6 +82,7 @@
   box-shadow: var(--shadow-veil-edge);
 }
 .month-nav {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -136,30 +137,37 @@
   line-height: 1.3;
   font-weight: 600;
 }
+.emotion-segment.weather-SUNNY,
 .day-cell--recorded.weather-SUNNY {
   background: var(--color-sunny);
   color: var(--color-sunny-ink);
 }
+.emotion-segment.weather-PARTLY_CLOUDY,
 .day-cell--recorded.weather-PARTLY_CLOUDY {
   background: var(--color-partly);
   color: var(--color-partly-ink);
 }
+.emotion-segment.weather-CLOUDY,
 .day-cell--recorded.weather-CLOUDY {
   background: var(--color-cloudy);
   color: var(--color-cloudy-ink);
 }
+.emotion-segment.weather-RAINY,
 .day-cell--recorded.weather-RAINY {
   background: var(--color-rainy);
   color: var(--color-rainy-ink);
 }
+.emotion-segment.weather-STORMY,
 .day-cell--recorded.weather-STORMY {
   background: var(--color-stormy);
   color: var(--color-stormy-ink);
 }
+.emotion-segment.weather-TYPHOON,
 .day-cell--recorded.weather-TYPHOON {
   background: var(--color-typhoon);
   color: var(--color-typhoon-ink);
 }
+.emotion-segment.weather-CUSTOM,
 .day-cell--recorded.weather-CUSTOM {
   background: var(--color-custom);
   color: var(--color-custom-ink);
@@ -383,6 +391,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.month-privacy .month-button.month-today {
+  padding: 0 18rpx;
+  white-space: nowrap;
+  font-size: 24rpx;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+}
+.emotion-bar {
+  display: flex;
+  height: 16rpx;
+  margin: 16rpx 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.emotion-segment {
+  flex-basis: 0;
 }
 .emotion-chips {
   display: flex;

@@ -49,6 +49,7 @@ const actionMethods = {
     const run = { key };
     this._wearRun = run;
     this.setData({ wearLine: spec.line });
+    this.onWearReaction?.();
     if (key === 'sleepcap' && sound && wx.createInnerAudioContext) {
       const voice = wx.createInnerAudioContext();
       this._wearVoice = voice;

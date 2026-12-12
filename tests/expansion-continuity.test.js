@@ -12,6 +12,7 @@ const workspacePath = require.resolve('../miniprogram/modules/expansion/workspac
 const loginPath = require.resolve('../miniprogram/pages/login/index');
 const recordPath = require.resolve('../miniprogram/components/mood-workspace/index');
 const calendarPath = require.resolve('../miniprogram/pages/universe/index');
+const sectionPath = require.resolve('../miniprogram/pages/me/section/index');
 const apiPath = require.resolve('../miniprogram/services/api');
 const healthPath = require.resolve('../miniprogram/modules/system/health');
 
@@ -33,6 +34,7 @@ function fixture(t, config) {
     loginPath,
     recordPath,
     calendarPath,
+    sectionPath,
     apiPath,
     healthPath,
   ];
@@ -130,13 +132,14 @@ function fixture(t, config) {
   const login = mount(loginPath, 'Page');
   const record = mount(recordPath, 'Component');
   const calendar = mount(calendarPath, 'Page');
+  const section = mount(sectionPath, 'Page');
   const authenticate = async (username) => {
     login.onAgreement({ detail: { value: ['agree'] } });
     await login.onPasswordSubmit({
       detail: { value: { username, password: 'synthetic-password' } },
     });
   };
-  return { login, record, calendar, authenticate, pages, events };
+  return { login, record, calendar, section, authenticate, pages, events };
 }
 
 test('offline expansion preview shows the account form but cannot submit credentials', async (t) => {
@@ -777,7 +780,7 @@ test('expanded settings compare full cloud build identifiers via the public heal
   const call = globalThis.wx.cloud.callFunction;
   const requests = [];
   let cloudBuild = buildCommit;
-  let cloudVersion = '1.0.1';
+  let cloudVersion = '1.0.2';
   let configured = true;
   globalThis.wx.cloud.callFunction = async (options) => {
     if (options.data.action === 'system.health') {
@@ -800,16 +803,16 @@ test('expanded settings compare full cloud build identifiers via the public heal
   Object.assign(record.data, { scope: 'profile', context: {} });
   await record.lifetimes.attached.call(record);
   record.showProfileSection('account');
-  assert.equal(record.data.clientVersion, 'MoodSky 1.0.1 (aaaaaaa)');
+  assert.equal(record.data.clientVersion, 'MoodSky 1.0.2 (aaaaaaa)');
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.1 (aaaaaaa)',
+    version: '1.0.2 (aaaaaaa)',
     summary: '与客户端同一构建',
   });
   cloudBuild = buildCommit.slice(0, -1) + 'b';
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.1 (aaaaaaa)',
+    version: '1.0.2 (aaaaaaa)',
     summary: '与客户端构建不一致',
   });
   cloudBuild = buildCommit;
@@ -1025,4 +1028,217 @@ test('My Messages keeps pending items and acknowledges application replies only 
   results = [...results, { id: 'synthetic-next', status: 'declined', name: '示例回复' }];
   await record.refresh();
   assert.equal(record.data.unseenFriendReplies, 1);
+});
+
+test('the messages section refreshes its workspace and clears the indicator when leaving', async (t) => {
+  const { section } = fixture(t);
+  const stop = (wx.stopPullDownRefresh = t.mock.fn());
+  wx.setNavigationBarTitle = t.mock.fn();
+  const reads = [];
+  const workspace = {
+    data: { busy: false },
+    retryReading: () => new Promise((resolve) => reads.push(resolve)),
+  };
+  section.selectComponent = (selector) => {
+    assert.equal(selector, '#profile-section-workspace');
+    return workspace;
+  };
+  section.onLoad({ section: 'messages' });
+  section.onShow();
+  assert.equal(section.data.context.section, 'messages');
+  assert.equal(section.data.expansionCloud, true);
+
+  workspace.data.busy = true;
+  assert.equal(await section.onPullDownRefresh(), false);
+  assert.equal(reads.length, 0);
+  workspace.data.busy = false;
+  const normal = section.onPullDownRefresh();
+  assert.equal(section.onPullDownRefresh(), normal);
+  await nextTurn();
+  reads[0](true);
+  assert.equal(await normal, true);
+  assert.equal(stop.mock.callCount(), 2);
+
+  for (const [index, leave] of ['onHide', 'onUnload'].entries()) {
+    const pending = section.onPullDownRefresh();
+    await nextTurn();
+    section[leave]();
+    assert.equal(stop.mock.callCount(), 3 + index);
+    reads[1 + index](true);
+    await pending;
+    assert.equal(stop.mock.callCount(), 3 + index);
+    if (leave === 'onHide') {
+      section.onShow();
+    }
+  }
+  assert.equal(section._disposed, true);
+  assert.equal(await section.onPullDownRefresh(), false);
+  assert.equal(reads.length, 3);
+});
+
+test('workspace navigation loading closes on success, failure, hide, and detach', async (t) => {
+  const { record } = fixture(t);
+  const show = (wx.showNavigationBarLoading = t.mock.fn());
+  const hide = (wx.hideNavigationBarLoading = t.mock.fn());
+  record.preview = {};
+  assert.equal(await record.perform(() => 'completed'), 'completed');
+  await record.perform(() => {
+    throw new Error('读取失败');
+  });
+  assert.equal(record.data.message, '读取失败');
+  assert.equal(hide.mock.callCount(), 2);
+
+  wx.showNavigationBarLoading = () => {
+    throw new Error('unsupported');
+  };
+  assert.equal(await record.perform(() => 'completed'), 'completed');
+  wx.showNavigationBarLoading = show;
+  for (const [index, leave] of [record.pageLifetimes.hide, record.lifetimes.detached].entries()) {
+    let resolve;
+    const pending = record.perform(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    assert.equal(record.data.busy, true);
+    leave.call(record);
+    assert.equal(hide.mock.callCount(), 3 + index);
+    resolve();
+    await pending;
+    assert.equal(hide.mock.callCount(), 3 + index);
+    record.hidden = false;
+  }
+  assert.equal(show.mock.callCount(), 4);
+  assert.equal(record.data.busy, false);
+});
+
+test('success feedback waits for a current refresh and says when a route is completed', async (t) => {
+  const { record } = fixture(t);
+  const toast = (wx.showToast = t.mock.fn());
+  const vibrate = (wx.vibrateShort = t.mock.fn());
+  record.preview = {};
+  record.call = t.mock.fn(async () => ({}));
+  record.refresh = async () => true;
+  const tap = (dataset) => ({ currentTarget: { dataset } });
+
+  await record.sendFriendRequest(tap({ id: 'synthetic-friend' }));
+  await record.decideFriendRequest(tap({ id: 'synthetic-friend', accept: false }));
+  await record.checkIn(tap({ activity: 'route', node: 'first' }));
+  record.data.activities = [{ id: 'route', status: 'completed' }];
+  await record.checkIn(tap({ activity: 'route', node: 'last' }));
+  assert.equal(record.data.activityHistoryOpen, true);
+  assert.equal(vibrate.mock.callCount(), 2);
+  assert.deepEqual(
+    toast.mock.calls.map(({ arguments: [message] }) => message),
+    [
+      { title: '好友申请已发送', icon: 'success' },
+      { title: '已拒绝申请', icon: 'none' },
+      { title: '打卡成功', icon: 'success' },
+      { title: '路线打卡全部完成！', icon: 'success' },
+    ],
+  );
+
+  record.refresh = async () => false;
+  await record.endTask(tap({ id: 'route' }));
+  assert.equal(toast.mock.callCount(), 4);
+  record.refresh = async () => {
+    throw new Error('刷新失败');
+  };
+  await record.sendFriendRequest(tap({ id: 'synthetic-friend' }));
+  assert.deepEqual(toast.mock.calls.at(-1).arguments[0], { title: '刷新失败', icon: 'none' });
+});
+
+test('draft counters match each field validation and clearing campus search retains the duration', (t) => {
+  const { codePointCount } = require('../miniprogram/modules/expansion/workspace-helpers');
+  const { record } = fixture(t);
+  const input = (value) => ({ detail: { value } });
+  const sample = '云🌤A';
+  assert.equal(codePointCount(sample), 3);
+  assert.equal(codePointCount(null), 0);
+  record.preview = {};
+  record.data.scope = 'record';
+  const long = '🌧'.repeat(record.data.journalTextLimit + 1);
+  record.setEntryText(input(long));
+  assert.equal(record.data.entryTextCount, record.data.journalTextLimit + 1);
+  assert.equal(record.data.entry.text, long);
+  record.setWeatherName(input(' ' + sample + ' '));
+  assert.equal(record.data.weatherNameCount, 3);
+  record.loadEntry({
+    id: ENTRY_ID,
+    weather: 'CUSTOM',
+    weatherName: sample,
+    text: ' 🐇A ',
+    tags: [],
+  });
+  assert.equal(record.data.weatherNameCount, 3);
+  assert.equal(record.data.entryTextCount, 4);
+  record.clearEntry();
+  assert.equal(record.data.weatherNameCount, 0);
+  assert.equal(record.data.entryTextCount, 0);
+
+  record.data.profile = { name: sample };
+  record.editProfile();
+  assert.equal(record.data.nicknameCount, 3);
+  record.changeNickname(input('月🐇'));
+  assert.equal(record.data.nicknameCount, 2);
+  record.openCampusDraft();
+  record.changeCampusField({
+    ...input(sample),
+    currentTarget: { dataset: { field: 'description' } },
+  });
+  assert.equal(record.data.campusDescriptionCount, 3);
+  record.closeCampusDraft();
+  assert.equal(record.data.campusDescriptionCount, 0);
+  record.openCampusDraft();
+  record.changeCampusField({
+    ...input(sample),
+    currentTarget: { dataset: { field: 'description' } },
+  });
+  record.setEntryText(input(sample));
+  record.setWeatherName(input(sample));
+  record.resetActor('');
+  for (const field of [
+    'nicknameCount',
+    'entryTextCount',
+    'weatherNameCount',
+    'campusDescriptionCount',
+  ]) {
+    assert.equal(record.data[field], 0);
+  }
+
+  record.selectCampusDuration(input('1'));
+  record.searchCampus(input('图书馆'));
+  assert.equal(record.data.campusQuery, '图书馆');
+  record.clearCampusQuery();
+  assert.equal(record.data.campusQuery, '');
+  assert.equal(record.data.campusDurationIndex, 1);
+});
+
+test('password visibility preserves the form key and resets on mode change, success and departure', async (t) => {
+  const { login, authenticate } = fixture(t);
+  const changeMode = (mode) => login.onPasswordMode({ currentTarget: { dataset: { mode } } });
+  login.onLoad();
+  assert.equal(login.data.showPassword, false);
+  const key = login.data.passwordFormKey;
+  login.onTogglePassword();
+  assert.equal(login.data.showPassword, true);
+  assert.equal(login.data.passwordFormKey, key);
+  login.data.wechatLoginBusy = true;
+  login.onTogglePassword();
+  assert.equal(login.data.showPassword, true);
+  login.data.wechatLoginBusy = false;
+  changeMode('register');
+  assert.equal(login.data.showPassword, false);
+  changeMode('login');
+  login.onTogglePassword();
+  await authenticate('first');
+  assert.equal(login.data.showPassword, false);
+  login.onTogglePassword();
+  login.onHide();
+  assert.equal(login.data.showPassword, false);
+  login.onShow();
+  login.onTogglePassword();
+  login.onUnload();
+  assert.equal(login.data.showPassword, false);
 });

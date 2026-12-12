@@ -1,3 +1,4 @@
+const { vibrateLight } = require('../modules/system/haptics');
 const { syncLeaveGuard } = require('../modules/system/leave-guard');
 const { items } = require('./catalogue');
 const { buy, place } = require('./store');
@@ -569,6 +570,9 @@ const methods = {
   },
   strikeBell(n, view) {
     this.tone(n);
+    vibrateLight(typeof wx === 'undefined' ? null : wx, {
+      quiet: Boolean(this.data.save?.quiet),
+    });
     this.setData({ ...view, activePitch: n, bellStroke: [this.data.bellStroke[0] + 1] });
   },
   tapNote(e) {
@@ -794,6 +798,7 @@ const methods = {
       const { save, photoPose, photoSpot, frames } = this.data;
       const nextFrames = [...frames, frame(save, photoPose, photoSpot)];
       this.setData({ frames: nextFrames, countdown: 0, shutterFlash: true });
+      vibrateLight(typeof wx === 'undefined' ? null : wx, { quiet: Boolean(save.quiet) });
       schedule(
         () => {
           if (nextFrames.length < 3) {

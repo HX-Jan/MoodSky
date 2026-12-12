@@ -25,6 +25,7 @@ const { reviewReader, reviewErrorMessage } = require('../../modules/review/reade
 const reviewCloudService = require('../../modules/review/service');
 const { weatherView } = require('../../modules/review/presentation');
 
+const GARDEN_TOTAL = 14;
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const STICKER_LABELS = Object.freeze({
   STICKER_STAR: '星星',
@@ -165,6 +166,9 @@ const pageDefinition = {
     reviewEnabled: false,
     weekdays: WEEKDAYS,
     month: '',
+    currentMonth: monthOf(businessDate()),
+    canNextMonth: true,
+    gardenTotal: GARDEN_TOTAL,
     monthLabel: '',
     weeks: [],
     monthRecordCount: 0,
@@ -209,16 +213,19 @@ const pageDefinition = {
     this._requestSeq = 0;
     this._decorationSeq = 0;
     this._assetFailed = false;
+    const today = businessDate();
+    const currentMonth = monthOf(today);
     this.setData({
       isDemo,
       expansionAvailable: !!this._preview,
       reviewEnabled: this._enabled,
-      today: businessDate(),
+      today,
+      currentMonth,
     });
     const month =
       typeof options.month === 'string' && isBusinessDate(options.month + '-01')
         ? options.month
-        : monthOf(businessDate());
+        : currentMonth;
     if (this._preview) {
       wx.setNavigationBarTitle?.({ title: '回顾' });
       this._reloadAll(month);
@@ -281,8 +288,14 @@ const pageDefinition = {
     syncTab(this, 2);
     this._pageVisible = true;
     this._suspended = false;
+    const today = businessDate();
+    const currentMonth = monthOf(today);
+    this.setData({
+      today,
+      currentMonth,
+      canNextMonth: !this._preview || this._currentMonth < currentMonth,
+    });
     if (this._enabled && this._currentMonth && !this.data.calendarBusy) {
-      this.setData({ today: businessDate() });
       this._reloadAll(this._currentMonth);
     }
   },
@@ -416,10 +429,12 @@ const pageDefinition = {
       this._reloadAll(this._currentMonth);
     }
   },
-  _reloadAll(month) {
+  _reloadAll(requestedMonth) {
     if (!this._enabled) {
       return;
     }
+    const { currentMonth } = this.data;
+    const month = this._preview && requestedMonth > currentMonth ? currentMonth : requestedMonth;
     if (this._currentMonth !== month) {
       this._finishPullRefresh();
       this._decorationNote = '';
@@ -443,6 +458,7 @@ const pageDefinition = {
       calendarError: '',
       expansionNeedsLogin: needsLogin,
       month,
+      canNextMonth: !this._preview || month < this.data.currentMonth,
       monthLabel: monthLabel(month),
       weeks: [],
       monthRecordCount: 0,
@@ -505,14 +521,17 @@ const pageDefinition = {
         counts[code] = (counts[code] || 0) + count;
       }
     }
+    const recordCount = days.reduce((count, day) => count + day.count, 0);
+    const distributionTotal = Object.values(counts).reduce((total, count) => total + count, 0);
     return {
       month,
-      recordCount: days.reduce((count, day) => count + day.count, 0),
+      recordCount,
       emotionSummary: {
         days: days.length,
         weather: WEATHER_TYPES.filter(({ code }) => counts[code]).map((weather) => ({
           ...weather,
           count: counts[weather.code],
+          percent: Math.round((100 * counts[weather.code]) / distributionTotal),
         })),
       },
       entries: days.map((day) => ({ ...day, id: day.date })),
@@ -537,14 +556,28 @@ const pageDefinition = {
     this._reloadAll(shiftMonth(this._currentMonth, -1));
   },
   onNextMonth() {
-    if (!this._currentMonth || this.data.calendarBusy) {
+    if (
+      !this._currentMonth ||
+      this.data.calendarBusy ||
+      (this._preview && this._currentMonth >= this.data.currentMonth)
+    ) {
       return;
     }
     this._reloadAll(shiftMonth(this._currentMonth, 1));
   },
+  onCurrentMonth() {
+    if (!this.data.calendarBusy && this._currentMonth !== this.data.currentMonth) {
+      this._reloadAll(this.data.currentMonth);
+    }
+  },
   onMonthPick(event) {
-    if (typeof event.detail.value === 'string' && /^\d{4}-\d{2}$/.test(event.detail.value)) {
-      this._reloadAll(event.detail.value);
+    const { value } = event.detail;
+    if (
+      typeof value === 'string' &&
+      /^\d{4}-\d{2}$/.test(value) &&
+      (!this._preview || value <= this.data.currentMonth)
+    ) {
+      this._reloadAll(value);
     }
   },
   // 仅记录日期可进入详情；空日期不绑定 id，点击被忽略，保持留白。

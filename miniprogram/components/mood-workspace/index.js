@@ -9,6 +9,7 @@ const {
   pausePageNavigation,
 } = require('../../modules/system/page-navigation');
 const { backOrHome } = require('../../modules/system/navigation');
+const { vibrateLight } = require('../../modules/system/haptics');
 const { syncLeaveGuard } = require('../../modules/system/leave-guard');
 const { openSillShortcut } = require('../../modules/garden/sill-navigation');
 const { WEATHER_TYPES, JOURNAL_TAGS, LIMITS, APP_VERSION } = require('../../shared/constants');
@@ -37,6 +38,7 @@ const {
 } = require('../../shared/expansion-contract');
 const {
   DAY,
+  codePointCount,
   newEntryDraft,
   newCampusDraft,
   journalTagOptions,
@@ -50,6 +52,30 @@ const {
 } = require('../../modules/expansion/workspace-helpers');
 
 const AVATAR_WEATHERS = WEATHER_TYPES.filter(({ code }) => code !== 'CUSTOM');
+
+let navigationLoadingOwner;
+function startNavigationLoading(owner) {
+  try {
+    if (typeof wx.showNavigationBarLoading === 'function') {
+      wx.showNavigationBarLoading();
+      navigationLoadingOwner = owner;
+    }
+  } catch {
+    // The native indicator is optional in older runtimes.
+  }
+}
+
+function stopNavigationLoading(owner) {
+  if (navigationLoadingOwner !== owner) {
+    return;
+  }
+  navigationLoadingOwner = null;
+  try {
+    wx.hideNavigationBarLoading?.();
+  } catch {
+    // A native indicator failure must not affect the operation.
+  }
+}
 
 const addFriendIntents = new WeakMap();
 const seenFriendReplies = new WeakMap();
@@ -134,6 +160,12 @@ Component({
     friendIndex: 0,
     taskDeadlines: [],
     nicknameLimit: NICKNAME_LIMIT,
+    weatherNameLimit: LIMITS.weatherNameCodePoints,
+    journalTextLimit: LIMITS.journalTextCodePoints,
+    weatherNameCount: 0,
+    entryTextCount: 0,
+    nicknameCount: 0,
+    campusDescriptionCount: 0,
     avatarLabels: ['默认头像', ...AVATAR_WEATHERS.map(({ label }) => label)],
     taskDeadlineIndex: 0,
   },
@@ -170,6 +202,9 @@ Component({
     detached() {
       this.hidden = true;
       this.detachedFromPage = true;
+      if (this.data.busy) {
+        stopNavigationLoading(this);
+      }
       if (this.data.scope === 'profile') {
         syncLeaveGuard(this, wx, '');
       }
@@ -193,6 +228,9 @@ Component({
     },
     hide() {
       this.hidden = true;
+      if (this.data.busy) {
+        stopNavigationLoading(this);
+      }
       this.refreshOnReturn = true;
       this.readSequence = (this.readSequence || 0) + 1;
       pausePageNavigation(this);
@@ -244,7 +282,13 @@ Component({
       } else if (draft || query.write === '1') {
         this.setData({
           writing: true,
-          ...(draft ? { entry: { ...newEntryDraft(), ...draft } } : {}),
+          ...(draft
+            ? {
+                entry: { ...newEntryDraft(), ...draft },
+                weatherNameCount: codePointCount(draft.weatherName?.trim()),
+                entryTextCount: codePointCount(draft.text),
+              }
+            : {}),
         });
       }
       if (!entry && query.activityId && query.nodeId) {
@@ -258,6 +302,7 @@ Component({
       }
       this.setData({ busy: true, message: '' });
       try {
+        startNavigationLoading(this);
         return await action();
       } catch (error) {
         if (this.hidden) {
@@ -284,9 +329,19 @@ Component({
         this.setData({ message });
         wx.showToast?.({ title: message, icon: 'none' });
       } finally {
+        stopNavigationLoading(this);
         this.setData({ busy: false, retryPending: this.preview.hasPending?.() === true });
         if (this.refreshOnReturn && !this.hidden) {
           await this.refreshAfterShow();
+        }
+      }
+    },
+    showSuccess(refreshed, title, icon = 'success') {
+      if (refreshed && !this.hidden) {
+        try {
+          wx.showToast?.({ title, icon });
+        } catch {
+          // Keep the confirmed operation complete if native feedback is unavailable.
         }
       }
     },
@@ -473,7 +528,7 @@ Component({
         const intent = addFriendIntents.get(this.preview);
         addFriendIntents.delete(this.preview);
         if (intent?.actor === actor) {
-          this.setData({ avatarEditor: null });
+          this.setData({ avatarEditor: null, nicknameCount: 0 });
           navigateOnce(this, wx, PROFILE_SECTION_URL + 'friends&add=1');
         }
       }
@@ -493,11 +548,14 @@ Component({
         copyingCode: false,
         copyCodeStatus: '',
         avatarEditor: null,
+        nicknameCount: 0,
         recommendation: null,
         passwordOpen: false,
         closeUnconfirmed: false,
         actorIndex: this.data.profiles.findIndex(({ id }) => id === actor),
         entry: newEntryDraft(),
+        weatherNameCount: 0,
+        entryTextCount: 0,
         entryAudienceIndex: 0,
         cloudHealth: null,
         editId: '',
@@ -531,6 +589,7 @@ Component({
         campusPublications: [],
         campusRecommendations: [],
         campusDraft: null,
+        campusDescriptionCount: 0,
         selectedCampusTags: {},
         activityHistoryOpen: false,
         inviteOpen: false,
@@ -773,6 +832,7 @@ Component({
     editProfile() {
       const { profile, avatarEditor } = this.data;
       this.setData({
+        nicknameCount: avatarEditor ? 0 : codePointCount(profile.name?.trim()),
         avatarEditor: avatarEditor
           ? null
           : {
@@ -885,7 +945,8 @@ Component({
       }
     },
     changeNickname(event) {
-      this.setData({ 'avatarEditor.nickname': event.detail.value });
+      const { value } = event.detail;
+      this.setData({ 'avatarEditor.nickname': value, nicknameCount: codePointCount(value.trim()) });
     },
     chooseProfileAvatar(event) {
       this.setData({ 'avatarEditor.avatar': Number(event.detail.value) });
@@ -898,8 +959,8 @@ Component({
           ...(name === this.data.profile.name ? {} : { nickname: name }),
           avatarWeather: AVATAR_WEATHERS[avatar - 1]?.code || '',
         });
-        this.setData({ avatarEditor: null });
-        await this.refresh();
+        this.setData({ avatarEditor: null, nicknameCount: 0 });
+        this.showSuccess(await this.refresh(), '名片已保存');
       });
     },
     rotateFriendCode() {
@@ -911,7 +972,7 @@ Component({
           if (confirm && revision === this.actorRevision) {
             this.perform(async () => {
               await this.call('account.rotateFriendCode');
-              await this.refresh();
+              this.showSuccess(await this.refresh(), '已更换好友码');
             });
           }
         },
@@ -931,7 +992,7 @@ Component({
         ['friends', 'messages', 'settings'].includes(section) &&
         navigateOnce(this, wx, PROFILE_SECTION_URL + section)
       ) {
-        this.setData({ avatarEditor: null });
+        this.setData({ avatarEditor: null, nicknameCount: 0 });
       }
     },
     selectProfileSection(event) {
@@ -951,6 +1012,7 @@ Component({
       this.setData({
         profileSection: section,
         avatarEditor: null,
+        nicknameCount: 0,
         addingFriend: false,
         friendCodeInput: '',
         friendMatch: null,
@@ -1042,6 +1104,7 @@ Component({
     },
     selectWeather(event) {
       this.setData({ 'entry.weather': event.currentTarget.dataset.id, message: '' });
+      vibrateLight(wx);
       this.updateLeaveGuard();
     },
     toggleTag(event) {
@@ -1111,11 +1174,13 @@ Component({
       });
     },
     setEntryText(event) {
-      this.setData({ 'entry.text': event.detail.value });
+      const { value } = event.detail;
+      this.setData({ 'entry.text': value, entryTextCount: codePointCount(value) });
       this.updateLeaveGuard();
     },
     setWeatherName(event) {
-      this.setData({ 'entry.weatherName': event.detail.value });
+      const { value } = event.detail;
+      this.setData({ 'entry.weatherName': value, weatherNameCount: codePointCount(value.trim()) });
       this.updateLeaveGuard();
     },
     editEntry(event) {
@@ -1145,6 +1210,8 @@ Component({
         editId: entry.id,
         editVersion: entry.version,
         entry: draft,
+        weatherNameCount: codePointCount(draft.weatherName.trim()),
+        entryTextCount: codePointCount(draft.text),
         entryAudienceIndex: Math.max(0, audienceIndex),
         selectedFriends: selectedIds(draft.cardFriends),
         selectedTags: selectedIds(entry.tags),
@@ -1164,6 +1231,8 @@ Component({
       this.entryBaseline = '';
       this.setData({
         entry: newEntryDraft(),
+        weatherNameCount: 0,
+        entryTextCount: 0,
         entryAudienceIndex: 0,
         selectedFriends: {},
         editId: '',
@@ -1237,7 +1306,10 @@ Component({
           throw new AppError('INTERNAL_ERROR', '保存结果还没确认，请重试。');
         }
         this.clearEntry();
-        await this.refresh();
+        const refreshed = await this.refresh();
+        if (refreshed && !this.hidden) {
+          vibrateLight(wx);
+        }
         if (
           !this.hidden &&
           this.data.scope === 'today' &&
@@ -1300,7 +1372,7 @@ Component({
                 this.clearEntry();
               }
               this.setData({ openCard: null });
-              await this.refresh();
+              this.showSuccess(await this.refresh(), '已删除日记', 'none');
             });
           }
         },
@@ -1367,7 +1439,7 @@ Component({
           if (confirm && revision === this.actorRevision) {
             this.perform(async () => {
               await this.call('weatherCard.delete', { cardId: id, expectedVersion: version });
-              await this.refresh();
+              this.showSuccess(await this.refresh(), '已删除天气卡', 'none');
             });
           }
         },
@@ -1399,14 +1471,14 @@ Component({
       return this.perform(async () => {
         await this.call('friend.request', { friendId: event.currentTarget.dataset.id });
         this.setData({ friendCodeInput: '', friendMatch: null });
-        await this.refresh();
+        this.showSuccess(await this.refresh(), '好友申请已发送');
       });
     },
     decideFriendRequest(event) {
       const { id, accept } = event.currentTarget.dataset;
       return this.perform(async () => {
         await this.call('friend.decide', { friendId: id, accept });
-        await this.refresh();
+        this.showSuccess(await this.refresh(), accept ? '已通过好友申请' : '已拒绝申请', 'none');
       });
     },
     manageFriend(event) {
@@ -1533,6 +1605,9 @@ Component({
     searchCampus(event) {
       this.setCampusFilters(event.detail.value, this.data.campusDurationIndex);
     },
+    clearCampusQuery() {
+      this.setCampusFilters('', this.data.campusDurationIndex);
+    },
     selectCampusDuration(event) {
       this.setCampusFilters(this.data.campusQuery, Number(event.detail.value));
     },
@@ -1547,10 +1622,14 @@ Component({
       }
     },
     openCampusDraft() {
-      this.setData({ campusDraft: newCampusDraft(), selectedCampusTags: {} });
+      this.setData({
+        campusDraft: newCampusDraft(),
+        selectedCampusTags: {},
+        campusDescriptionCount: 0,
+      });
     },
     closeCampusDraft() {
-      this.setData({ campusDraft: null, selectedCampusTags: {} });
+      this.setData({ campusDraft: null, selectedCampusTags: {}, campusDescriptionCount: 0 });
     },
     changeCampusField(event) {
       const { field } = event.currentTarget.dataset;
@@ -1559,7 +1638,13 @@ Component({
         (field === 'duration' ||
           Object.prototype.hasOwnProperty.call(CAMPUS_PUBLICATION_LIMITS, field))
       ) {
-        this.setData({ ['campusDraft.' + field]: event.detail.value });
+        const { value } = event.detail;
+        this.setData({
+          ['campusDraft.' + field]: value,
+          ...(field === 'description'
+            ? { campusDescriptionCount: codePointCount(value.trim()) }
+            : {}),
+        });
       }
     },
     toggleCampusTag(event) {
@@ -1603,7 +1688,7 @@ Component({
           if (confirm && !this.hidden && revision === this.actorRevision) {
             this.perform(async () => {
               await this.call('campus.deletePublication', { id });
-              await this.refresh();
+              this.showSuccess(await this.refresh(), '已撤回地点', 'none');
             });
           }
         },
@@ -1636,7 +1721,8 @@ Component({
           deadline,
           ...(!soloId ? { friendId: friends[friendIndex]?.id } : {}),
         });
-        await this.refresh();
+        const refreshed = await this.refresh();
+        this.showSuccess(refreshed, soloId ? '已开始路线打卡' : '约伴邀请已发送');
         if (!this.hidden) {
           this.setData({ inviteOpen: false });
           this.showCampusProgress();
@@ -1649,25 +1735,27 @@ Component({
         if (![true, false, 'true', 'false'].includes(accept)) {
           throw new Error('请选择接受或拒绝。');
         }
-        await this.call('activity.decide', {
-          activityId: id,
-          accept: accept === true || accept === 'true',
-        });
-        await this.refresh();
+        const accepted = accept === true || accept === 'true';
+        await this.call('activity.decide', { activityId: id, accept: accepted });
+        this.showSuccess(await this.refresh(), accepted ? '已接受约伴邀请' : '已拒绝邀请', 'none');
       });
     },
     endTask(event) {
       return this.perform(async () => {
         await this.call('activity.end', { activityId: event.currentTarget.dataset.id });
-        await this.refresh();
+        this.showSuccess(await this.refresh(), '活动已结束', 'none');
       });
     },
     checkIn(event) {
       const { activity, node } = event.currentTarget.dataset;
       return this.perform(async () => {
         await this.call('activity.checkIn', { activityId: activity, nodeId: node });
-        await this.refresh();
-        this.revealCompletedActivity(activity);
+        const refreshed = await this.refresh();
+        const completed = this.revealCompletedActivity(activity);
+        if (refreshed && !this.hidden) {
+          vibrateLight(wx);
+          this.showSuccess(refreshed, completed ? '路线打卡全部完成！' : '打卡成功');
+        }
       });
     },
     revealCompletedActivity(activityId) {
@@ -1676,7 +1764,9 @@ Component({
         this.data.activities.some(({ id, status }) => id === activityId && status === 'completed')
       ) {
         this.setData({ activityHistoryOpen: true });
+        return true;
       }
+      return false;
     },
     noteVisit(event) {
       const { activity, node, date } = event.currentTarget.dataset;
@@ -1710,7 +1800,7 @@ Component({
           expectedVersion: version,
         });
         this.clearEntry();
-        await this.refresh();
+        this.showSuccess(await this.refresh(), '已关联打卡地点');
       });
     },
   },

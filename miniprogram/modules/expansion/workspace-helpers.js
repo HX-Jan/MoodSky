@@ -18,6 +18,10 @@ const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DEADLINE_STEP_MS = 2 * 60 * 60 * 1000;
 const DEADLINE_LEAD_MS = 30 * 60 * 1000;
 
+function codePointCount(value) {
+  return typeof value === 'string' ? Array.from(value).length : 0;
+}
+
 // The Mini Program runtime applies dotted setData paths in place.
 function newEntryDraft() {
   return {
@@ -175,6 +179,7 @@ function selectedIds(values) {
 
 module.exports = {
   DAY,
+  codePointCount,
   newEntryDraft,
   newCampusDraft,
   journalTagOptions,

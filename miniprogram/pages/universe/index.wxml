@@ -6,7 +6,7 @@
   <view wx:if="{{!expansionAvailable}}" class="title">我的天气宇宙</view>
 
   <button id="cloud-garden" class="garden-entry" bindtap="onOpenGarden" aria-label="进入云朵精灵小花园">
-    <image src="/assets/garden-preview.png" mode="aspectFill" /><view><view class="garden-entry-name">云朵精灵小花园</view><text wx:if="{{gardenCount > 0}}">已收集 {{gardenCount}} 项天气图鉴</text><text wx:else>玩天气小游戏，布置云岛温室</text></view><text class="garden-arrow">›</text>
+    <image src="/assets/garden-preview.png" mode="aspectFill" /><view><view class="garden-entry-name">云朵精灵小花园</view><text wx:if="{{gardenCount > 0}}">已收集 {{gardenCount}} / {{gardenTotal}} 项天气图鉴</text><text wx:else>玩天气小游戏，布置云岛温室</text></view><text class="garden-arrow">›</text>
   </button>
   <view class="card" wx:if="{{!reviewEnabled}}">
     <empty-state title="回顾服务尚未连接" description="暂时无法读取天气记录，请稍后重试。" />
@@ -36,17 +36,21 @@
           bindtouchcancel="onButtonPressRelease"
           bindanimationend="onButtonPressAnimationEnd"
         >‹</button>
-        <picker mode="date" fields="month" value="{{month}}" bindchange="onMonthPick">
+        <picker wx:if="{{expansionAvailable}}" mode="date" fields="month" value="{{month}}" end="{{currentMonth}}" bindchange="onMonthPick">
           <view class="month-title">{{monthLabel}}</view>
         </picker>
-        <button class="month-button button-motion {{buttonMotionStates['b2']}} {{((calendarBusy)) ? 'button-motion-disabled' : ''}}" bindtap="onNextMonth" disabled="{{calendarBusy}}" aria-label="下一个月" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
+        <picker wx:else mode="date" fields="month" value="{{month}}" bindchange="onMonthPick">
+          <view class="month-title">{{monthLabel}}</view>
+        </picker>
+        <button class="month-button button-motion {{buttonMotionStates['b2']}} {{calendarBusy || !canNextMonth ? 'button-motion-disabled' : ''}}" bindtap="onNextMonth" disabled="{{calendarBusy || !canNextMonth}}" aria-label="下一个月" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
           data-motion-key="{{'b2'}}"
-          data-motion-disabled="{{(calendarBusy)}}"
+          data-motion-disabled="{{calendarBusy || !canNextMonth}}"
           bindtouchstart="onButtonPressStart"
           bindtouchend="onButtonPressRelease"
           bindtouchcancel="onButtonPressRelease"
           bindanimationend="onButtonPressAnimationEnd"
         >›</button>
+        <button wx:if="{{month && currentMonth && month !== currentMonth}}" class="month-button month-today" bindtap="onCurrentMonth" disabled="{{calendarBusy}}">回本月</button>
       </view><view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />仅自己可见</view></view>
     <view wx:if="{{!expansionAvailable}}" class="view-tabs"><view class="view-tab active">月历</view><button class="view-tab button-motion {{buttonMotionStates['b3']}}" bindtap="onOpenArchive" hover-class="button-motion-hover" hover-start-time="0" hover-stay-time="0"
       data-motion-key="{{'b3'}}"
@@ -108,6 +112,9 @@
       <view class="emotion-title">本月情绪小结</view>
       <view wx:if="{{monthRecordCount}}">
         <view class="calendar-signin-copy">记录了 {{emotionSummary.days}} 天 · 共 {{monthRecordCount}} 条</view>
+        <view class="emotion-bar">
+          <view wx:for="{{emotionSummary.weather}}" wx:key="code" class="emotion-segment weather-{{item.code}}" style="flex-grow: {{item.count}}" aria-role="img" aria-label="{{item.label + '，占比 ' + item.percent + '%'}}"/>
+        </view>
         <view class="emotion-chips"><view wx:for="{{emotionSummary.weather}}" wx:key="code" class="emotion-chip"><image src="/assets/mood-aura/{{item.code}}.png" mode="aspectFit" /><text>{{item.label}} {{item.count}}</text></view></view>
       </view>
       <button wx:else class="entry-button" bindtap="onRecordToday">去记今天的心情</button>

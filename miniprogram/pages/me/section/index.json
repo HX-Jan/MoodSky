@@ -2,5 +2,7 @@
   "navigationBarTitleText": "我的",
   "navigationBarBackgroundColor": "#636EA0",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#EADCEB"
+  "backgroundColor": "#EADCEB",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

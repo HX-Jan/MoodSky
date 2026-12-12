@@ -244,7 +244,16 @@ test('home actions persist through the garden store, refresh at midnight, and re
   const filename = require.resolve('../miniprogram/garden/index');
   const requirePage = createRequire(filename);
   const { rows, platform } = memory();
-  rows.set('garden', { ...initial(), welcome: false });
+  const { levels } = require('../miniprogram/garden/catalogue');
+  const [clearedPuzzle, clearedWind] = ['puzzle', 'wind'].map(
+    (kind) => levels.find((level) => level.kind === kind).id,
+  );
+  rows.set('garden', { ...initial(), welcome: false, cleared: [clearedPuzzle, clearedWind] });
+  let vibrations = 0;
+  platform.vibrateShort = ({ type }) => {
+    assert.equal(type, 'light');
+    vibrations++;
+  };
   const timers = new Map();
   const delays = new Map();
   let timerId = 0;
@@ -282,6 +291,13 @@ test('home actions persist through the garden store, refresh at midnight, and re
   const tap = (action) => page.tendCloud({ currentTarget: { dataset: { action } } });
   page.onShow();
   assert.equal(delays.get(page._gardenDayTimer), 1000);
+  for (const kind of ['puzzle', 'wind']) {
+    assert.equal(
+      page.data.levelProgress[kind].total,
+      levels.filter((level) => level.kind === kind).length,
+    );
+    assert.equal(page.data.levelProgress[kind].cleared, 1);
+  }
   let rectReady;
   page.createSelectorQuery = () => ({
     select() {
@@ -316,6 +332,7 @@ test('home actions persist through the garden store, refresh at midnight, and re
   tap('check-in');
   tap('dew');
   assert.equal(rows.get('garden').revision, 2);
+  assert.equal(vibrations, 2);
 
   today = nextDay;
   const midnight = timers.get(page._gardenDayTimer);
@@ -330,6 +347,7 @@ test('home actions persist through the garden store, refresh at midnight, and re
   tap('check-in');
   assert.equal(page.data.checkedIn, false);
   assert.match(page.data.busyError, /storage full/);
+  assert.equal(vibrations, 2);
   assert.equal(rows.get('garden').nurture.exp, 28);
   page.onHide();
   assert.equal(timers.size, 0);

@@ -132,6 +132,32 @@
   color: #523f57;
 }
 
+.room-dots {
+  display: flex;
+  justify-content: center;
+  margin: -12rpx 0 4rpx;
+}
+.garden .room-dots .room-dot {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: #766480;
+  background: transparent;
+}
+.room-dot::after {
+  border: 0;
+}
+.room-dot-mark {
+  width: 12rpx;
+  height: 12rpx;
+  border: 2rpx solid currentColor;
+  border-radius: 50%;
+}
+.room-dot.active .room-dot-mark {
+  background: currentColor;
+  box-shadow: 0 0 0 4rpx rgba(118, 100, 128, 0.16);
+}
+
 .fold-layer {
   position: absolute;
   inset: 0;

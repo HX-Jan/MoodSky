@@ -19,7 +19,7 @@
     </button>
   </view>
   <view wx:if="{{entry.weather === 'CUSTOM'}}" class="custom-weather">
-    <view class="field-heading">天气名称</view>
+    <view class="field-heading field-with-count">天气名称 <text class="field-count">{{weatherNameCount}}/{{weatherNameLimit}}</text></view>
     <input class="field" value="{{entry.weatherName}}" maxlength="-1" bindinput="setWeatherName" placeholder="例如：雨后彩虹" />
   </view>
 </template>
@@ -118,7 +118,7 @@
     <view wx:if="{{!cloud}}" class="demo-banner">体验记录只在这次打开时保留</view>
     <view class="panel today-panel" wx:if="{{canCreate}}">
       <view class="row today-heading"><view class="heading">记心情</view></view>
-      <template is="weatherChoices" data="{{weatherTypes, entry}}" />
+      <template is="weatherChoices" data="{{weatherTypes, entry, weatherNameCount, weatherNameLimit}}" />
       <view class="today-actions">
         <view class="today-action">
           <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">保存心情</button>
@@ -165,13 +165,14 @@
     <view class="panel" wx:if="{{(canCreate && (writing || visit)) || editId}}">
       <view class="heading">{{editId ? '编辑日记' : '写日记'}}</view>
       <view wx:if="{{visit}}" class="muted hint-line">保存后会关联刚才的打卡。</view>
-      <template is="weatherChoices" data="{{weatherTypes, entry}}" />
+      <template is="weatherChoices" data="{{weatherTypes, entry, weatherNameCount, weatherNameLimit}}" />
       <view class="field-heading">标签</view>
       <view class="controls tag-list">
         <button wx:for="{{tags}}" wx:key="id" class="small-tag tag-chip {{selectedTags[item.id] ? 'tag-chip-selected' : ''}}" data-id="{{item.id}}" bindtap="toggleTag" aria-pressed="{{!!selectedTags[item.id]}}">{{item.label}}</button>
         <button class="small-tag tag-chip tag-chip-add" data-kind="journal" bindtap="editCustomTag">+ 自定义</button>
       </view>
       <textarea class="field text-entry" value="{{entry.text}}" maxlength="-1" placeholder="日记正文（选填）" bindinput="setEntryText" />
+      <view class="field-count entry-count {{entryTextCount > journalTextLimit ? 'over-limit' : ''}}">{{entryTextCount}}/{{journalTextLimit}}</view>
       <view class="journal-audience">
         <picker range="{{audienceLabels}}" value="{{entryAudienceIndex}}" bindchange="selectAudience">
           <view class="field picker-row"><text>谁可以看</text><text>{{audienceLabels[entryAudienceIndex]}} ›</text></view>
@@ -242,7 +243,7 @@
       </view>
       <view wx:if="{{copyCodeStatus}}" class="muted copy-code-status" role="status">{{copyCodeStatus}}</view>
       <view wx:if="{{avatarEditor}}" class="profile-section">
-        <view class="field-heading">昵称</view>
+        <view class="field-heading field-with-count">昵称 <text class="field-count">{{nicknameCount}}/{{nicknameLimit}}</text></view>
         <input class="field" value="{{avatarEditor.nickname}}" aria-label="昵称" placeholder="最多 {{nicknameLimit}} 个字符" maxlength="-1" bindinput="changeNickname" />
         <picker range="{{avatarLabels}}" value="{{avatarEditor.avatar}}" bindchange="chooseProfileAvatar"><view class="field picker-row"><text>头像</text><text>{{avatarLabels[avatarEditor.avatar]}} ›</text></view></picker>
         <button class="primary" bindtap="saveProfile" disabled="{{busy}}">保存名片</button>
@@ -480,7 +481,7 @@
       </view>
       <view class="field-heading">预计时长 <text class="muted">（分钟，选填）</text></view>
       <input class="field" type="number" data-field="duration" value="{{campusDraft.duration}}" maxlength="4" aria-label="预计时长，分钟" bindinput="changeCampusField" placeholder="例如：20" />
-      <view class="field-heading">简介</view>
+      <view class="field-heading field-with-count">简介 <text class="field-count">{{campusDescriptionCount}}/{{campusLimits.description}}</text></view>
       <textarea class="field text-entry" data-field="description" value="{{campusDraft.description}}" maxlength="-1" aria-label="简介" bindinput="changeCampusField" placeholder="最多 {{campusLimits.description}} 个字符" />
       <view class="field-heading">到访提示 <text class="muted">（选填）</text></view>
       <textarea class="field text-entry" data-field="tip" value="{{campusDraft.tip}}" maxlength="-1" aria-label="到访提示" bindinput="changeCampusField" placeholder="例如：傍晚人少，雨天路滑" />
@@ -539,7 +540,10 @@
           <button class="choice" disabled="{{!visibleRoutes.length}}" bindtap="randomCampusRoute">{{randomRoute ? '再选一次' : '随机选路线'}}</button>
         </view>
         <view class="campus-filters">
-          <input class="field" value="{{campusQuery}}" bindinput="searchCampus" confirm-type="search" maxlength="80" aria-label="搜索校园路线和地点" placeholder="搜路线或地点" />
+          <view class="search-box">
+            <input class="field" value="{{campusQuery}}" bindinput="searchCampus" confirm-type="search" maxlength="80" aria-label="搜索校园路线和地点" placeholder="搜路线或地点" />
+            <button wx:if="{{campusQuery}}" class="search-clear" bindtap="clearCampusQuery" aria-label="清空搜索关键词">×</button>
+          </view>
           <picker mode="selector" range="{{campusDurationRanges}}" value="{{campusDurationIndex}}" bindchange="selectCampusDuration">
             <view class="choice duration-picker">时长 · {{campusDurationRanges[campusDurationIndex]}} <text aria-hidden="true">⌄</text></view>
           </picker>

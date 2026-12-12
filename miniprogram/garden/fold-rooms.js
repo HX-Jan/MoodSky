@@ -1,3 +1,4 @@
+const { vibrateLight } = require('../modules/system/haptics');
 const { reactionFor } = require('./reactions');
 const { foldFrame, animateFold } = require('./paper-fold');
 const rooms = [
@@ -33,6 +34,9 @@ const methods = {
     this._greetingTurn = 1 - turn;
     clearTimeout(this._greetingTimer);
     this.setData({ greeting });
+    vibrateLight(typeof wx === 'undefined' ? null : wx, {
+      quiet: Boolean(this.data.save?.quiet),
+    });
     this._greetingTimer = setTimeout(() => this.clearCloudGreeting(), 3400);
   },
   clearCloudGreeting() {
@@ -93,8 +97,16 @@ const methods = {
     const direction = Number(e.currentTarget.dataset.step);
     this.unfoldTo(step(this.data.roomIndex, direction), direction);
   },
+  selectRoom(event) {
+    if (this.data.folding) {
+      return;
+    }
+    const target = Number(event.currentTarget.dataset.index);
+    this.unfoldTo(target, target > this.data.roomIndex ? 1 : -1);
+  },
   roomDoor() {
-    this.unfoldTo(this.data.roomIndex === 3 ? 0 : 3);
+    const returning = this.data.roomIndex === 3;
+    this.unfoldTo(returning ? 0 : 3, returning ? -1 : 1);
   },
   startRoomSwipe(e) {
     const t = e.touches[0];

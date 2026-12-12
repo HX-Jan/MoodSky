@@ -8,7 +8,11 @@ const { reviewErrorMessage, createReviewReader } = require('../miniprogram/modul
 const { backendClient } = require('./helpers/backend-client');
 const { createSessionState } = require('../miniprogram/services/session-state');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-function load(name, f, { query = {}, reader = f.reader, enabled = true, sessionState } = {}) {
+function load(
+  name,
+  f,
+  { query = {}, reader = f.reader, enabled = true, sessionState, preview, platform } = {},
+) {
   const filename = path.resolve(__dirname, '../miniprogram/pages', name, 'index.js');
   const localRequire = createRequire(filename);
   const urls = [];
@@ -18,7 +22,12 @@ function load(name, f, { query = {}, reader = f.reader, enabled = true, sessionS
     Page(value) {
       definition = value;
     },
-    wx: { navigateTo: ({ url }) => urls.push(url), navigateBack() {}, switchTab() {} },
+    wx: {
+      navigateTo: ({ url }) => urls.push(url),
+      navigateBack() {},
+      switchTab() {},
+      ...platform,
+    },
     require(id) {
       if (id.endsWith('/review/session-boundary') && sessionState) {
         const boundary = localRequire(id);
@@ -27,6 +36,9 @@ function load(name, f, { query = {}, reader = f.reader, enabled = true, sessionS
           subscribeReviewSession: (listener) =>
             boundary.subscribeReviewSession(listener, sessionState),
         };
+      }
+      if (preview && id.endsWith('/expansion/workspace-client')) {
+        return { getWorkspace: () => preview };
       }
       if (id.endsWith('/config/environment.local')) {
         return { cloudEnabled: enabled, journalDemo: true }; // cloud true must override demo flag.
@@ -408,6 +420,74 @@ test('calendar month navigation preserves low-year leap February and clamps four
   page.onNextMonth();
   await settle();
   assert.equal(page.data.month, '9999-12');
+  assert.equal(page.data.canNextMonth, true);
   assert.equal(page.data.weeks.flat().filter((cell) => !cell.blank).length, 31);
+  page.onUnload();
+});
+
+test('expanded review summarizes the weather and can return from a past month without requesting a future one', async () => {
+  const catalogue = require('../miniprogram/garden/catalogue');
+  const reads = [];
+  const { page } = load(
+    'universe',
+    {},
+    {
+      query: { month: '9999-12' },
+      platform: { getStorageSync: () => ({ version: 3, cleared: ['star'] }) },
+      preview: {
+        currentActor: () => 'synthetic-actor',
+        async call(actor, action, { month }) {
+          assert.equal(action, 'journal.days');
+          reads.push(month);
+          return [
+            {
+              date: month + '-01',
+              weather: 'SUNNY',
+              count: 3,
+              distribution: { SUNNY: 2, RAINY: 1 },
+            },
+            { date: month + '-02', weather: 'RAINY', count: 1 },
+            { date: '9999-12-01', weather: 'TYPHOON', count: 3 },
+          ];
+        },
+      },
+    },
+  );
+  await settle();
+  const current = page.data.currentMonth;
+  assert.equal(page.data.month, current);
+  assert.equal(page.data.canNextMonth, false);
+  assert.equal(page.data.monthRecordCount, 4);
+  assert.equal(page.data.emotionSummary.days, 2);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(page.data.emotionSummary.weather)).map(({ code, count, percent }) => [
+      code,
+      count,
+      percent,
+    ]),
+    [
+      ['SUNNY', 2, 50],
+      ['RAINY', 2, 50],
+    ],
+  );
+  page.onNextMonth();
+  page.onMonthPick({ detail: { value: '9999-12' } });
+  assert.deepEqual(reads, [current]);
+  page.onPreviousMonth();
+  await settle();
+  assert.equal(page.data.canNextMonth, true);
+  assert.notEqual(page.data.month, current);
+  page.onCurrentMonth();
+  await settle();
+  assert.equal(page.data.month, current);
+  assert.equal(page.data.canNextMonth, false);
+  page.onShow();
+  await settle();
+  assert.equal(page.data.gardenCount, 1);
+  assert.equal(page.data.gardenTotal, catalogue.levels.length);
+  assert.doesNotMatch(
+    fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/universe/index.js'), 'utf8'),
+    /require\([^)]*garden\/catalogue/,
+  );
   page.onUnload();
 });
