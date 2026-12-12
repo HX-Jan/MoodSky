@@ -780,7 +780,7 @@ test('expanded settings compare full cloud build identifiers via the public heal
   const call = globalThis.wx.cloud.callFunction;
   const requests = [];
   let cloudBuild = buildCommit;
-  let cloudVersion = '1.0.1';
+  let cloudVersion = '1.0.2';
   let configured = true;
   globalThis.wx.cloud.callFunction = async (options) => {
     if (options.data.action === 'system.health') {
@@ -803,16 +803,16 @@ test('expanded settings compare full cloud build identifiers via the public heal
   Object.assign(record.data, { scope: 'profile', context: {} });
   await record.lifetimes.attached.call(record);
   record.showProfileSection('account');
-  assert.equal(record.data.clientVersion, 'MoodSky 1.0.1 (aaaaaaa)');
+  assert.equal(record.data.clientVersion, 'MoodSky 1.0.2 (aaaaaaa)');
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.1 (aaaaaaa)',
+    version: '1.0.2 (aaaaaaa)',
     summary: '与客户端同一构建',
   });
   cloudBuild = buildCommit.slice(0, -1) + 'b';
   await record.checkCloudVersion();
   assert.deepEqual(record.data.cloudHealth, {
-    version: '1.0.1 (aaaaaaa)',
+    version: '1.0.2 (aaaaaaa)',
     summary: '与客户端构建不一致',
   });
   cloudBuild = buildCommit;
@@ -1067,7 +1067,9 @@ test('the messages section refreshes its workspace and clears the indicator when
     reads[1 + index](true);
     await pending;
     assert.equal(stop.mock.callCount(), 3 + index);
-    if (leave === 'onHide') section.onShow();
+    if (leave === 'onHide') {
+      section.onShow();
+    }
   }
   assert.equal(section._disposed, true);
   assert.equal(await section.onPullDownRefresh(), false);
