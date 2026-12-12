@@ -29,6 +29,11 @@ function checkHistory(row, ownerId) {
     !isBusinessDate(row.date) ||
     row._id !== historyId(ownerId, row.taskId, row.date) ||
     !Object.values(TASK_STATUS).includes(row.state) ||
+    (Object.hasOwn(row, 'replacementTaskId') &&
+      (row.state !== TASK_STATUS.REPLACED ||
+        typeof row.replacementTaskId !== 'string' ||
+        !/^[A-Za-z0-9_-]{1,64}$/.test(row.replacementTaskId) ||
+        row.replacementTaskId === row.taskId)) ||
     typeof row.createdAt !== 'string' ||
     !Number.isFinite(Date.parse(row.createdAt))
   ) {
@@ -131,6 +136,15 @@ function createTransactionalTasksStore({
       }
       return states;
     },
+    async getReplacementTaskId({ ownerId, taskId, date }) {
+      const id = historyId(ownerId, taskId, date);
+      const row = (await accounts.transaction(ownerId).collection('task_history').doc(id).get())
+        .data;
+      if (!row || checkHistory(row, ownerId).state !== TASK_STATUS.REPLACED) {
+        conflict();
+      }
+      return row.replacementTaskId ?? null;
+    },
     listHistory({ ownerId, from, to, limit, after = null }) {
       return accounts.withOwner(ownerId, async () => {
         const command = db.command;
@@ -198,6 +212,9 @@ function createTransactionalTasksStore({
           date: entry.date,
           state: entry.state,
           createdAt: previous ? previous.createdAt : entry.createdAt,
+          ...(entry.replacementTaskId === undefined
+            ? {}
+            : { replacementTaskId: entry.replacementTaskId }),
         };
         checkHistory({ _id: id, ...data }, ownerId);
         await history.set({ data });

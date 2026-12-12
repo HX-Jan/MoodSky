@@ -201,7 +201,7 @@ const pageDefinition = {
     }
   },
   onDefaultAvatar() {
-    if (!this.data.busy && !this.data.pending) {
+    if (!this.data.busy && !this.data.pending && this.data.loaded) {
       this._publishProfile({ avatarPath: '', avatarData: '', hasUnsavedChanges: true });
     }
   },
@@ -219,7 +219,8 @@ const pageDefinition = {
     }
     const token = ++this._sequence;
     this._saving = true;
-    this._publishProfile({ busy: true, notice: '' });
+    const { nickname } = event.detail.value;
+    this._publishProfile({ busy: true, notice: '', nickname, hasUnsavedChanges: true });
     try {
       const avatarData = this.data.avatarPath
         ? await prepareAvatar(wx, this.data.avatarPath)
@@ -227,7 +228,7 @@ const pageDefinition = {
       if (this._disposed || token !== this._sequence) {
         return;
       }
-      const fields = profileFields({ nickname: event.detail.value.nickname, avatarData });
+      const fields = profileFields({ nickname, avatarData });
       this._pending = api.createRequest('account.profile', {
         operation: 'set',
         ...fields,

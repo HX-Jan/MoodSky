@@ -1,6 +1,9 @@
 // Internal opt-in adapters only; no SDK initialization or network operation on import.
 const { AppError, notImplemented } = require('../shared/result');
 const validId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const MISSING_COLLECTION_CODES = new Set([-502005, '-502005', 'DATABASE_COLLECTION_NOT_EXIST']);
+const isMissingCollection = (error) =>
+  MISSING_COLLECTION_CODES.has(error?.code) || MISSING_COLLECTION_CODES.has(error?.errCode);
 const fail = (code = 'INVALID_INPUT') => {
   throw new AppError(code, '存储操作条件不满足。');
 };
@@ -108,4 +111,5 @@ module.exports = {
   account,
   sourceState,
   ownerPage,
+  isMissingCollection,
 };

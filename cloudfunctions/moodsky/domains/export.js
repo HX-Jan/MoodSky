@@ -10,11 +10,10 @@ const {
   fail,
   sourceState,
   ownerPage,
+  isMissingCollection,
 } = require('./storage-support');
 const { LINK_COLLECTION, linkDocumentId } = require('../stores/task-checkin-links');
-// Deployed collections only. The production export walks every entry here
-// unconditionally, so a collection that no environment has created must never
-// be added to this map.
+// Deployed sources and optional place_checkins, which may not exist in older environments.
 const SOURCES = {
   journals: [
     'ownerId',
@@ -44,10 +43,8 @@ const CANDIDATE_SOURCES = { [LINK_COLLECTION]: ['ownerId', 'links'] };
 // wx-server-sdk reports "database collection not exists" with this errCode. An
 // opt-in candidate read must fail loudly (CONFLICT) when the collection is
 // absent instead of looking like an owner with no associations.
-const MISSING_COLLECTION_CODE = -502005;
-const isMissingCollection = (error) =>
-  error?.errCode === MISSING_COLLECTION_CODE ||
-  error?.code === MISSING_COLLECTION_CODE ||
+const isCandidateCollectionMissing = (error) =>
+  isMissingCollection(error) ||
   /collection (?:does not exist|not exist)/i.test(error?.errMsg || error?.message || '');
 
 // The candidate association version travels as a SEPARATE field, never as a
@@ -63,7 +60,7 @@ async function readCandidateRevision(tx, ownerId) {
   } catch (error) {
     // An undeployed collection fails the opt-in export explicitly; it is never
     // treated as an owner without associations.
-    if (isMissingCollection(error)) {
+    if (isCandidateCollectionMissing(error)) {
       return fail('CONFLICT');
     }
     throw error;
@@ -138,7 +135,16 @@ function createExportService(options = {}) {
       let cursor = '',
         scanned = 0;
       while (true) {
-        const rows = await ownerPage(db, collection, ownerId, cursor, pageSize);
+        let rows;
+        try {
+          rows = await ownerPage(db, collection, ownerId, cursor, pageSize);
+        } catch (error) {
+          // Only an optional collection missing from the start is an empty source.
+          if (collection === 'place_checkins' && !cursor && isMissingCollection(error)) {
+            return [];
+          }
+          throw error;
+        }
         scanned += rows.length;
         if (scanned > maxRecords) {
           return fail();
@@ -178,7 +184,7 @@ function createExportService(options = {}) {
         } catch (error) {
           // An opt-in candidate collection that the environment never created
           // fails the export explicitly; it is never treated as an empty source.
-          if (isMissingCollection(error)) {
+          if (isCandidateCollectionMissing(error)) {
             return fail('CONFLICT');
           }
           throw error;

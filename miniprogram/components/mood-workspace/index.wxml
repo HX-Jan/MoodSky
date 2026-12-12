@@ -117,16 +117,18 @@
     </view>
     <view wx:if="{{!cloud}}" class="demo-banner">体验记录只在这次打开时保留</view>
     <view class="panel today-panel" wx:if="{{canCreate}}">
-      <view class="row today-heading">
-        <view class="heading">记心情</view>
-        <view class="privacy-label"><image src="/assets/mood-aura/lock-active.png" />仅自己可见</view>
-      </view>
+      <view class="row today-heading"><view class="heading">记心情</view></view>
       <template is="weatherChoices" data="{{weatherTypes, entry}}" />
       <view class="today-actions">
-        <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">保存心情</button>
-        <button class="choice" bindtap="openDay">写日记</button>
+        <view class="today-action">
+          <button class="primary-button" bindtap="saveEntry" disabled="{{!entry.weather}}">保存心情</button>
+          <text class="today-action-note">仅自己可见</text>
+        </view>
+        <view class="today-action">
+          <button class="choice" bindtap="openDay">写日记</button>
+          <text class="today-action-note">标签、正文与天气卡可见范围</text>
+        </view>
       </view>
-      <view class="muted hint-line">保存心情仅自己可见。写日记可以添加标签和正文，并生成天气卡。</view>
     </view>
     <view wx:else class="muted hint-line">30 天前的记录可查看和修改。</view>
     <view wx:if="{{recommendation && date === today}}" class="recommendation">
@@ -254,7 +256,10 @@
       </button>
       <button class="list-button profile-menu-row" data-section="messages" bindtap="openProfileSection">
         <image class="profile-menu-icon" src="/assets/mood-aura/book.png" mode="aspectFit" />
-        <text class="grow">我的消息</text>
+        <view class="grow">
+          <text>我的消息</text>
+          <view wx:if="{{unseenFriendReplies}}" class="message-summary" role="status">{{unseenFriendReplies}} 条申请回复待查看</view>
+        </view>
         <text wx:if="{{incomingFriendRequests.length || pendingInvitations.length}}" class="count-badge">{{incomingFriendRequests.length + pendingInvitations.length}} 条待处理</text>
         <text class="entry-arrow">›</text>
       </button>

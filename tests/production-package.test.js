@@ -319,9 +319,9 @@ test('explicit production package has account page, cloud configuration, denied 
   });
   const outputRoot = path.join(parent, 'candidate');
   const built = buildProduction({ outputRoot });
-  assert.equal(built.version, '1.0.0');
-  assert.equal(built.manifest.uploadVersion, '1.0.0');
-  assert.equal(built.manifest.serverBuildVersion, '1.0.0');
+  assert.equal(built.version, '1.0.1');
+  assert.equal(built.manifest.uploadVersion, '1.0.1');
+  assert.equal(built.manifest.serverBuildVersion, '1.0.1');
   assert.equal(built.manifest.campusCheckinWritesPausedByDefault, true);
   assert.equal(built.manifest.functionName, 'moodsky-release');
   assert.equal(built.manifest.workerName, 'moodsky-release-maintenance');
@@ -344,9 +344,13 @@ test('explicit production package has account page, cloud configuration, denied 
   assert.equal(environmentModule.exports.releaseProfile, 'production');
   assert.equal(environmentModule.exports.phoneLoginEnabled, false);
   assert.equal(built.manifest.phoneLoginEnabled, false);
+  const configFile = path.join(outputRoot, 'cloud', built.manifest.functionName, 'config.json');
+  assert.deepEqual(JSON.parse(fs.readFileSync(configFile, 'utf8')), {
+    permissions: { openapi: ['security.msgSecCheck'] },
+  });
   assert.equal(
-    fs.existsSync(path.join(outputRoot, 'cloud', built.manifest.functionName, 'config.json')),
-    false,
+    built.manifest.cloudHashes[built.manifest.functionName]['config.json'],
+    createHash('sha256').update(fs.readFileSync(configFile)).digest('hex'),
   );
   const expectedBuildCommit = built.manifest.sourceWorktreeDirty ? '' : built.manifest.sourceCommit;
   assert.equal(environmentModule.exports.buildCommit, expectedBuildCommit);

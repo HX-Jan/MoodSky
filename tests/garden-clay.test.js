@@ -134,3 +134,101 @@ test('a light touch greets the umbrella cloud without moving it, while a drag se
   assert.equal(page.data.rainPos, 0);
   assert.equal(page.data.greeting, null);
 });
+
+test('the renderer resets caller-supplied pixel, occlusion and hit buffers between frames', () => {
+  const size = 104;
+  const pixels = new Uint8ClampedArray(size * size * 4).fill(255);
+  const depth = new Float32Array(size * size).fill(90);
+  const headDepth = new Float32Array(size * size).fill(90);
+  const hitMap = new Uint8Array(size * size).fill(42);
+  const buffers = { pixels, depth, headDepth, hitMap };
+  const doll = model({ wear: { side: 'filmcase' } });
+  for (const angle of [0, 1.2]) {
+    assert.equal(render(doll, size, size, { ...buffers, angle }), pixels);
+    assert.deepEqual(pixels, front(doll, { angle }));
+  }
+  render([], size, size, buffers);
+  assert.ok(pixels.every((value) => value === 0));
+  assert.ok(hitMap.every((value) => value === 0));
+  assert.ok(depth.every((value) => value === -100));
+  assert.ok(headDepth.every((value) => value === -100));
+});
+
+test('fold tween uses sine progress, finishes once, and can be killed', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const { animateFold, foldFrame } = require('../miniprogram/garden/paper-fold');
+  const frames = [];
+  let completed = 0;
+  const done = () => completed++;
+  animateFold((frame) => frames.push(frame), done, -1);
+  t.mock.timers.tick(215);
+  assert.deepEqual(frames.at(-1), foldFrame(0.5 - Math.SQRT1_2 / 2, -1));
+  t.mock.timers.tick(645);
+  assert.deepEqual(frames.at(-1), foldFrame(1, -1));
+  assert.equal(completed, 1);
+  const stopped = animateFold(() => assert.fail('killed tween rendered'), done, 1);
+  stopped.kill();
+  t.mock.timers.tick(1000);
+  assert.equal(completed, 1);
+});
+
+test('turntable ignores two-finger touches before the first release and drops canvas references', (t) => {
+  const previous = globalThis.Component;
+  let definition;
+  globalThis.Component = (input) => {
+    definition = input;
+  };
+  t.after(() => {
+    globalThis.Component = previous;
+  });
+  require('../miniprogram/garden/clay/turntable');
+  const events = [];
+  const view = {
+    ...definition.methods,
+    data: {},
+    setData() {},
+    triggerEvent: (name) => events.push(name),
+  };
+  const point = { clientX: 30, clientY: 20 };
+  view.grab({ touches: [point, point] });
+  view.pet({});
+  assert.deepEqual(events, []);
+  view.release({ changedTouches: [point] });
+  view.pet({});
+  assert.deepEqual(events, []);
+  view.grab({ touches: [point] });
+  view.pet({});
+  assert.deepEqual(events, ['pet']);
+  for (const key of ['_surface', '_frame', '_ctx', '_hitMap', '_depth', '_headDepth']) {
+    view[key] = {};
+  }
+  definition.lifetimes.detached.call(view);
+  for (const key of ['_surface', '_frame', '_ctx', '_hitMap', '_depth', '_headDepth']) {
+    assert.equal(view[key], null);
+  }
+});
+
+test('the window sill drops its reusable canvas buffers on detach', (t) => {
+  const previous = globalThis.Component;
+  let definition;
+  globalThis.Component = (input) => {
+    definition = input;
+  };
+  t.after(() => {
+    globalThis.Component = previous;
+  });
+  require('../miniprogram/components/cloud-sill/index');
+  const keys = ['_surface', '_frame', '_ctx', '_hitMap', '_depth', '_headDepth'];
+  const view = {
+    ...definition.methods,
+    ...Object.fromEntries(keys.map((key) => [key, {}])),
+    _live: true,
+    data: {},
+  };
+  definition.lifetimes.detached.call(view);
+  assert.equal(view._live, false);
+  assert.deepEqual(
+    keys.map((key) => view[key]),
+    keys.map(() => null),
+  );
+});

@@ -3,7 +3,7 @@ const { AppError } = require('../shared/result');
 const { PLACES, isTaskId } = require('../shared/campus-checkins');
 const { historyId, TASK_LAYOUT } = require('../stores/transactional-tasks');
 const { businessDate, isBusinessDate } = require('../shared/date');
-const { ownerPage } = require('../domains/storage-support');
+const { account, ownerPage } = require('../domains/storage-support');
 const { createAccountTransactions } = require('../stores/account-transaction');
 const { createRepositories } = require('../repositories');
 const key = (prefix, values) =>
@@ -88,6 +88,103 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       ...(row.taskId ? { taskId: row.taskId } : {}),
     };
   }
+  async function readLegacy(tx, ownerId) {
+    const id = createHash('sha256').update(ownerId).digest('hex');
+    const legacy = (await tx.collection('campus_checkin_states').doc(id).get()).data;
+    if (
+      legacy &&
+      (legacy.owner !== ownerId ||
+        legacy.ownerId !== ownerId ||
+        !Array.isArray(legacy.visits) ||
+        !Array.isArray(legacy.requests))
+    ) {
+      fail();
+    }
+    return legacy;
+  }
+  function legacyRow(row, ownerId) {
+    if (!row) {
+      fail();
+    }
+    return project(
+      { ...row, ownerId, _id: checkinId(ownerId, row.placeId, row.date, row.taskId) },
+      ownerId,
+    );
+  }
+  async function readHistorySource(tx, ownerId) {
+    const owner = account(
+      (await tx.collection('accounts').doc(ownerId).get()).data,
+      ownerId,
+      'active',
+    );
+    if (owner.journalLayout !== 'deterministic-days-v1' || owner.taskLayout !== TASK_LAYOUT) {
+      throw new AppError('NOT_IMPLEMENTED', '账号尚未满足打卡历史读取条件。');
+    }
+    if (
+      ![owner.operationFence, owner.exportEpoch].every(
+        (value) => Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER,
+      )
+    ) {
+      fail();
+    }
+    const legacy = await readLegacy(tx, ownerId);
+    return { exportEpoch: owner.exportEpoch, visits: legacy?.visits || [] };
+  }
+  async function readHistory(ownerId, { page = 1, pageSize = 10 }) {
+    // The SDK only permits point reads in transactions. Walk owner-scoped pages
+    // between a read-only snapshot and the final owner fence. Every new check-in
+    // advances exportEpoch in the same commit as the row.
+    const before = await db.runTransaction((tx) => readHistorySource(tx, ownerId));
+    const rows = new Map();
+    const rowKey = (view) => JSON.stringify([view.placeId, view.date, view.taskId || '']);
+    for (const row of before.visits) {
+      const view = legacyRow(row, ownerId);
+      const id = rowKey(view);
+      if (rows.has(id)) {
+        fail();
+      }
+      rows.set(id, view);
+    }
+    let cursor = '';
+    for (;;) {
+      const batch = await ownerPage(db, 'place_checkins', ownerId, cursor, 100);
+      for (const row of batch) {
+        const view = project(row, ownerId);
+        const id = rowKey(view);
+        const prior = rows.get(id);
+        if (prior && !sameInstant(prior, view)) {
+          fail();
+        }
+        rows.set(id, view);
+      }
+      if (batch.length < 100) {
+        break;
+      }
+      cursor = batch.at(-1)._id;
+    }
+    const items = [...rows.values()].sort(
+      (a, b) =>
+        Date.parse(b.completedAt) - Date.parse(a.completedAt) ||
+        a.placeId.localeCompare(b.placeId) ||
+        (a.taskId || '').localeCompare(b.taskId || ''),
+    );
+    return accounts.withOwner(ownerId, async () => {
+      const after = await readHistorySource(accounts.transaction(ownerId), ownerId);
+      if (
+        before.exportEpoch !== after.exportEpoch ||
+        JSON.stringify(before.visits) !== JSON.stringify(after.visits)
+      ) {
+        fail();
+      }
+      return {
+        items: items.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        total: items.length,
+        hasMore: page * pageSize < items.length,
+      };
+    });
+  }
   return async (request) => {
     const ownerId = request.actor.accountId;
     const { payload, requestId, action } = request;
@@ -107,7 +204,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       (Object.hasOwn(payload, 'taskId') &&
         (!isTaskId(taskId) || !['campus.checkIn', 'campus.checkins'].includes(action))) ||
       (history &&
-        (!Number.isInteger(payload.page ?? 1) ||
+        (!Number.isSafeInteger(payload.page ?? 1) ||
           (payload.page ?? 1) < 1 ||
           !Number.isInteger(payload.pageSize ?? 10) ||
           (payload.pageSize ?? 10) < 1 ||
@@ -116,30 +213,14 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
     ) {
       throw new AppError('INVALID_INPUT', '请选择推荐列表中的地点。');
     }
+    if (history) {
+      return readHistory(ownerId, { page: payload.page ?? 1, pageSize: payload.pageSize ?? 10 });
+    }
     const result = await accounts.withOwner(ownerId, async () => {
       const tx = accounts.transaction(ownerId);
       const stamp = now();
       const date = businessDate(stamp);
-      const legacyId = createHash('sha256').update(ownerId).digest('hex');
-      const legacy = (await tx.collection('campus_checkin_states').doc(legacyId).get()).data;
-      if (
-        legacy &&
-        (legacy.owner !== ownerId ||
-          legacy.ownerId !== ownerId ||
-          !Array.isArray(legacy.visits) ||
-          !Array.isArray(legacy.requests))
-      ) {
-        fail();
-      }
-      const legacyRow = (row) => {
-        if (!row) {
-          fail();
-        }
-        return project(
-          { ...row, ownerId, _id: checkinId(ownerId, row.placeId, row.date, row.taskId) },
-          ownerId,
-        );
-      };
+      const legacy = await readLegacy(tx, ownerId);
       async function pair(placeId, day, expected, context = taskId) {
         const row = (
           await tx
@@ -159,7 +240,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           project(row, ownerId);
         }
         if (prior) {
-          legacyRow(prior);
+          legacyRow(prior, ownerId);
         }
         if (row && prior && !sameInstant(row, prior)) {
           fail();
@@ -168,55 +249,6 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
           fail();
         }
         return { row, prior };
-      }
-      if (history) {
-        const rows = new Map();
-        for (const row of legacy?.visits || []) {
-          const view = legacyRow(row);
-          const id = JSON.stringify([view.placeId, view.date, view.taskId || '']);
-          if (rows.has(id)) {
-            fail();
-          }
-          rows.set(id, view);
-        }
-        let cursor = '',
-          scanned = 0;
-        for (;;) {
-          const page = await ownerPage(db, 'place_checkins', ownerId, cursor, 100);
-          scanned += page.length;
-          if (scanned > 500) {
-            fail();
-          }
-          for (const candidate of page) {
-            const row = (await tx.collection('place_checkins').doc(candidate._id).get()).data;
-            const view = project(row, ownerId),
-              id = JSON.stringify([view.placeId, view.date, view.taskId || '']);
-            const prior = rows.get(id);
-            if (prior && !sameInstant(prior, view)) {
-              fail();
-            }
-            rows.set(id, view);
-          }
-          if (page.length < 100) {
-            break;
-          }
-          cursor = page.at(-1)._id;
-        }
-        const items = [...rows.values()].sort(
-          (a, b) =>
-            Date.parse(b.completedAt) - Date.parse(a.completedAt) ||
-            a.placeId.localeCompare(b.placeId) ||
-            (a.taskId || '').localeCompare(b.taskId || ''),
-        );
-        const page = payload.page ?? 1,
-          pageSize = payload.pageSize ?? 10;
-        return {
-          items: items.slice((page - 1) * pageSize, page * pageSize),
-          page,
-          pageSize,
-          total: items.length,
-          hasMore: page * pageSize < items.length,
-        };
       }
       if (!writing) {
         if (taskId) {
@@ -227,7 +259,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         for (const place of PLACES) {
           const { row, prior } = await pair(place.placeId, date);
           if (row || prior) {
-            items.push(row ? project(row, ownerId) : legacyRow(prior));
+            items.push(row ? project(row, ownerId) : legacyRow(prior, ownerId));
           }
           if (!(await placeAvailable(tx, place.placeId))) {
             unavailablePlaceIds.push(place.placeId);
@@ -253,7 +285,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         if (typeof oldReceipt.result.duplicated !== 'boolean') {
           fail();
         }
-        const view = legacyRow(oldReceipt.result.visit);
+        const view = legacyRow(oldReceipt.result.visit, ownerId);
         await pair(payload.placeId, view.date, view);
         return {
           view,
@@ -283,7 +315,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
         const duplicated = receipt.duplicated === true;
         const visit = receipt.legacyVisit || result;
         if (
-          !sameInstant(legacyRow(visit), result) ||
+          !sameInstant(legacyRow(visit, ownerId), result) ||
           visit.placeId !== result.placeId ||
           visit.date !== result.date ||
           (visit.taskId || '') !== (result.taskId || '')
@@ -310,7 +342,7 @@ function createProductionCheckins({ db, now = () => new Date(), writesPaused = f
       if (row) {
         project(row, ownerId);
       } else if (existing.prior) {
-        row = { ...legacyRow(existing.prior), ownerId, _id: id };
+        row = { ...legacyRow(existing.prior, ownerId), ownerId, _id: id };
       } else {
         row = {
           _id: id,

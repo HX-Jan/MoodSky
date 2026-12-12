@@ -51,6 +51,8 @@ function createProductionEntry({
   tasksWritesEnabled = false,
   exchangePhone,
   checkExpansionText,
+  checkProfileText,
+  reviewProfileAvatar,
   expansionEnabled = false,
   expansionSharingEnabled = false,
 }) {
@@ -154,7 +156,10 @@ function createProductionEntry({
             throw new AppError('UNAUTHENTICATED', '请使用微信登录后绑定手机号。');
           }
         }
-        return success(requestId, await phone.login(identity.OPENID, request.payload));
+        return success(
+          requestId,
+          await phone.login(identity.OPENID, request.payload, suppliedScope),
+        );
       }
       if (phoneSession !== undefined && !config.phoneLoginEnabled) {
         throw new AppError('UNAUTHENTICATED', '手机号登录暂未开放，请使用微信登录。');
@@ -226,6 +231,9 @@ function createProductionEntry({
         provision: request.action === 'account.session',
         tasksWritesEnabled,
         resolveAccount,
+        reviewProfileNickname: (nickname) =>
+          contentSuggestion(checkProfileText, nickname, identity.OPENID, 1),
+        reviewProfileAvatar,
         ...(needsScope ? { requiredScope: suppliedScope } : {}),
       });
       const response = await router(request, { OPENID: identity.OPENID });
@@ -256,6 +264,7 @@ exports.main = async (event, platformContext) => {
     readConfig: () => config,
     exchangePhone: (code) => cloud.openapi.phonenumber.getPhoneNumber({ code }),
     checkExpansionText: (input) => cloud.openapi.security.msgSecCheck(input),
+    checkProfileText: (input) => cloud.openapi.security.msgSecCheck(input),
     tasksWritesEnabled: process.env.MOODSKY_TASK_WRITES_PAUSED !== 'true',
     expansionEnabled: config?.expansionEnabled === true,
     expansionSharingEnabled: config?.expansionSharingEnabled === true,

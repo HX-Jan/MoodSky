@@ -164,10 +164,10 @@ function buildProduction({
       );
     }
     const serverFiles = ['index.js', 'package.json', 'package-lock.json'];
-    if (name === functionName && (phoneLoginEnabled || expansionPilot)) {
+    if (name === functionName) {
       const openapi = [
         ...(phoneLoginEnabled ? ['phonenumber.getPhoneNumber'] : []),
-        ...(expansionPilot ? ['security.msgSecCheck'] : []),
+        'security.msgSecCheck',
       ];
       fs.writeFileSync(
         path.join(target, 'config.json'),

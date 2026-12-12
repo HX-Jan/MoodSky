@@ -277,3 +277,31 @@ test('a failed cleanup state is shown as retryable instead of INVALID_RESPONSE',
   assert.match(f.latest().notice, /重试/);
   f.controller.dispose();
 });
+
+for (const [code, notice] of [
+  ['ACCOUNT_DISABLED', '账号已停用，请返回登录页。'],
+  ['UNAUTHENTICATED', '请重新登录后继续。'],
+  ['FORBIDDEN', '当前账号无法访问此数据。'],
+]) {
+  for (const clearInApi of [false, true]) {
+    test(`account keeps the ${code} notice across ${clearInApi ? 'API' : 'controller'} session revocation`, async () => {
+      const f = fixture({
+        submit: async () => {
+          if (clearInApi) {
+            f.state.clear(code);
+          }
+          throw new AppError(code, 'synthetic failure');
+        },
+      });
+      await f.controller.load();
+      await f.controller.requestExport();
+      assert.equal(f.state.capture(), null);
+      assert.equal(f.latest().notice, notice);
+      assert.equal(f.latest().authenticated, false);
+      assert.equal(f.latest().busy, false);
+      assert.equal(f.latest().pendingKind, '');
+      assert.deepEqual(f.latest().preferences, {});
+      assert.equal(f.latest().exportJob, null);
+    });
+  }
+}

@@ -16,6 +16,8 @@ const TEMPLATE_LIMIT = 50;
 const HISTORY_SCAN_LIMIT = 200;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const replacementField = ({ replacementTaskId }) =>
+  replacementTaskId === undefined ? {} : { replacementTaskId };
 const receiptKey = ({ ownerId, action, requestId }) =>
   ownerId + '\u0000' + action + '\u0000' + requestId;
 
@@ -82,6 +84,7 @@ function createMemoryTasksStore({ templates = [], history = [], receipts = [] } 
       date: row.date,
       state: row.state,
       createdAt: row.createdAt,
+      ...replacementField(row),
     });
   }
   for (const row of receipts) {
@@ -108,6 +111,15 @@ function createMemoryTasksStore({ templates = [], history = [], receipts = [] } 
       states[taskId] = row.state;
     }
     return states;
+  }
+
+  async function getReplacementTaskId({ ownerId, taskId, date }) {
+    const row = historyRows
+      .filter(
+        (entry) => entry.ownerId === ownerId && entry.taskId === taskId && entry.date === date,
+      )
+      .sort(compareNewestFirst)[0];
+    return row?.replacementTaskId ?? null;
   }
 
   async function listHistory({ ownerId, from, to, limit, after = null }) {
@@ -145,7 +157,7 @@ function createMemoryTasksStore({ templates = [], history = [], receipts = [] } 
         (row) => row.ownerId === ownerId && row.taskId === entry.taskId && row.date === entry.date,
       );
       if (existing) {
-        existing.state = entry.state;
+        Object.assign(existing, { state: entry.state }, replacementField(entry));
         continue;
       }
       historyRows.push({
@@ -155,6 +167,7 @@ function createMemoryTasksStore({ templates = [], history = [], receipts = [] } 
         date: entry.date,
         state: entry.state,
         createdAt: entry.createdAt,
+        ...replacementField(entry),
       });
     }
   }
@@ -170,6 +183,7 @@ function createMemoryTasksStore({ templates = [], history = [], receipts = [] } 
     withOwnerLock,
     listTemplates,
     getStatesForDate,
+    getReplacementTaskId,
     listHistory,
     getReceipt,
     commitTransition,
@@ -227,6 +241,16 @@ function createCloudTasksStore({ db }) {
       return states;
     },
 
+    async getReplacementTaskId({ ownerId, taskId, date }) {
+      const result = await db
+        .collection(HISTORY_COLLECTION)
+        .where({ ownerId, taskId, date })
+        .limit(HISTORY_SCAN_LIMIT)
+        .get();
+      const row = rowsOf(result).sort(compareNewestFirst)[0];
+      return row?.replacementTaskId ?? null;
+    },
+
     async listHistory({ ownerId, from, to, limit, after = null }) {
       const range = { ownerId, date: command.gte(from).and(command.lte(to)) };
       let filter = range;
@@ -281,7 +305,7 @@ function createCloudTasksStore({ db }) {
           await db
             .collection(HISTORY_COLLECTION)
             .doc(existing._id)
-            .update({ data: { state: entry.state } });
+            .update({ data: { state: entry.state, ...replacementField(entry) } });
         } else {
           await db.collection(HISTORY_COLLECTION).add({
             data: {
@@ -290,6 +314,7 @@ function createCloudTasksStore({ db }) {
               date: entry.date,
               state: entry.state,
               createdAt: entry.createdAt,
+              ...replacementField(entry),
             },
           });
         }

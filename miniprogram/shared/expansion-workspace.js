@@ -2,7 +2,10 @@ const { WEATHER_TYPES, LIMITS } = require('./constants');
 const { businessDate, canCreateEntry, isBusinessDate } = require('./date');
 const { validateJournalInput, REQUEST_ID_PATTERN } = require('./validation');
 const {
+  AUDIENCES,
   PUBLIC_ACTIONS,
+  WORKSPACE_REFRESH,
+  workspaceReadPlan,
   NICKNAMES,
   checkedNickname,
   checkedCampusPublication,
@@ -26,6 +29,7 @@ function createExpansionWorkspace({
   clock = Date.now,
   templates,
   allowExternalCard = () => false,
+  allowPublicCardDrafts = true,
   canCheckIn = () => false,
   state = {},
   generateId,
@@ -58,8 +62,8 @@ function createExpansionWorkspace({
     templates,
     canCheckIn,
     onFriendshipEnded: (a, b) => {
-      removeCardFriend(a, b);
-      removeCardFriend(b, a);
+      removeCardFriend(a, b, { keepExclusions: true });
+      removeCardFriend(b, a, { keepExclusions: true });
     },
     state: state.collaboration,
   });
@@ -187,11 +191,12 @@ function createExpansionWorkspace({
       invalidUnless(friends === undefined, '请先选择可见范围。');
       return null;
     }
-    invalidUnless(
-      JOURNAL_CARD_AUDIENCES.some(({ id }) => id === audience),
-      '请选择可见范围。',
+    const selected = cardAudience(
+      audience,
+      friends,
+      (id) => collaboration.isFriend(self, id),
+      JOURNAL_CARD_AUDIENCES,
     );
-    const selected = cardAudience(audience, friends, (id) => collaboration.isFriend(self, id));
     if (!current) {
       requireCardCapacity(self);
     }
@@ -204,6 +209,7 @@ function createExpansionWorkspace({
         date: entry.date,
         ...(entry.visit ? { place: entry.visit } : {}),
       },
+      includePlace: true,
       published: audience !== 'SELF',
       version: (current?.version || 0) + 1,
     };
@@ -359,7 +365,8 @@ function createExpansionWorkspace({
 
   function syncCardPlace(entry) {
     for (const card of linkedCards(entry.id)) {
-      if (entry.visit) {
+      // Older drafts may not record a choice. Adding a place requires a saved opt-in.
+      if (entry.visit && card.includePlace === true) {
         card.fields.place = entry.visit;
       } else {
         delete card.fields.place;
@@ -372,9 +379,13 @@ function createExpansionWorkspace({
     }
   }
 
-  function removeCardFriend(owner, friend) {
+  function removeCardFriend(owner, friend, { keepExclusions = false } = {}) {
     for (const card of cards.values()) {
-      if ((owner !== undefined && card.owner !== owner) || !card.friends.includes(friend)) {
+      if (
+        (owner !== undefined && card.owner !== owner) ||
+        !card.friends.includes(friend) ||
+        (keepExclusions && card.audience === 'FRIENDS_EXCLUDE')
+      ) {
         continue;
       }
       card.friends = card.friends.filter((id) => id !== friend);
@@ -391,7 +402,12 @@ function createExpansionWorkspace({
     { sourceId, audience, friends, includeWeather, includeDate, includePlace, note = '' },
   ) {
     const entry = ownedEntry(self, sourceId);
-    const selected = cardAudience(audience, friends, (id) => collaboration.isFriend(self, id));
+    const selected = cardAudience(
+      audience,
+      friends,
+      (id) => collaboration.isFriend(self, id),
+      allowPublicCardDrafts ? AUDIENCES : JOURNAL_CARD_AUDIENCES,
+    );
     invalidUnless(
       typeof note === 'string' && Array.from(note).length <= 120,
       '短句最多 120 个字。',
@@ -424,6 +440,7 @@ function createExpansionWorkspace({
     const id = previous?.id || nextId();
     const card = {
       ...content,
+      ...(payload.includePlace === true ? { includePlace: true } : {}),
       id,
       owner: self,
       version: (previous?.version || 0) + 1,
@@ -530,6 +547,7 @@ function createExpansionWorkspace({
   function deleteTag(self, payload) {
     const { kind, name } = checkedTagChange(payload);
     const library = readTags(self);
+    notFoundUnless(library[kind].includes(name));
     profiles.set(self, {
       ...readProfile(self),
       customTags: { ...library, [kind]: library[kind].filter((label) => label !== name) },
@@ -634,6 +652,10 @@ function createExpansionWorkspace({
     ),
   };
   const reads = {
+    [WORKSPACE_REFRESH]: (self, payload) =>
+      Object.fromEntries(
+        workspaceReadPlan(payload).map(([key, action, input]) => [key, reads[action](self, input)]),
+      ),
     'account.me': readProfile,
     'profile.tags': (self) => {
       const { journal, campus } = readTags(self);
@@ -730,7 +752,6 @@ function createExpansionWorkspace({
       collaboration.removeProfile(id);
     },
     snapshot() {
-      collaboration.pruneExpired();
       return {
         sequence,
         profiles: [...profiles],

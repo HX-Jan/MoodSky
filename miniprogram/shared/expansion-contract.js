@@ -1,5 +1,6 @@
 const { AppError } = require('./result');
 const { JOURNAL_TAGS } = require('./constants');
+const { isBusinessDate } = require('./date');
 
 const NICKNAME_LIMIT = 24;
 const CAMPUS_PUBLICATION_TAGS = Object.freeze([
@@ -39,7 +40,44 @@ const JOURNAL_CARD_AUDIENCES = Object.freeze([
 
 const AUDIENCES = Object.freeze([...JOURNAL_CARD_AUDIENCES, { id: 'PUBLIC', label: '公开' }]);
 
+const WORKSPACE_REFRESH = 'workspace.refresh';
+const WORKSPACE_READ_ACTIONS = {
+  templates: 'campus.browse',
+  contacts: 'friend.list',
+  entries: 'journal.listDay',
+  cards: 'weatherCard.list',
+  activities: 'activity.list',
+  profile: 'account.me',
+  results: 'friend.results',
+  publications: 'campus.publications',
+  tags: 'profile.tags',
+};
+const WORKSPACE_SCOPE_FIELDS = {
+  today: ['entries'],
+  record: ['contacts', 'entries', 'cards', 'tags'],
+  campus: ['templates', 'activities', 'publications', 'tags'],
+  tasks: ['templates', 'contacts', 'activities'],
+  profile: ['contacts', 'activities', 'profile', 'results', 'tags'],
+  cards: ['cards'],
+};
+
+function workspaceReadPlan({ scope, date, includeCards }, authenticated = true) {
+  const fields = Object.hasOwn(WORKSPACE_SCOPE_FIELDS, scope) ? WORKSPACE_SCOPE_FIELDS[scope] : [];
+  return fields
+    .filter(
+      (field) =>
+        (authenticated || field === 'templates') &&
+        (field !== 'cards' || scope !== 'record' || includeCards === true),
+    )
+    .map((field) => [
+      field,
+      WORKSPACE_READ_ACTIONS[field],
+      field === 'entries' ? { date } : undefined,
+    ]);
+}
+
 const READ_ACTIONS = Object.freeze([
+  WORKSPACE_REFRESH,
   'account.me',
   'account.export',
   'profile.tags',
@@ -155,9 +193,9 @@ function conflictUnless(condition, message) {
   requireCondition(condition, 'CONFLICT', message);
 }
 
-function cardAudience(value, friendIds, isFriend) {
+function cardAudience(value, friendIds, isFriend, audiences = AUDIENCES) {
   invalidUnless(
-    AUDIENCES.some(({ id }) => id === value),
+    audiences.some(({ id }) => id === value),
     '请选择可见范围。',
   );
   if (value === 'SELF' || value === 'PUBLIC' || value === 'FRIENDS_ALL') {
@@ -192,6 +230,16 @@ function validateExpansionRequest(request) {
     ),
     '账号身份由服务端会话确定。',
   );
+  if (request.action === WORKSPACE_REFRESH) {
+    const { scope, date, includeCards } = payload;
+    invalidUnless(
+      typeof scope === 'string' &&
+        Object.hasOwn(WORKSPACE_SCOPE_FIELDS, scope) &&
+        (scope === 'today' || scope === 'record' ? isBusinessDate(date) : date === undefined) &&
+        (includeCards === undefined || (scope === 'record' && typeof includeCards === 'boolean')),
+      '工作区查询范围无效。',
+    );
+  }
   return payload;
 }
 
@@ -214,6 +262,8 @@ module.exports = {
   PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,
   PUBLIC_ACTIONS,
+  WORKSPACE_REFRESH,
+  workspaceReadPlan,
   requireCondition,
   invalidUnless,
   notFoundUnless,

@@ -208,8 +208,8 @@ page {
   background: var(--surface-veil-strong, rgba(255, 255, 255, 0.55));
 }
 .nurture-panel {
-  margin: 6rpx 0 16rpx;
-  padding: 22rpx 24rpx 16rpx;
+  margin: 14rpx 0 20rpx;
+  padding: 20rpx 22rpx 14rpx;
   border-radius: 36rpx;
 }
 .nurture-head,
@@ -225,14 +225,11 @@ page {
   gap: 2rpx;
   min-width: 0;
 }
-.growth-badge {
+.nurture-title {
   align-self: flex-start;
-  padding: 2rpx 14rpx;
-  border-radius: 24rpx;
-  background: rgba(240, 231, 255, 0.78);
   color: #463c82;
   font-family: var(--font-display, var(--font-ui));
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 700;
 }
 .nurture-streak,
@@ -241,9 +238,6 @@ page {
   color: var(--garden-soft-ink);
   font-size: 23rpx;
   line-height: 1.45;
-}
-.nurture-streak {
-  padding-left: 10rpx;
 }
 .garden .check-in-pill {
   flex-shrink: 0;
@@ -298,6 +292,35 @@ page {
 .section {
   font-size: 34rpx;
   margin: 30rpx 0 12rpx;
+}
+.workshop-heading {
+  margin-top: 26rpx;
+}
+.wall-shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+  margin-top: 16rpx;
+  padding: 10rpx 16rpx;
+  border-radius: 24rpx;
+  background: rgba(239, 230, 255, 0.8);
+  color: #463c82;
+  font-size: 25rpx;
+}
+.garden .wall-shortcut button {
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.74);
+}
+.prop-shortfall {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.prop-shortfall text:first-child {
+  color: #463c82;
+  font-weight: 700;
 }
 .play-shelf {
   display: grid;

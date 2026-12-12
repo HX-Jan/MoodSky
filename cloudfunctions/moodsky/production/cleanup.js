@@ -1,6 +1,7 @@
 // Bounded, restartable worker for the deterministic journal layout. No client identity input.
 const { AppError } = require('../shared/result');
 const { ERROR_CODES } = require('../shared/contracts');
+const { isMissingCollection } = require('../domains/storage-support');
 const COLLECTIONS = Object.freeze([
   'journals',
   'favorites',
@@ -19,7 +20,6 @@ const COLLECTIONS = Object.freeze([
 // confirmed missing-collection error is skipped; permission and transport
 // failures still abort the job.
 const OPTIONAL_COLLECTIONS = new Set(['place_checkins']);
-const MISSING_COLLECTION_CODES = new Set([-502005, '-502005', 'DATABASE_COLLECTION_NOT_EXIST']);
 const LOGGABLE_APP_CODES = new Set(Object.values(ERROR_CODES));
 const FAILED_RETRY_MS = 5 * 60 * 1000;
 function safeErrorCode(error) {
@@ -27,9 +27,6 @@ function safeErrorCode(error) {
     return error.code;
   }
   return isMissingCollection(error) ? 'DATABASE_COLLECTION_NOT_EXIST' : 'UNKNOWN';
-}
-function isMissingCollection(error) {
-  return MISSING_COLLECTION_CODES.has(error?.code) || MISSING_COLLECTION_CODES.has(error?.errCode);
 }
 const fail = () => {
   throw new AppError('FORBIDDEN', '无法确认此清理任务。');

@@ -1,4 +1,3 @@
-const { gsap } = require('./vendor/gsap-core');
 const layers = [
   ['floor-left', '46.875% 50%'],
   ['floor-right', '46.875% 50%'],
@@ -62,21 +61,27 @@ function foldFrame(turn, direction = 1) {
   };
 }
 function animateFold(onFrame, done, direction) {
-  const clock = { turn: 0 };
-  let last = -33;
-  return gsap.to(clock, {
-    turn: 1,
-    duration: 0.86,
-    ease: 'sine.inOut',
-    onUpdate() {
-      const now = Date.now();
-      if (now - last < 28 && clock.turn < 1) {
-        return;
-      }
-      last = now;
-      onFrame(foldFrame(clock.turn, direction));
+  const duration = 860;
+  const started = Date.now();
+  let cancelled = false;
+  let timer = setTimeout(update, 28);
+  function update() {
+    const t = clamp((Date.now() - started) / duration);
+    onFrame(foldFrame(0.5 - 0.5 * Math.cos(Math.PI * t), direction));
+    if (cancelled) {
+      return;
+    }
+    if (t === 1) {
+      done();
+    } else {
+      timer = setTimeout(update, Math.min(28, duration * (1 - t)));
+    }
+  }
+  return {
+    kill() {
+      cancelled = true;
+      clearTimeout(timer);
     },
-    onComplete: done,
-  });
+  };
 }
 module.exports = { foldFrame, animateFold };

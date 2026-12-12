@@ -1,3 +1,4 @@
+const { businessDate: localDateKey } = require('../shared/date');
 const { getLevel } = require('./catalogue');
 const glyphs = { 3: '└', 5: '│', 6: '┌', 9: '┘', 10: '─', 12: '┐' };
 const directions = { 1: '上', 2: '右', 4: '下', 8: '左' };
@@ -138,13 +139,6 @@ function count(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
-function localDateKey(now = new Date()) {
-  const year = String(now.getFullYear()).padStart(4, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return year + '-' + month + '-' + day;
-}
-
 function isDateKey(key) {
   if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key) || key.startsWith('0000')) {
     return false;
@@ -154,7 +148,7 @@ function isDateKey(key) {
 }
 
 function prevDateKey(key) {
-  // The key already names a local calendar day. Shift the label in UTC to avoid DST gaps.
+  // The key already names a business day. Shift the label in UTC to avoid DST gaps.
   const day = new Date(key + 'T00:00:00Z');
   day.setUTCDate(day.getUTCDate() - 1);
   return day.toISOString().slice(0, 10);

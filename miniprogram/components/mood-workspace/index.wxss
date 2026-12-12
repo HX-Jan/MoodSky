@@ -275,7 +275,7 @@ button[disabled] {
 }
 
 .today-date {
-  margin: 4rpx 0 22rpx;
+  margin: 4rpx 0 14rpx;
 }
 
 .today-date .date-chip {
@@ -338,24 +338,20 @@ button[disabled] {
   white-space: nowrap;
 }
 
-.today-panel,
 .journal-list {
   padding: 32rpx 28rpx;
 }
 
+.today-panel {
+  padding: 24rpx;
+}
+
 .today-heading {
-  margin-bottom: 20rpx;
+  margin-bottom: 14rpx;
 }
 
 .today-heading .heading {
   margin: 0;
-}
-
-.today-heading .privacy-label {
-  font-size: 23rpx;
-  color: var(--color-subtle);
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .today-panel .weather-grid {
@@ -368,7 +364,7 @@ button[disabled] {
 
 .today-panel .weather-cell {
   width: calc((100% - 3 * var(--weather-gap)) / 4);
-  height: 142rpx;
+  height: 126rpx;
   padding: 10rpx 0;
   border: 1rpx solid rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-tile);
@@ -425,8 +421,8 @@ button[disabled] {
 }
 
 .today-panel .weather-icon {
-  width: 78rpx;
-  height: 78rpx;
+  width: 70rpx;
+  height: 70rpx;
 }
 
 .today-panel .weather-label {
@@ -437,11 +433,24 @@ button[disabled] {
 }
 
 .today-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14rpx;
-  margin-top: 28rpx;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16rpx;
+  margin-top: 18rpx;
+}
+
+.today-action {
+  min-width: 0;
+  text-align: center;
+}
+
+.today-action-note {
+  display: block;
+  margin-top: 10rpx;
+  color: var(--color-muted);
+  font-size: 23rpx;
+  line-height: 1.45;
 }
 
 .today-actions .primary-button,
@@ -449,9 +458,9 @@ button[disabled] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 78%;
+  width: 100%;
   margin: 0;
-  padding: 8rpx 20rpx;
+  padding: 8rpx 14rpx;
   min-height: 46px;
   border-radius: var(--radius-pill);
   font-size: 28rpx;
@@ -1009,6 +1018,13 @@ button[disabled] {
 }
 .count-badge {
   flex: none;
+}
+
+.message-summary {
+  margin-top: 4rpx;
+  color: var(--color-brand-ink);
+  font-size: 23rpx;
+  line-height: 1.45;
 }
 .selectable-code {
   display: flex;

@@ -142,9 +142,9 @@ function createExpansionApi(platform, config) {
     const active = capture();
     const closeAction = !credentials && action === 'account.close';
     const closeReceipt = closeAction ? captureClosing() : undefined;
-    const receiptOnly = closeAction && Boolean(closeReceipt) && (!active || !payload.password);
+    const receiptOnly = Boolean(closeReceipt) && !payload.password;
     const input = receiptOnly ? { confirm: 'CLOSE' } : payload;
-    const binding = receiptOnly ? closeReceipt : active;
+    const binding = active || closeReceipt;
     const reading = READ_ACTIONS.includes(action);
     const mutation = !credentials && Boolean(binding) && isMutation(action);
     const safeFailure = () =>
@@ -227,11 +227,15 @@ function createExpansionApi(platform, config) {
       if (result.error?.code === 'INTERNAL_ERROR') {
         throw safeFailure();
       }
-      if (closingAttempt) {
-        if (result.error?.code === 'UNAUTHENTICATED') {
-          clearSession({ forgetPending: false });
-          throw safeFailure();
+      const error = new AppError(result.error?.code, result.error?.message || '暂时无法完成操作。');
+      if (!credentials && error.code === 'UNAUTHENTICATED') {
+        if (closingAttempt) {
+          setClosing(undefined);
         }
+        clearSession({ forgetPending: false });
+        throw error;
+      }
+      if (closingAttempt) {
         if (receiptOnly) {
           throw new AppError('INTERNAL_ERROR', '注销尚未确认。请重新输入密码后重试。');
         }
@@ -243,10 +247,7 @@ function createExpansionApi(platform, config) {
       if (mutation && pending?.requestId === requestId) {
         setPending(undefined);
       }
-      if (!credentials && result.error?.code === 'UNAUTHENTICATED') {
-        clearSession({ forgetPending: false });
-      }
-      throw new AppError(result.error?.code, result.error?.message || '暂时无法完成操作。');
+      throw error;
     }
     if (
       (!isObject(result.data) && !(reading && Array.isArray(result.data))) ||

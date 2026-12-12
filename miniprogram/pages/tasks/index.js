@@ -339,7 +339,11 @@ const pageDefinition = {
   onOpenActivity(event) {
     this._openActivityFor(event.currentTarget.dataset.taskId);
   },
-  _openActivityFor(taskId) {
+  _openActivityFor(
+    taskId,
+    destination = this.data.suggestions.find((item) => item.id === taskId && item.canComplete)
+      ?.destination,
+  ) {
     if (
       this._hidden ||
       this._disposed ||
@@ -353,10 +357,9 @@ const pageDefinition = {
     ) {
       return;
     }
-    const task = this.data.suggestions.find((item) => item.id === taskId && item.canComplete);
-    if (task?.destination === 'campus') {
+    if (destination === 'campus') {
       navigateOnce(this, wx, '/pages/campus/index?fromTask=1&taskId=' + encodeURIComponent(taskId));
-    } else if (task?.destination === 'journal') {
+    } else if (destination === 'journal') {
       navigateOnce(this, wx, '/pages/record/index?fromTask=1');
     }
   },
@@ -451,6 +454,7 @@ const pageDefinition = {
     if (this._cloud) {
       const scope = this._cloudSession?.capture();
       const sequence = this._connectSequence;
+      const destination = this.data.suggestions.find((task) => task.id === taskId)?.destination;
       const confirmed = await this._cloud.transition(taskId, action);
       if (
         confirmed &&
@@ -459,7 +463,7 @@ const pageDefinition = {
         scope &&
         this._cloudSession?.isCurrent(scope)
       ) {
-        this._openActivityFor(taskId);
+        this._openActivityFor(taskId, destination);
       }
       return;
     }

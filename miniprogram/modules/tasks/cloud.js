@@ -602,10 +602,13 @@ function createCloudTaskController({
       }
     }
   }
+  let previousSession = captureScope();
   const unsubscribe =
     session && typeof session.subscribe === 'function'
       ? session.subscribe(() => {
-          if (disposed) {
+          const previous = previousSession;
+          previousSession = captureScope();
+          if (disposed || (!previous && previousSession)) {
             return;
           }
           generation++;

@@ -134,6 +134,32 @@ function createProductionAccounts({ db, config, now = () => new Date() }) {
       row && checked(row, ownerId).status === 'disabled' && (await closedJob(tx, ownerId)),
     );
   }
+  async function wechatAccountForGeneration(tx, openid, ownerId) {
+    const { rootId, id, row, generation } = await current(tx, openid);
+    if (!row) {
+      return null;
+    }
+    if (ownerId === rootId || ownerId === id) {
+      return { id, status: row.status };
+    }
+    // The index can outlive more than one account generation. Prove its old
+    // owner belongs to this WeChat identity using the existing derived IDs.
+    for (let prior = generation - 1; prior > 0; prior--) {
+      if (ownerId === registrationAccountId(config, openid, prior)) {
+        return { id, status: row.status };
+      }
+    }
+    return null;
+  }
+  async function canRebindWechatPhone(tx, openid, currentOwnerId, previousOwnerId) {
+    const primary = await wechatAccountForGeneration(tx, openid, previousOwnerId);
+    return (
+      currentOwnerId !== previousOwnerId &&
+      primary?.id === currentOwnerId &&
+      primary.status === 'active' &&
+      (await canRegisterOwner(tx, previousOwnerId))
+    );
+  }
   async function registerInTransaction(tx, openid, previousScope) {
     const { rootRef, generation, id, row } = await current(tx, openid);
     // A lost registration response or concurrent confirmations converge on the
@@ -233,6 +259,8 @@ function createProductionAccounts({ db, config, now = () => new Date() }) {
     register,
     registerInTransaction,
     canRegisterOwner,
+    wechatAccountForGeneration,
+    canRebindWechatPhone,
     session,
     store,
     transactions,

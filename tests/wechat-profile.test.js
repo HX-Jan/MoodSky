@@ -34,7 +34,7 @@ const config = readProductionConfig({
   MOODSKY_SESSION_KEY_HEX: '22'.repeat(32),
   MOODSKY_RECEIPT_KEY_HEX: '33'.repeat(32),
 });
-function world(storage) {
+function world(storage, review = {}) {
   const f = databaseFixture();
   const scopes = {};
   const call = async (who, action, payload = {}, original) => {
@@ -50,6 +50,9 @@ function world(storage) {
       readConfig: () => config,
       openDatabase: () => storage || f.db,
       now: () => new Date('2026-11-01T13:00:00.000Z'),
+      checkProfileText: async () => ({ errCode: 0, result: { suggest: 'pass' } }),
+      reviewProfileAvatar: async () => 'pass',
+      ...review,
     })({ ...request, ...(scopes[who] ? { sessionScope: scopes[who] } : {}) });
     if (action === 'account.session' && result.ok) {
       scopes[who] = result.data.scope;
@@ -138,6 +141,163 @@ test('profile writes replay the exact original request without adding a version 
   assert.equal(
     ok(await f.call('a', 'account.preferences', { operation: 'get' })).decorationsEnabled,
     false,
+  );
+});
+
+const setNickname = (nickname, expectedVersion = 0) =>
+  setProfile(nickname, { avatarData: '', expectedVersion });
+
+test('profile sends only the changed nickname and trusted invocation identity to scene 1, and replay needs no fresh review', async () => {
+  const reviews = [];
+  const f = world(undefined, {
+    async checkProfileText(input) {
+      reviews.push(input);
+      return { errcode: 0, result: { suggest: 'pass' } };
+    },
+  });
+  ok(await f.call('synthetic-review', 'account.session'));
+  const request = createRequest('account.profile', setNickname(' 合成待审核 '));
+  const saved = ok(await f.call('synthetic-review', 'account.profile', {}, request));
+  assert.equal(saved.nickname, '合成待审核');
+  assert.deepEqual(ok(await f.call('synthetic-review', 'account.profile', {}, request)), saved);
+  assert.deepEqual(reviews, [
+    { scene: 1, version: 2, openid: 'synthetic-review', content: '合成待审核' },
+  ]);
+});
+
+for (const [name, checkProfileText, code] of [
+  ['risky', async () => ({ errCode: 0, result: { suggest: 'risky' } }), 'INVALID_INPUT'],
+  ['pending review', async () => ({ errCode: 0, result: { suggest: 'review' } }), 'INVALID_INPUT'],
+  ['unknown result', async () => ({ errCode: 9, result: { suggest: 'pass' } }), 'NETWORK_ERROR'],
+  ['missing reviewer', undefined, 'NETWORK_ERROR'],
+  [
+    'exception',
+    async () => {
+      throw new Error('synthetic offline error');
+    },
+    'NETWORK_ERROR',
+  ],
+]) {
+  test('profile leaves the stored nickname untouched on ' + name, async () => {
+    const f = world(undefined, { checkProfileText });
+    ok(await f.call('synthetic-review', 'account.session'));
+    const response = await f.call('synthetic-review', 'account.profile', setNickname('合成待审核'));
+    assert.equal(response.error.code, code);
+    assert.deepEqual(
+      ok(await f.call('synthetic-review', 'account.profile', { operation: 'get' })),
+      profileView(null),
+    );
+  });
+}
+
+test('profile times out a pending nickname review and preserves the previous profile', async (t) => {
+  let started;
+  const reviewing = new Promise((resolve) => {
+    started = resolve;
+  });
+  const f = world(undefined, {
+    checkProfileText() {
+      started();
+      return new Promise(() => {});
+    },
+  });
+  ok(await f.call('synthetic-timeout', 'account.session'));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const saving = f.call('synthetic-timeout', 'account.profile', setNickname('超时合成昵称'));
+  await reviewing;
+  t.mock.timers.tick(4000);
+  assert.equal((await saving).error.code, 'NETWORK_ERROR');
+  assert.deepEqual(
+    ok(await f.call('synthetic-timeout', 'account.profile', { operation: 'get' })),
+    profileView(null),
+  );
+});
+
+test(
+  'closing can commit while profile review is pending, and the reviewed update cannot follow it',
+  { timeout: 5000 },
+  async () => {
+    let started, approve;
+    const reviewing = new Promise((resolve) => {
+      started = resolve;
+    });
+    const f = world(undefined, {
+      checkProfileText() {
+        started();
+        return new Promise((resolve) => {
+          approve = resolve;
+        });
+      },
+    });
+    ok(await f.call('synthetic-close-review', 'account.session'));
+    const saving = f.call('synthetic-close-review', 'account.profile', setNickname('合成昵称'));
+    await reviewing;
+    ok(await f.call('synthetic-close-review', 'account.close', { confirm: 'CLOSE' }));
+    approve({ errCode: 0, result: { suggest: 'pass' } });
+    assert.equal((await saving).error.code, 'ACCOUNT_DISABLED');
+    assert.doesNotMatch(JSON.stringify(f.inspect()), /合成昵称/);
+  },
+);
+
+test(
+  'a pending approval cannot apply to a profile version superseded by another save',
+  { timeout: 5000 },
+  async () => {
+    let started, approve;
+    const reviewing = new Promise((resolve) => {
+      started = resolve;
+    });
+    const f = world(undefined, {
+      checkProfileText({ content }) {
+        if (content === '等待审核') {
+          started();
+          return new Promise((resolve) => {
+            approve = resolve;
+          });
+        }
+        return { errCode: 0, result: { suggest: 'pass' } };
+      },
+    });
+    ok(await f.call('synthetic-version-review', 'account.session'));
+    const saving = f.call('synthetic-version-review', 'account.profile', setNickname('等待审核'));
+    await reviewing;
+    const newer = ok(
+      await f.call('synthetic-version-review', 'account.profile', setNickname('新合成昵称')),
+    );
+    approve({ errCode: 0, result: { suggest: 'pass' } });
+    assert.equal((await saving).error.code, 'CONFLICT');
+    assert.deepEqual(
+      ok(await f.call('synthetic-version-review', 'account.profile', { operation: 'get' })),
+      newer,
+    );
+  },
+);
+
+test('profile without an image reviewer keeps old avatars private and permits removal, but rejects new images', async () => {
+  const prior = world();
+  ok(await prior.call('synthetic-avatar', 'account.session'));
+  ok(await prior.call('synthetic-avatar', 'account.profile', setProfile()));
+  const f = world(prior.db, { reviewProfileAvatar: undefined });
+  ok(await f.call('synthetic-avatar', 'account.session'));
+  const unchanged = ok(
+    await f.call(
+      'synthetic-avatar',
+      'account.profile',
+      setProfile('新合成昵称', { expectedVersion: 1 }),
+    ),
+  );
+  assert.equal(unchanged.avatarData, avatar);
+  const removed = ok(await f.call('synthetic-avatar', 'account.profile', setNickname('', 2)));
+  assert.equal(removed.avatarData, '');
+  const rejected = await f.call(
+    'synthetic-avatar',
+    'account.profile',
+    setProfile('新合成昵称', { expectedVersion: 3 }),
+  );
+  assert.equal(rejected.error.code, 'NOT_IMPLEMENTED');
+  assert.deepEqual(
+    ok(await f.call('synthetic-avatar', 'account.profile', { operation: 'get' })),
+    removed,
   );
 });
 

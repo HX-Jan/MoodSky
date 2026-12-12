@@ -65,7 +65,8 @@ test('removing a profile ends its running companion activity and clears private 
   workspace.removeProfile('B');
 
   assert.equal(getActivity().status, 'ended');
-  assert.equal(getPrivateRows().length, 0);
+  assert.equal(getPrivateRows(), undefined);
+  assert.deepEqual(getActivity().memberIds, ['A', null]);
   assert.throws(() => call('B', 'activity.list'), { code: 'UNAUTHENTICATED' });
 });
 

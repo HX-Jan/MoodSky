@@ -258,7 +258,7 @@ test('prop shortfalls and locked outfits give visible feedback before and after 
 });
 
 test('three timed exposures capture live poses, preview both strips, and cancel on lifecycle shutdown', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 3, 23, 59, 56) });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date('2026-12-03T15:59:56Z') });
   const page = studioPage(t);
   page.data.save.quiet = true;
   const firstDate = localDateKey();
@@ -282,8 +282,9 @@ test('three timed exposures capture live poses, preview both strips, and cancel 
     assert.equal(page.data.frames[index].date, localDateKey());
     t.mock.timers.tick(240);
   }
+  assert.equal(firstDate, '2026-12-03');
   assert.equal(page.data.frames[0].date, firstDate);
-  assert.notEqual(page.data.frames[2].date, firstDate);
+  assert.equal(page.data.frames[2].date, '2026-12-04');
   assert.equal(page.data.shooting, false);
   page.previewStripPhoto(tap({ index: 1 }));
   assert.deepEqual(page.data.previewPhoto, { index: 2, photo: page.data.frames[1] });
@@ -304,4 +305,95 @@ test('three timed exposures capture live poses, preview both strips, and cancel 
   assert.equal(page.data.shutterFlash, false);
   assert.equal(page.data.shooting, false);
   assert.deepEqual(page.data.frames, []);
+});
+
+test('the tune reuses one fixed audio source per pitch and rain replay does not update the score', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const sources = [];
+  const played = [];
+  let destroyed = 0;
+  const page = studioPage(t, {
+    createInnerAudioContext() {
+      return {
+        set src(path) {
+          sources.push(path);
+          this.path = path;
+        },
+        onError() {},
+        seek(time) {
+          assert.equal(time, 0);
+        },
+        play() {
+          played.push(this.path);
+        },
+        destroy() {
+          destroyed++;
+        },
+      };
+    },
+  });
+  page.data.screen = 'umbrella';
+  page.data.save.sound = true;
+  page.data.save.tune = [0, 1, 0];
+  const setData = page.setData;
+  page.setData = () => assert.fail('rain does not have a score to update');
+  page.replayTune();
+  page.replayTune();
+  for (let i = 0; i < 6; i++) {
+    t.mock.timers.tick(i === 2 ? 640 : 380);
+  }
+  assert.equal(played.length, 6);
+  assert.equal(new Set(sources).size, sources.length);
+  assert.ok(sources.length <= 3);
+  page.setData = setData;
+  page.stopStudio();
+  assert.equal(destroyed, sources.length);
+});
+
+test('leaving a finished unmounted photo strip asks once and cancellation keeps the frames', (t) => {
+  const modals = [];
+  const page = studioPage(t, { showModal: (options) => modals.push(options) });
+  page.data.frames = ['sit', 'listen', 'laugh'].map((pose) => frame(page.data.save, pose, 1));
+  page.gardenHome();
+  page.gardenHome();
+  assert.equal(modals.length, 1);
+  modals[0].success({ confirm: false });
+  assert.equal(page.data.frames.length, 3);
+  page.gardenHome();
+  modals[1].success({ confirm: true });
+  assert.equal(page.data.screen, 'island');
+  assert.deepEqual(page.data.frames, []);
+});
+
+test('the freshly mounted strip exposes the island shortcut and opens the saved photo wall', (t) => {
+  const page = studioPage(t);
+  page.data.frames = ['sit', 'listen', 'laugh'].map((pose) => frame(page.data.save, pose, 1));
+  const captured = page.data.frames.slice();
+  page.change = (update) => {
+    update(page.data.save);
+    return true;
+  };
+  page.mountPhoto();
+  assert.equal(page.data.screen, 'island');
+  assert.equal(page.data.wallShortcut, true);
+  page.viewWall();
+  assert.equal(page.data.screen, 'wall');
+  assert.equal(page.data.wallShortcut, false);
+  assert.deepEqual(page.data.save.strip, captured);
+});
+
+test('a look with a locked piece gives a hint without replacing the outfit', (t) => {
+  const { looks } = require('../miniprogram/garden/studio');
+  const look = looks[0];
+  const original = look.wear;
+  look.wear = { ...original, head: 'boat' };
+  t.after(() => {
+    look.wear = original;
+  });
+  const page = studioPage(t);
+  page.openStudio('wardrobe');
+  const fitting = page.data.fitting;
+  page.tryLook(tap({ id: look.id }));
+  assert.equal(page.data.fitting, fitting);
+  assert.match(page.data.notice, /折纸船帽.*解锁条件/);
 });

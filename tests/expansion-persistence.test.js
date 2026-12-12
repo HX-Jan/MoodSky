@@ -628,6 +628,85 @@ test('cold storage restores an original mutation and keeps account and environme
   assert.equal(createExpansionApi(platform, config).capture(), undefined);
 });
 
+function clientWithReplies(reply) {
+  const requests = [];
+  const storage = new Map();
+  const config = { cloudFunctionName: 'test-function', cloudEnvId: 'test-a' };
+  const platform = {
+    getStorageSync: (key) => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, globalThis.structuredClone(value)),
+    removeStorageSync: (key) => storage.delete(key),
+    cloud: {
+      async callFunction({ data }) {
+        requests.push(data);
+        return {
+          result: { apiVersion: API_VERSION, requestId: data.requestId, ...reply(requests.length) },
+        };
+      },
+    },
+  };
+  const auth = { accountId: 'a'.repeat(48), token: 'b'.repeat(48), expiresIn: 1000 };
+  const client = createExpansionApi(platform, config);
+  client.accept(auth);
+  return { client, auth, requests, restart: () => createExpansionApi(platform, config) };
+}
+
+test('reauthentication restores a pending mutation and retries its original request', async () => {
+  const { client, auth, requests, restart } = clientWithReplies((attempt) => {
+    if (attempt === 1) {
+      throw new Error('response lost');
+    }
+    if (attempt === 2) {
+      return { ok: false, error: { code: 'UNAUTHENTICATED' } };
+    }
+    return { ok: true, data: { saved: true } };
+  });
+  const payload = { date, weather: 'SUNNY' };
+  await assert.rejects(client.call('journal.createEntry', payload), { code: 'INTERNAL_ERROR' });
+  await assert.rejects(client.retry(), { code: 'UNAUTHENTICATED' });
+  assert.equal(client.capture(), undefined);
+
+  const signedIn = restart();
+  signedIn.accept({ ...auth, token: 'c'.repeat(48) });
+  assert.equal(signedIn.hasPending(), true);
+  assert.deepEqual(await signedIn.retry(), { action: 'journal.createEntry', payload });
+  assert.equal(signedIn.hasPending(), false);
+  assert.equal(requests[1].requestId, requests[0].requestId);
+  assert.deepEqual(requests[2], { ...requests[0], expansionToken: 'c'.repeat(48) });
+});
+
+for (const reenterPassword of [false, true]) {
+  test(`expired closure clears its pending marker after ${reenterPassword ? 'password retry' : 'receipt check'}`, async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: clock() });
+    const { client, auth, requests, restart } = clientWithReplies((attempt) => {
+      if (attempt === 1) {
+        throw new Error('closure did not complete in time');
+      }
+      if (attempt === 2) {
+        return { ok: false, error: { code: 'UNAUTHENTICATED' } };
+      }
+      return { ok: true, data: { closed: true } };
+    });
+    const close = { confirm: 'CLOSE', password };
+    await assert.rejects(client.call('account.close', close), { code: 'INTERNAL_ERROR' });
+    t.mock.timers.tick(auth.expiresIn);
+    const expired = restart();
+    assert.equal(expired.capture(), undefined);
+    assert.equal(expired.hasPending(), true);
+    const retry = reenterPassword ? expired.call('account.close', close) : expired.retry();
+    await assert.rejects(retry, { code: 'UNAUTHENTICATED' });
+    assert.equal(requests[1].requestId, requests[0].requestId);
+    assert.equal(requests[1].expansionToken, auth.token);
+    assert.deepEqual(requests[1].payload, reenterPassword ? close : { confirm: 'CLOSE' });
+    assert.equal(restart().hasPending(), false);
+    assert.equal(await expired.retry(), null);
+
+    expired.accept({ ...auth, token: 'c'.repeat(48) });
+    assert.deepEqual(await expired.call('account.close', close), { closed: true });
+    assert.notEqual(requests[2].requestId, requests[0].requestId);
+  });
+}
+
 test('flexible account names and eight-character passwords work through the credential lifecycle', async () => {
   const { db, inspect } = fixture();
   const call = localPilot(db);

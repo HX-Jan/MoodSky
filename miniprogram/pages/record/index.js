@@ -235,7 +235,7 @@ const pageDefinition = {
   async onSave() {
     const saved = await this._journal.save();
     if (saved && this.data.fromTask) {
-      backOrHome(wx, this);
+      await this._backAfterSave();
     }
     return saved;
   },
@@ -245,7 +245,20 @@ const pageDefinition = {
   async onConfirmDelete() {
     const ok = await this._journal.confirmDelete();
     const state = this._journal.getState();
-    if (ok && !this._suspended && !this._disposed && state.loaded && !state.entry) {
+    if (ok && state.loaded && !state.entry) {
+      await this._backAfterSave();
+    }
+  },
+  async _backAfterSave() {
+    if (this._suspended || this._disposed) {
+      return;
+    }
+    const completion = syncLeaveGuard(this, wx, '');
+    const sequence = this._leaveGuardSequence;
+    if (completion) {
+      await completion;
+    }
+    if (!this._suspended && !this._disposed && sequence === this._leaveGuardSequence) {
       backOrHome(wx, this);
     }
   },

@@ -57,11 +57,12 @@ const TEMPLATES = [
 
 function createWorld({
   templates = TEMPLATES,
+  history = [],
   account = { id: OWNER, status: 'active' },
   start = new Date(DAY_ONE),
 } = {}) {
   const state = { now: start };
-  const store = createMemoryTasksStore({ templates });
+  const store = createMemoryTasksStore({ templates, history });
   const domain = createTasksDomain({ store, clock: () => state.now });
   let serial = 0;
   const router = createRouter({
@@ -375,37 +376,62 @@ test('T21 a replayed replace keeps the first response shape, including the targe
   assert.equal(sameTarget.data.replacementTaskId, SECOND);
   assert.equal(sameTarget.data.replacementState, 'selected');
 
-  // A replay naming another target still answers with the target actually stored
-  // for the day; the payload value is never echoed back as if it had been applied.
+  // A replay naming another target must not write a receipt or change either row.
+  const receipts = world.receipts();
   const otherTarget = await run(world, {
     taskId: TOP,
     transition: 'replace',
     replacementTaskId: THIRD,
   });
-  assert.equal(otherTarget.ok, true);
-  assert.equal(otherTarget.data.replayed, true);
-  assert.equal(otherTarget.data.replacementTaskId, SECOND);
-  assert.notEqual(otherTarget.data.replacementTaskId, THIRD);
+  assert.equal(otherTarget.ok, false);
+  assert.equal(otherTarget.error.code, 'CONFLICT');
+  assert.deepEqual(world.receipts(), receipts);
   assert.equal(world.history().length, 2);
+  assert.equal(rowsOf(world, TOP)[0].replacementTaskId, SECOND);
   assert.equal(rowsOf(world, SECOND)[0].state, 'selected');
 });
 
-test('T22 a replace replay that cannot identify its target reports null, never a guess', async () => {
+test('T22 a replace replay uses its saved target even when other task states change', async () => {
   const world = createWorld();
   await run(world, { taskId: TOP, transition: 'replace', replacementTaskId: SECOND });
-  // A second task is selected the same day, so the day no longer names one target.
+  // The only remaining selected row is unrelated to the replacement.
+  await run(world, { taskId: SECOND, transition: 'complete' });
   await run(world, { taskId: THIRD, transition: 'select' });
   const replay = await run(world, {
     taskId: TOP,
     transition: 'replace',
-    replacementTaskId: SECOND,
   });
+  assert.equal(replay.ok, true);
+  assert.equal(replay.data.replayed, true);
+  assert.ok(Object.prototype.hasOwnProperty.call(replay.data, 'replacementTaskId'));
+  assert.equal(replay.data.replacementTaskId, SECOND);
+  assert.equal(replay.data.replacementState, 'selected');
+  assert.equal(rowsOf(world, SECOND)[0].state, 'completed');
+  assert.equal(world.history().length, 3);
+});
+
+test('legacy replaced rows never infer an association from another selected task', async () => {
+  const world = createWorld({
+    history: [
+      { taskId: TOP, state: 'replaced' },
+      { taskId: THIRD, state: 'selected' },
+    ].map((row) => ({ ...row, ownerId: OWNER, date: '2026-10-20', createdAt: DAY_ONE })),
+  });
+  const replay = await run(world, { taskId: TOP, transition: 'replace' });
   assert.equal(replay.ok, true);
   assert.equal(replay.data.replayed, true);
   assert.ok(Object.prototype.hasOwnProperty.call(replay.data, 'replacementTaskId'));
   assert.equal(replay.data.replacementTaskId, null);
   assert.equal(replay.data.replacementState, null);
-  assert.equal(world.history().length, 3);
+  const conflict = await run(world, {
+    taskId: TOP,
+    transition: 'replace',
+    replacementTaskId: THIRD,
+  });
+  assert.equal(conflict.ok, false);
+  assert.equal(conflict.error.code, 'CONFLICT');
+  assert.equal(world.history().length, 2);
+  assert.equal(world.receipts().length, 1);
 });
 
 test('dated transition rejects invalid, past and future first attempts while preserving committed receipts and their date binding', async () => {

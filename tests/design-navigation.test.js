@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
 
-test('custom navigation ignores invalid targets and changes selection only after success', () => {
+test('custom navigation ignores invalid targets and leaves selection to each page', () => {
   let definition;
   const requests = [];
   vm.runInNewContext(
@@ -37,5 +37,6 @@ test('custom navigation ignores invalid targets and changes selection only after
   assert.equal(requests[0].url, '/pages/universe/index');
   assert.equal(tab.data.selected, 0);
   requests[0].success();
-  assert.equal(tab.data.selected, 2);
+  assert.equal(tab.data.selected, 0);
+  assert.equal(tab.data.switching, false);
 });

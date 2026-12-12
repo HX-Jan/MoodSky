@@ -257,7 +257,7 @@ test('JF04-W4-05 an invalidated session clears private choices and reports the s
   assert.equal(f.latest().authenticated, false);
   assert.deepEqual(f.latest().preferences, {});
   assert.equal(f.latest().pendingKind, '');
-  assert.match(f.latest().notice, /账号状态已变化/);
+  assert.equal(f.latest().notice, '账号已停用，请返回登录页。');
 });
 
 test('JF04-W4-07 a rejected preference write is not described as retryable', async () => {
