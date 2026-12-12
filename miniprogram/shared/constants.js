@@ -33,7 +33,7 @@ const LIMITS = Object.freeze({
 const DEFAULT_PREFERENCES = Object.freeze({ cardTextPreview: false, decorationsEnabled: true });
 module.exports = {
   APP_NAME: 'MoodSky',
-  APP_VERSION: '1.0.0',
+  APP_VERSION: '1.0.1',
   API_VERSION: '1',
   CLOUD_FUNCTION_NAME: 'moodsky',
   BUSINESS_TIMEZONE: 'Asia/Shanghai',

@@ -319,9 +319,9 @@ test('explicit production package has account page, cloud configuration, denied 
   });
   const outputRoot = path.join(parent, 'candidate');
   const built = buildProduction({ outputRoot });
-  assert.equal(built.version, '1.0.0');
-  assert.equal(built.manifest.uploadVersion, '1.0.0');
-  assert.equal(built.manifest.serverBuildVersion, '1.0.0');
+  assert.equal(built.version, '1.0.1');
+  assert.equal(built.manifest.uploadVersion, '1.0.1');
+  assert.equal(built.manifest.serverBuildVersion, '1.0.1');
   assert.equal(built.manifest.campusCheckinWritesPausedByDefault, true);
   assert.equal(built.manifest.functionName, 'moodsky-release');
   assert.equal(built.manifest.workerName, 'moodsky-release-maintenance');
