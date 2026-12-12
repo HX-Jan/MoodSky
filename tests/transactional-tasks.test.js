@@ -181,12 +181,26 @@ test('replace writes both rows with the receipt or rolls them all back', async (
       assert.equal(receipts(inspect()).length, 0);
       const result = await call('replace', 'req_replace_1', { replacementTaskId: 'task_b' });
       assert.equal(result.replacementTaskId, 'task_b');
+      const row = inspect()['task_history:' + historyId(OWNER, 'task_a', DATE)];
+      assert.equal(row.replacementTaskId, 'task_b');
       assert.deepEqual(
         historyRows(inspect())
           .map((row) => row.state)
           .sort(),
         ['replaced', 'selected'],
       );
+      await call('complete', 'req_complete_b', { taskId: 'task_b' });
+      const replay = await call('replace', 'req_replace_2');
+      assert.deepEqual(replay, { ...result, replayed: true });
+      assert.equal(
+        inspect()['task_history:' + historyId(OWNER, 'task_b', DATE)].state,
+        'completed',
+      );
+      const beforeConflict = inspect();
+      await assert.rejects(call('replace', 'req_replace_3', { replacementTaskId: 'task_c' }), {
+        code: 'CONFLICT',
+      });
+      assert.deepEqual(inspect(), beforeConflict);
     },
     options({
       fail: (action, params) => {

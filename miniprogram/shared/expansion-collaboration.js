@@ -40,21 +40,46 @@ function createCollaboration({
   const blocker = (item) => item.blockedBy || item.from;
   const ongoing = (activity) =>
     ['pending', 'active'].includes(activity.status) && activity.deadline > clock();
+  function scrubMissingActivityMembers(activity) {
+    const live = activity.memberIds.filter(readProfile);
+    if (live.length && live.length < activity.memberIds.length) {
+      // Keep the partner's two-person history without retaining the departed account ID.
+      activity.memberIds = activity.memberIds.map((id) => (live.includes(id) ? id : null));
+      for (const id of activity.notes.keys()) {
+        if (!live.includes(id)) {
+          activity.notes.delete(id);
+        }
+      }
+      if (!live.includes(activity.from)) {
+        activity.from = null;
+      }
+      if (['pending', 'active'].includes(activity.status)) {
+        activity.status = 'ended';
+      }
+    }
+    return live;
+  }
+
   function pruneActivityHistory() {
     const counts = new Map();
     // Map insertion order is the persisted ordering used by the activity history.
     for (const [key, activity] of [...activities].reverse()) {
+      const live = scrubMissingActivityMembers(activity);
+      if (!live.length) {
+        activities.delete(key);
+        continue;
+      }
       if (['pending', 'active'].includes(activity.status) && activity.deadline <= clock()) {
         activity.status = 'expired';
       }
       if (!TERMINAL_ACTIVITY_STATES.has(activity.status)) {
         continue;
       }
-      if (activity.memberIds.some((id) => counts.get(id) === MAX_TERMINAL_ACTIVITIES)) {
+      if (live.some((id) => counts.get(id) === MAX_TERMINAL_ACTIVITIES)) {
         activities.delete(key);
         continue;
       }
-      for (const id of activity.memberIds) {
+      for (const id of live) {
         counts.set(id, (counts.get(id) || 0) + 1);
       }
     }
@@ -139,7 +164,15 @@ function createCollaboration({
       return listFriends(self);
     }
     if (block || forceBlock) {
-      relationships.set(key, { from: self, to: friendId, status: 'blocked', blockedBy: self });
+      const declined =
+        relation?.status === 'declined' && relation.until > clock() ? relation : undefined;
+      relationships.set(key, {
+        from: self,
+        to: friendId,
+        status: 'blocked',
+        blockedBy: self,
+        ...(declined ? { declined } : {}),
+      });
     } else if (
       relation?.status === 'accepted' ||
       (relation?.status === 'pending' && relation.from === self)
@@ -165,7 +198,11 @@ function createCollaboration({
     const key = pair(self, friendId);
     const relation = relationships.get(key);
     notFoundUnless(relation?.status === 'blocked' && blocker(relation) === self);
-    relationships.delete(key);
+    if (relation.declined?.until > clock()) {
+      relationships.set(key, relation.declined);
+    } else {
+      relationships.delete(key);
+    }
     return listFriends(self);
   }
 
@@ -185,7 +222,7 @@ function createCollaboration({
       progress: activity.memberIds.map((id) => ({
         name: readProfile(id)?.name || '已停用用户',
         self: id === self,
-        completedNodes: [...notes.get(id).keys()],
+        completedNodes: [...(notes.get(id)?.keys() || [])],
       })),
     };
   }
@@ -311,13 +348,8 @@ function createCollaboration({
         if (!activity.memberIds.includes(id)) {
           continue;
         }
-        if (activity.memberIds.length === 1) {
+        if (!scrubMissingActivityMembers(activity).length) {
           activities.delete(key);
-        } else {
-          activity.notes.set(id, new Map());
-          if (['pending', 'active'].includes(activity.status)) {
-            activity.status = 'ended';
-          }
         }
       }
     },

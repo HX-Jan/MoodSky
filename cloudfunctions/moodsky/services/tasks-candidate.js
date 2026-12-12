@@ -334,14 +334,16 @@ function createTasksDomain({ store, clock = () => new Date(), writesEnabled = tr
       const current = stateOf(states, taskId);
       const target = TARGET_STATE[name];
       if (current !== null && current === target) {
-        // Same final state (including a terminal state) is a safe replay by a new
-        // requestId; nothing is written to task_history again. A replayed replace
-        // keeps the first response's shape: the replacement target is read back
-        // from the day's stored rows instead of being invented, and is reported as
-        // null when the day no longer identifies it unambiguously.
+        // A new request ID can replay an existing state without rewriting task history.
         const replayed = { taskId, date, state: current };
         if (name === 'replace') {
-          const replacedBy = todaysReplacement(states, taskId);
+          const replacedBy = await store.getReplacementTaskId({ ownerId, taskId, date });
+          if (
+            (replacementTaskId !== undefined && replacedBy !== replacementTaskId) ||
+            (replacedBy !== null && stateOf(states, replacedBy) === null)
+          ) {
+            conflict('无法确认此前的替换目标，请读取当天状态。');
+          }
           replayed.replacementTaskId = replacedBy;
           replayed.replacementState = replacedBy === null ? null : TASK_STATUS.SELECTED;
         }
@@ -367,7 +369,13 @@ function createTasksDomain({ store, clock = () => new Date(), writesEnabled = tr
           replacementTaskId === undefined
             ? pickReplacement(templates, states, taskId)
             : checkReplacement(templates, states, replacementTaskId);
-        entries.push({ taskId, date, state: TASK_STATUS.REPLACED, createdAt });
+        entries.push({
+          taskId,
+          date,
+          state: TASK_STATUS.REPLACED,
+          createdAt,
+          replacementTaskId: replacement,
+        });
         entries.push({ taskId: replacement, date, state: TASK_STATUS.SELECTED, createdAt });
         result = {
           taskId,
@@ -384,17 +392,6 @@ function createTasksDomain({ store, clock = () => new Date(), writesEnabled = tr
       await store.commitTransition({ ownerId, action, requestId, digest, result, entries });
       return result;
     });
-  }
-
-  // A replayed replace starts under a new requestId, so it has no stored result of
-  // its own. The replacement target is therefore read back from the day's rows: the
-  // single task still in "selected" state. Two selected rows (or none) do not
-  // identify the original target, and null is reported rather than a guess.
-  function todaysReplacement(states, taskId) {
-    const selected = Object.keys(states).filter(
-      (id) => id !== taskId && states[id] === TASK_STATUS.SELECTED,
-    );
-    return selected.length === 1 ? selected[0] : null;
   }
 
   function pickReplacement(templates, states, taskId) {

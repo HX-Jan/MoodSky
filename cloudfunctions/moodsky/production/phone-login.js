@@ -127,25 +127,39 @@ function createPhoneLogin({ db, config, now, exchangePhone }) {
             ...(previousOwnerId ? { previousOwnerId } : {}),
           },
         });
-      if (mode === 'link') {
-        const primary = await accounts.resolveInTransaction(tx, openid, false);
-        if (
-          primary?.id !== value.previousOwnerId ||
-          primary.status !== 'active' ||
-          (mapping && mapping.ownerId !== primary.id)
-        ) {
-          fail('账号关联已变化，请重新登录；记录不会自动合并。');
+      async function linkWechatOwner(id, previousOwnerId) {
+        const ownerRef = tx.collection('accounts').doc(id);
+        const row = (await ownerRef.get()).data;
+        if (row?.status !== 'active') {
+          fail('账号状态已变化，请重新授权。');
         }
-        const row = (await tx.collection('accounts').doc(primary.id).get()).data;
         if (row.phoneKey && row.phoneKey !== value.key) {
           fail('此账号已关联其他手机号，请重新登录。');
         }
-        await write(primary.id);
-        await tx
-          .collection('accounts')
-          .doc(primary.id)
-          .update({ data: { phoneKey: value.key } });
-        return primary.id;
+        if (!row.phoneKey) {
+          const updated = await ownerRef.update({ data: { phoneKey: value.key } });
+          if (updated.stats?.updated !== 1) {
+            fail('手机号关联尚未确认，请重新授权。');
+          }
+        }
+        if (mapping?.ownerId !== id) {
+          await write(id, previousOwnerId);
+        }
+        return id;
+      }
+      if (mode === 'link') {
+        const primary = await accounts.resolveInTransaction(tx, openid, false);
+        if (primary?.id !== value.previousOwnerId || primary.status !== 'active') {
+          fail('账号关联已变化，请重新登录；记录不会自动合并。');
+        }
+        if (
+          mapping &&
+          mapping.ownerId !== primary.id &&
+          !(await accounts.canRebindWechatPhone(tx, openid, primary.id, mapping.ownerId))
+        ) {
+          fail('账号关联已变化，请重新登录；记录不会自动合并。');
+        }
+        return linkWechatOwner(primary.id);
       }
       if (!mapping) {
         fail('账号状态已变化，请重新授权。');
@@ -161,11 +175,22 @@ function createPhoneLogin({ db, config, now, exchangePhone }) {
       ) {
         fail('账号状态已变化，请重新授权。');
       }
+      if (await accounts.wechatAccountForGeneration(tx, openid, mapping.ownerId)) {
+        // Both confirmation paths use the same generation and share its root
+        // transaction write. An immediately preceding scope can also recover
+        // a generation already registered through WeChat.
+        const next = await accounts.registerInTransaction(
+          tx,
+          openid,
+          sessionScope(config, mapping.ownerId),
+        );
+        return linkWechatOwner(next, mapping.ownerId);
+      }
       const identity = 'phone:' + value.key;
       const current = await accounts.resolveInTransaction(tx, identity, false);
       let next;
       if (!current) {
-        // A formerly linked WeChat account becomes a new independent phone root.
+        // A verified mapping unrelated to this WeChat may start a phone root.
         next = (await accounts.resolveInTransaction(tx, identity, true)).id;
       } else if (current.id === mapping.ownerId && current.status === 'disabled') {
         next = await accounts.registerInTransaction(
@@ -181,7 +206,7 @@ function createPhoneLogin({ db, config, now, exchangePhone }) {
     });
     return session(openid, ownerId, value.phoneLabel);
   }
-  async function login(openid, payload) {
+  async function login(openid, payload, suppliedScope) {
     if (['link', 'register'].includes(payload.mode)) {
       return decide(openid, payload);
     }
@@ -225,23 +250,36 @@ function createPhoneLogin({ db, config, now, exchangePhone }) {
           if (!(await accounts.canRegisterOwner(tx, mapping.ownerId))) {
             fail('账号已注销，请稍后重试。', 'ACCOUNT_DISABLED');
           }
+          const primary = await accounts.wechatAccountForGeneration(tx, openid, mapping.ownerId);
+          if (primary?.status === 'active') {
+            return challenge(openid, key, primary.id, 'link', phoneLabel);
+          }
+          if (primary?.status === 'disabled' && primary.id !== mapping.ownerId) {
+            fail('请先使用微信重新注册，再授权手机号并关联。', 'ACCOUNT_DISABLED');
+          }
           return challenge(openid, key, mapping.ownerId, 'register', phoneLabel);
         }
         return { ownerId: mapping.ownerId };
       }
       const primary = await accounts.resolveInTransaction(tx, openid, false);
       if (payload.mode === 'bind') {
-        if (primary?.status !== 'active') {
+        if (
+          primary?.status !== 'active' ||
+          !same(suppliedScope, sessionScope(config, primary.id))
+        ) {
           fail('请先使用微信登录。', 'UNAUTHENTICATED');
         }
         const row = (await tx.collection('accounts').doc(primary.id).get()).data;
         if (row.phoneKey && row.phoneKey !== key) {
           fail('此微信已关联其他手机号，暂不支持换绑。');
         }
-        if (mapping && mapping.ownerId !== primary.id) {
-          fail('此手机号已有账号，请使用手机号登录；记录不会合并。');
-        }
-        if (!mapping) {
+        if (mapping?.ownerId !== primary.id) {
+          if (
+            mapping &&
+            !(await accounts.canRebindWechatPhone(tx, openid, primary.id, mapping.ownerId))
+          ) {
+            fail('此手机号已有账号，请使用手机号登录；记录不会合并。');
+          }
           await save(primary.id);
         }
         await tx

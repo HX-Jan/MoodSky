@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { databaseFixture } = require('./helpers/w2-database');
 const { withOfflineWxDatabase } = require('./helpers/offline-wx-database');
 const { createProductionEntry } = require('../cloudfunctions/moodsky/production');
+const { checkinId } = require('../cloudfunctions/moodsky/production/checkins');
 const { createProductionDatabase } = require('../cloudfunctions/moodsky/production/database');
 const { createProductionCleanup } = require('../cloudfunctions/moodsky/production/cleanup');
 const {
@@ -667,6 +668,156 @@ test('PR137 conflicting collections reject both write aliases atomically without
     assert.deepEqual(f.inspect(), before);
   }
 });
+
+test('history pages beyond 500 owner rows with deterministic ordering and no point reads for check-ins', async () => {
+  const f = databaseFixture(),
+    c = client(f.db);
+  ok(await c.call('synthetic-history', 'account.session'));
+  ok(await c.call('synthetic-other', 'account.session'));
+  const ownerId = accountId(config, 'synthetic-history');
+  const otherId = accountId(config, 'synthetic-other');
+  const oldest = Date.parse('2024-01-01T01:00:00.000Z');
+  const dates = Array.from({ length: 505 }, (_, index) =>
+    new Date(oldest + index * 86400000).toISOString(),
+  );
+  function seed(id, completedAt) {
+    const date = completedAt.slice(0, 10);
+    f.put('place_checkins', {
+      _id: checkinId(id, placeId, date),
+      ownerId: id,
+      placeId,
+      date,
+      completedAt,
+    });
+  }
+  for (const completedAt of dates) {
+    seed(ownerId, completedAt);
+  }
+  seed(otherId, '2026-11-04T01:00:00.000Z');
+  await seedLegacy(f, ownerId, {
+    ...legacyVisit,
+    completedAt: dates[0],
+    date: dates[0].slice(0, 10),
+  });
+  const first = ok(
+    await c.call('synthetic-history', 'campus.checkinHistory', { page: 1, pageSize: 50 }),
+  );
+  const last = ok(
+    await c.call('synthetic-history', 'campus.checkinHistory', { page: 11, pageSize: 50 }),
+  );
+  assert.equal(first.total, 505);
+  assert.equal(first.hasMore, true);
+  assert.deepEqual(
+    first.items.map((row) => row.completedAt),
+    dates.slice(-50).reverse(),
+  );
+  assert.equal(last.total, 505);
+  assert.equal(last.hasMore, false);
+  assert.deepEqual(
+    last.items.map((row) => row.completedAt),
+    dates.slice(0, 5).reverse(),
+  );
+  assert.equal(ok(await c.call('synthetic-other', 'campus.checkinHistory')).total, 1);
+  const reads = f.calls.filter((call) => call.collection === 'place_checkins');
+  assert.equal(reads.length, 13);
+  assert.ok(reads.every((call) => call.operation === 'query' && !call.transactional));
+});
+
+function interceptCheckinQuery(db, intercept) {
+  return {
+    ...db,
+    collection(name) {
+      const ref = db.collection(name);
+      if (name === 'place_checkins') {
+        return {
+          ...ref,
+          where(filter) {
+            const query = ref.where(filter);
+            const get = query.get.bind(query);
+            query.get = () => intercept(get);
+            return query;
+          },
+        };
+      }
+      return ref;
+    },
+  };
+}
+
+for (const [action, payload, code] of [
+  ['campus.checkIn', { placeId }, 'CONFLICT'],
+  ['account.close', { confirm: 'CLOSE' }, 'ACCOUNT_DISABLED'],
+]) {
+  test(
+    'history publishes no snapshot across a concurrent ' + action,
+    { timeout: 5000 },
+    async () => {
+      const f = databaseFixture(),
+        c = client(f.db);
+      const who = 'synthetic-history-fence';
+      ok(await c.call(who, 'account.session'));
+      let concurrent;
+      const wrapped = client(
+        interceptCheckinQuery(f.db, async (get) => {
+          const page = await get();
+          concurrent = await c.call(who, action, payload);
+          return page;
+        }),
+      );
+      ok(await wrapped.call(who, 'account.session'));
+      const result = await wrapped.call(who, 'campus.checkinHistory');
+      ok(concurrent);
+      error(result, code);
+      assert.equal(Object.hasOwn(result, 'data'), false);
+      if (action === 'campus.checkIn') {
+        assert.equal(ok(await c.call(who, 'campus.checkinHistory')).total, 1);
+      }
+    },
+  );
+}
+
+test('production exports preserve legacy visits when the target has no place_checkins collection', async () => {
+  const f = databaseFixture();
+  const db = interceptCheckinQuery(f.db, () => {
+    throw Object.assign(new Error('Missing optional collection'), {
+      code: 'DATABASE_COLLECTION_NOT_EXIST',
+    });
+  });
+  const c = client(db),
+    who = 'synthetic-export-legacy';
+  ok(await c.call(who, 'account.session'));
+  await seedLegacy(f, accountId(config, who), legacyVisit);
+  const job = ok(await c.call(who, 'account.requestExport', { format: 'json' }));
+  const { content } = ok(await c.call(who, 'account.downloadExport', { jobId: job.jobId }));
+  const { checkins } = JSON.parse(content).data;
+  assert.equal(checkins.length, 1);
+  assert.equal(checkins[0].placeId, placeId);
+  assert.equal(checkins[0].completedAt, legacyVisit.completedAt);
+});
+
+for (const dbError of [
+  Object.assign(new Error('collection does not exist'), { code: 'PERMISSION_DENIED' }),
+  new Error('collection does not exist'),
+]) {
+  test(
+    'production export fails closed on unconfirmed place_checkins absence ' +
+      (dbError.code || '(message only)'),
+    async () => {
+      const f = databaseFixture();
+      const db = interceptCheckinQuery(f.db, () => {
+        throw dbError;
+      });
+      const c = client(db),
+        who = 'synthetic-export-error';
+      ok(await c.call(who, 'account.session'));
+      error(await c.call(who, 'account.requestExport', { format: 'json' }), 'INTERNAL_ERROR');
+      const jobs = Object.values(f.inspect()).filter((row) => row.format === 'json');
+      assert.equal(jobs.length, 1);
+      assert.equal(jobs[0].state, 'pending');
+      assert.equal(Object.hasOwn(jobs[0], 'content'), false);
+    },
+  );
+}
 test('PR137 legacy original receipt is preserved exactly across midnight for both duplicated values', async () => {
   for (const duplicated of [false, true]) {
     const f = databaseFixture({}),

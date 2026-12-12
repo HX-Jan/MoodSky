@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { ENV_ID } = require('../cloudfunctions/moodsky/production/config');
+const { createProductionCleanup } = require('../cloudfunctions/moodsky/production/cleanup');
 const { createApiClient, createRequest } = require('../miniprogram/services/api');
 const { createSessionState } = require('../miniprogram/services/session-state');
 const {
@@ -29,6 +30,10 @@ async function bound(f) {
   );
   return primary;
 }
+const bind = (f, scope, who) =>
+  f.call('account.phoneLogin', { mode: 'bind', code: 'primary' }, { sessionScope: scope }, who);
+const registerWechat = async (f, scope, who) =>
+  ok(await f.call('account.register', { confirm: 'REGISTER', previousScope: scope }, {}, who));
 test('phone login defaults closed and requires explicit legacy association', async () => {
   const closed = world(false);
   error(
@@ -158,6 +163,151 @@ test('phone account closure blocks old credentials and repeated phone login', as
   assert.equal(registration.nextStep, 'register');
   assert.ok(registration.phoneTicket);
 });
+
+test('a verified phone can be rebound after its WeChat account is cleaned and re-registered', async () => {
+  const f = world();
+  const old = await bound(f);
+  const oldPhone = ok(await f.call('account.phoneLogin', { mode: 'login', code: 'primary' }));
+  const closed = ok(
+    await f.call('account.close', { confirm: 'CLOSE' }, { sessionScope: old.scope }),
+  );
+  const worker = createProductionCleanup({ db: f.db });
+  assert.equal((await worker.step(closed.cleanup.jobId)).state, 'completed');
+  const next = await registerWechat(f, old.scope);
+  const another = 'synthetic_other_wechat';
+  const firstForeign = ok(await f.call('account.session', {}, {}, another));
+  ok(
+    await f.call(
+      'account.close',
+      { confirm: 'CLOSE' },
+      { sessionScope: firstForeign.scope },
+      another,
+    ),
+  );
+  const foreign = await registerWechat(f, firstForeign.scope, another);
+  const beforeForeign = f.inspect();
+  error(await bind(f, foreign.scope, another), 'CONFLICT');
+  assert.deepEqual(f.inspect(), beforeForeign);
+  error(await bind(f, old.scope), 'UNAUTHENTICATED');
+  const replies = await Promise.all([bind(f, next.scope), bind(f, next.scope)]);
+  for (const reply of replies) {
+    const rebound = ok(reply);
+    assert.equal(rebound.scope, next.scope);
+    assert.notEqual(rebound.scope, old.scope);
+  }
+  assert.equal(
+    ok(await f.call('account.phoneLogin', { mode: 'login', code: 'primary' })).scope,
+    next.scope,
+  );
+  error(
+    await f.call('account.session', {}, { phoneSession: oldPhone.phoneSession }),
+    'ACCOUNT_DISABLED',
+  );
+  const rows = Object.values(f.inspect());
+  assert.equal(rows.filter((row) => row.status === 'mapping').length, 1);
+  assert.equal(rows.filter((row) => row.status === 'active').length, 2);
+});
+
+for (const first of ['phone', 'wechat']) {
+  test(
+    'phone and WeChat confirmations converge after closure with ' + first + ' first',
+    async () => {
+      const f = world();
+      const old = await bound(f);
+      ok(await f.call('account.close', { confirm: 'CLOSE' }, { sessionScope: old.scope }));
+      const login = (who) =>
+        f.call('account.phoneLogin', { mode: 'login', code: 'primary' }, {}, who);
+      const decision = ok(await login());
+      assert.equal(decision.nextStep, 'register');
+      assert.equal(ok(await login('synthetic_foreign_wechat')).nextStep, 'register');
+      const confirmPhone = async () =>
+        ok(
+          await f.call('account.phoneLogin', {
+            mode: 'register',
+            confirm: 'REGISTER',
+            ticket: decision.phoneTicket,
+          }),
+        );
+      const confirmWechat = () => registerWechat(f, old.scope);
+      const confirmations =
+        first === 'phone' ? [confirmPhone, confirmWechat] : [confirmWechat, confirmPhone];
+      const [next, converged] = await Promise.all(confirmations.map((confirm) => confirm()));
+      assert.equal(next.scope, converged.scope);
+      assert.notEqual(next.scope, old.scope);
+      assert.equal((await confirmPhone()).scope, next.scope);
+      assert.equal(ok(await login()).scope, next.scope);
+      assert.equal(ok(await f.call('account.session')).scope, next.scope);
+      error(
+        await f.call(
+          'account.phoneLogin',
+          { mode: 'bind', code: 'other' },
+          { sessionScope: next.scope },
+        ),
+        'CONFLICT',
+      );
+      const rows = Object.values(f.inspect());
+      const active = rows.filter((row) => row.status === 'active');
+      const mappings = rows.filter((row) => row.status === 'mapping');
+      assert.equal(active.length, 1);
+      assert.equal(mappings.length, 1);
+      assert.equal(mappings[0].ownerId, active[0]._id);
+      assert.equal(active[0].phoneKey, mappings[0].openid.slice('phone_'.length));
+    },
+  );
+}
+
+test('a late link confirmation preserves the matching phone registration receipt', async () => {
+  const f = world();
+  const old = await bound(f);
+  ok(await f.call('account.close', { confirm: 'CLOSE' }, { sessionScope: old.scope }));
+  const login = async () =>
+    ok(await f.call('account.phoneLogin', { mode: 'login', code: 'primary' }));
+  const ticket = await login();
+  assert.equal(ticket.nextStep, 'register');
+  const next = await registerWechat(f, old.scope);
+  const link = await login();
+  assert.equal(link.nextStep, 'link');
+  const confirm = async ({ nextStep, phoneTicket }) =>
+    ok(
+      await f.call('account.phoneLogin', {
+        mode: nextStep,
+        confirm: nextStep.toUpperCase(),
+        ticket: phoneTicket,
+      }),
+    );
+  assert.equal((await confirm(ticket)).scope, next.scope);
+  const saved = f.inspect();
+  assert.equal((await confirm(link)).scope, next.scope);
+  assert.deepEqual(f.inspect(), saved);
+  assert.equal((await confirm(ticket)).scope, next.scope);
+});
+
+test('bind checks its original WeChat scope again after phone verification completes', async () => {
+  let pause = false;
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const f = world(true, {
+    beforeExchange: () => {
+      if (pause) {
+        started.resolve();
+        return finish.promise;
+      }
+    },
+  });
+  const old = await bound(f);
+  pause = true;
+  const pending = bind(f, old.scope);
+  await started.promise;
+  ok(await f.call('account.close', { confirm: 'CLOSE' }, { sessionScope: old.scope }));
+  const next = await registerWechat(f, old.scope);
+  const before = f.inspect();
+  pause = false;
+  finish.resolve();
+  error(await pending, 'UNAUTHENTICATED');
+  assert.deepEqual(f.inspect(), before);
+  assert.equal(ok(await bind(f, next.scope)).scope, next.scope);
+});
+
 test('client restores selected phone, explicitly returns to WeChat, and clears it on logout', async () => {
   const memory = new Map();
   const sent = [];
@@ -191,6 +341,82 @@ test('client restores selected phone, explicitly returns to WeChat, and clears i
   forgetLogin(platform);
   assert.equal(readPhoneSession(platform), undefined);
 });
+
+test('a rejected stored phone session is cleared before a new account session is opened', async () => {
+  const f = world();
+  const phone = ok(await f.call('account.phoneLogin', { mode: 'login', code: 'primary' }));
+  f.expire();
+  const memory = new Map();
+  const sent = [];
+  const platform = {
+    getStorageSync: (k) => memory.get(k),
+    setStorageSync: (k, v) => memory.set(k, v),
+    removeStorageSync: (k) => memory.delete(k),
+    cloud: {
+      async callFunction({ data }) {
+        sent.push(data.phoneSession);
+        const result = await f.call(data.action, data.payload, { phoneSession: data.phoneSession });
+        return { result: { ...result, requestId: data.requestId } };
+      },
+    },
+  };
+  savePhoneSession(platform, phone.phoneSession);
+  const client = createApiClient(
+    platform,
+    { cloudEnabled: true, cloudEnvId: ENV_ID, releaseProfile: 'production' },
+    { sessionState: createSessionState() },
+  );
+  await assert.rejects(client.call(createRequest('account.session')), { code: 'UNAUTHENTICATED' });
+  assert.equal(readPhoneSession(platform), undefined);
+  const next = ok(await client.call(createRequest('account.session')));
+  assert.equal(next.authenticated, true);
+  assert.notEqual(next.scope, phone.scope);
+  assert.deepEqual(sent, [phone.phoneSession, undefined]);
+});
+
+for (const renewed of [true, false]) {
+  test(
+    'a late rejection after the session changes ' +
+      (renewed ? 'preserves a newly saved credential' : 'clears the rejected stored credential'),
+    async () => {
+      const memory = new Map();
+      const pending = Promise.withResolvers();
+      const platform = {
+        getStorageSync: (k) => memory.get(k),
+        setStorageSync: (k, v) => memory.set(k, v),
+        removeStorageSync: (k) => memory.delete(k),
+        cloud: { callFunction: () => pending.promise },
+      };
+      const request = createRequest('account.session');
+      const sessionState = createSessionState();
+      savePhoneSession(platform, 'synthetic_original');
+      const result = createApiClient(
+        platform,
+        { cloudEnabled: true, cloudEnvId: ENV_ID, releaseProfile: 'production' },
+        { sessionState },
+      ).call(request);
+      const token = renewed ? 'synthetic_renewed' : undefined;
+      const next = sessionState.accept('scope_' + 'a'.repeat(64), token);
+      if (renewed) {
+        savePhoneSession(platform, token);
+      }
+      pending.resolve({
+        result: {
+          apiVersion: '1',
+          requestId: request.requestId,
+          ok: false,
+          error: { code: 'UNAUTHENTICATED', message: 'Synthetic expired session' },
+        },
+      });
+      await assert.rejects(result, {
+        code: 'UNAUTHENTICATED',
+        message: '登录范围已变化，请重新读取。',
+      });
+      assert.equal(readPhoneSession(platform), token);
+      assert.equal(sessionState.capture(), next);
+    },
+  );
+}
 
 function loginPageFixture() {
   const fs = require('node:fs');

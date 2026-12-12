@@ -4,7 +4,7 @@ const { ERROR_CODES, ACTIONS } = require('../shared/contracts');
 const { AppError } = require('../shared/result');
 const { isObject, validateRequest } = require('../shared/validation');
 const { cloudSessionState } = require('./session-state');
-const { readPhoneSession } = require('../modules/account/login-memory');
+const { readPhoneSession, savePhoneSession } = require('../modules/account/login-memory');
 let requestSequence = 0;
 // A retry remains in the namespace that received its first dispatch, including
 // when the public call helper constructs a fresh client for each attempt.
@@ -114,6 +114,10 @@ function createApiClient(
         });
       }
       const destination = requestEnvironments.get(request);
+      const sentPhoneSession =
+        destination.production && destination.name !== 'moodsky-private-pilot'
+          ? destination.phoneSession
+          : undefined;
       const generation = sessionState.getGeneration();
       let response;
       let deadlineTimer;
@@ -127,7 +131,7 @@ function createApiClient(
                 ? {
                     ...request,
                     ...(destination.scope ? { sessionScope: destination.scope } : {}),
-                    ...(destination.phoneSession ? { phoneSession: destination.phoneSession } : {}),
+                    ...(sentPhoneSession ? { phoneSession: sentPhoneSession } : {}),
                   }
                 : request,
           config: { env: destination.env },
@@ -149,16 +153,31 @@ function createApiClient(
           clearTimeout(deadlineTimer);
         }
       }
-      if (
+      const staleBinding =
         ACTIONS[request.action].access === 'private' &&
         (generation !== sessionState.getGeneration() ||
           ((destination.name === 'moodsky-private-pilot' || destination.production) &&
             request.action !== 'account.session' &&
-            destination.scope !== (sessionState.capture()?.scope || null)))
-      ) {
-        throw new AppError(ERROR_CODES.UNAUTHENTICATED, '登录范围已变化，请重新读取。');
+            destination.scope !== (sessionState.capture()?.scope || null)));
+      try {
+        const result = validateResponse(response && response.result, request);
+        if (!staleBinding) {
+          return result;
+        }
+      } catch (error) {
+        // A late rejection must never clear a newly saved credential.
+        if (
+          error.code === ERROR_CODES.UNAUTHENTICATED &&
+          sentPhoneSession &&
+          readPhoneSession(platform) === sentPhoneSession
+        ) {
+          savePhoneSession(platform);
+        }
+        if (!staleBinding) {
+          throw error;
+        }
       }
-      return validateResponse(response && response.result, request);
+      throw new AppError(ERROR_CODES.UNAUTHENTICATED, '登录范围已变化，请重新读取。');
     },
   };
 }

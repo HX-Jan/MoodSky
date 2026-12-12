@@ -60,8 +60,8 @@ function createExpansionWorkspace({
     templates,
     canCheckIn,
     onFriendshipEnded: (a, b) => {
-      removeCardFriend(a, b);
-      removeCardFriend(b, a);
+      removeCardFriend(a, b, { keepExclusions: true });
+      removeCardFriend(b, a, { keepExclusions: true });
     },
     state: state.collaboration,
   });
@@ -207,6 +207,7 @@ function createExpansionWorkspace({
         date: entry.date,
         ...(entry.visit ? { place: entry.visit } : {}),
       },
+      includePlace: true,
       published: audience !== 'SELF',
       version: (current?.version || 0) + 1,
     };
@@ -362,7 +363,8 @@ function createExpansionWorkspace({
 
   function syncCardPlace(entry) {
     for (const card of linkedCards(entry.id)) {
-      if (entry.visit) {
+      // Older drafts may not record a choice. Adding a place requires a saved opt-in.
+      if (entry.visit && card.includePlace === true) {
         card.fields.place = entry.visit;
       } else {
         delete card.fields.place;
@@ -375,9 +377,13 @@ function createExpansionWorkspace({
     }
   }
 
-  function removeCardFriend(owner, friend) {
+  function removeCardFriend(owner, friend, { keepExclusions = false } = {}) {
     for (const card of cards.values()) {
-      if ((owner !== undefined && card.owner !== owner) || !card.friends.includes(friend)) {
+      if (
+        (owner !== undefined && card.owner !== owner) ||
+        !card.friends.includes(friend) ||
+        (keepExclusions && card.audience === 'FRIENDS_EXCLUDE')
+      ) {
         continue;
       }
       card.friends = card.friends.filter((id) => id !== friend);
@@ -432,6 +438,7 @@ function createExpansionWorkspace({
     const id = previous?.id || nextId();
     const card = {
       ...content,
+      ...(payload.includePlace === true ? { includePlace: true } : {}),
       id,
       owner: self,
       version: (previous?.version || 0) + 1,

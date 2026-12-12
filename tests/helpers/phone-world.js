@@ -5,7 +5,7 @@ const {
   APP_ID,
   ENV_ID,
 } = require('../../cloudfunctions/moodsky/production/config');
-function world(enabled = true) {
+function world(enabled = true, { beforeExchange } = {}) {
   const f = databaseFixture();
   let serial = 0;
   let time = new Date('2026-11-22T00:00:00Z');
@@ -31,6 +31,9 @@ function world(enabled = true) {
       now: () => time,
       exchangePhone: async (code) => {
         exchanges++;
+        if (beforeExchange) {
+          await beforeExchange();
+        }
         if (code === 'invalid') {
           throw new Error('synthetic');
         }

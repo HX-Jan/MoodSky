@@ -214,6 +214,12 @@ function createExpansionCandidate({
     );
   }
 
+  function accountById(id) {
+    const entry = [...accounts].find(([, account]) => account.id === id);
+    requireCondition(entry, 'UNAUTHENTICATED', '请重新登录。');
+    return entry;
+  }
+
   function subject(token, action, payload) {
     if (PASSWORD_CONFIRMATION_ACTIONS.includes(action)) {
       if (action === 'account.close') {
@@ -221,7 +227,7 @@ function createExpansionCandidate({
       }
       const key = sessionKey(token);
       const id = sessions.get(key).id;
-      const [username, account] = [...accounts].find(([, value]) => value.id === id);
+      const [username, account] = accountById(id);
       return { username, account, key };
     }
     const username = checkedUsername(payload.username);
@@ -434,7 +440,7 @@ function createExpansionCandidate({
       }
       const self = sessions.get(sessionKey(token)).id;
       if (action === 'account.me') {
-        const [username] = [...accounts].find(([, account]) => account.id === self);
+        const [username] = accountById(self);
         return { ...workspace.dispatch(self, request), username };
       }
       if (isNicknameUpdate(action, payload) && !workspace.hasReceipt(self, request)) {

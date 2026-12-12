@@ -156,7 +156,10 @@ function createProductionEntry({
             throw new AppError('UNAUTHENTICATED', '请使用微信登录后绑定手机号。');
           }
         }
-        return success(requestId, await phone.login(identity.OPENID, request.payload));
+        return success(
+          requestId,
+          await phone.login(identity.OPENID, request.payload, suppliedScope),
+        );
       }
       if (phoneSession !== undefined && !config.phoneLoginEnabled) {
         throw new AppError('UNAUTHENTICATED', '手机号登录暂未开放，请使用微信登录。');
