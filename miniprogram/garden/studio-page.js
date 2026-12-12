@@ -83,6 +83,7 @@ const initialView = {
   countdown: 0,
   shutterFlash: false,
   previewPhoto: null,
+  wallShortcut: false,
 };
 function options(save) {
   return {
@@ -825,7 +826,7 @@ const methods = {
       })
     ) {
       this.openStudio('island');
-      this.setData({ notice: '照片已挂上墙，可以去放大查看。' });
+      this.setData({ wallShortcut: true });
     }
   },
   keepOldPhoto() {

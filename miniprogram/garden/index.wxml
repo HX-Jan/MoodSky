@@ -79,6 +79,28 @@
         <button id="room-closeup" class="room-closeup" data-screen="sill" bindtap="studioNav" disabled="{{folding}}" aria-label="走近摸摸小云">走近看看 ›</button>
       </block><view class="dew"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/dew.png"/>{{save.dew}} 露珠</view></view>
     <block wx:if="{{screen === 'island'}}">
+      <view class="nurture-panel">
+        <view class="nurture-head">
+          <view class="nurture-companion">
+            <text class="nurture-title">今日照料</text>
+            <text class="nurture-streak">{{growthStage.title}} · 连签 {{streak}} 天</text>
+          </view>
+          <button id="garden-check-in" class="primary check-in-pill" data-action="check-in" disabled="{{checkedIn}}" bindtap="tendCloud">
+            {{checkedIn ? '今日已签到 ✓' : '今日签到 +' + checkInDew + ' 露珠'}}
+          </button>
+        </view>
+        <view class="growth-track" aria-hidden="true"><view class="growth-fill" style="width: {{growthStage.progressPct}}%;"></view></view>
+        <view class="nurture-meta">
+          <text>{{growthStage.nextExp === null ? '已到最高阶段' : '成长 ' + save.nurture.exp + ' / ' + growthStage.nextExp}}</text>
+          <text>小云心情 {{save.nurture.moodValue}}</text>
+        </view>
+        <view class="nurture-actions">
+          <button wx:for="{{carePills}}" wx:key="id" id="nurture-{{item.id}}" class="nurture-pill" data-action="{{item.id}}" disabled="{{item.done}}" bindtap="tendCloud" aria-label="{{item.name}}{{item.done ? '，今日已完成' : ''}}">
+            <text wx:if="{{item.done}}" class="nurture-icon">✓</text><image wx:else class="nurture-art" mode="aspectFit" src="/garden/assets/studio/{{item.id}}.png"/><text>{{item.name}}</text>
+          </button>
+        </view>
+        <view class="nurture-note" role="status">{{nurtureNotice || '每种照料每天可做一次'}}</view>
+      </view>
       <view class="scene fold-space sky-{{save.scene}} {{roomIndex===3 ? '' : 'room-scene'}}" bindtouchstart="startRoomSwipe" bindtouchend="finishRoomSwipe" bindtouchcancel="cancelRoomSwipe">
         <image wx:if="{{roomIndex !== 3}}" class="room-art" src="/garden/assets/studio/room-{{rooms[roomIndex].id}}.png"/>
         <image wx:elif="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
@@ -98,34 +120,16 @@
       </view>
       <view class="room-nav"><button id="prev-room" data-step="-1" aria-label="上一间" bindtap="turnRoom">‹</button><text class="room-name">{{rooms[roomIndex].name}}</text><button id="next-room" data-step="1" aria-label="下一间" bindtap="turnRoom">›</button><button id="room-door" class="room-door" bindtap="roomDoor">{{roomIndex===3?'回小屋':'去云岛'}}</button></view>
       <view wx:if="{{skyMenu}}" class="weather"><button wx:for="{{scenes}}" wx:key="id" id="sky-{{item.id}}" data-id="{{item.id}}" class="{{save.scene===item.id?'active':''}}" bindtap="setSky">{{item.name}}</button></view>
-      <view class="nurture-panel">
-        <view class="nurture-head">
-          <view class="nurture-companion">
-            <text class="growth-badge">{{growthStage.title}}</text>
-            <text class="nurture-streak">连续陪伴 {{streak}} 天</text>
-          </view>
-          <button id="garden-check-in" class="primary check-in-pill" data-action="check-in" disabled="{{checkedIn}}" bindtap="tendCloud">
-            {{checkedIn ? '今日已签到 ✓' : '今日签到 +' + checkInDew + ' 云露'}}
-          </button>
-        </view>
-        <view class="growth-track" aria-hidden="true"><view class="growth-fill" style="width: {{growthStage.progressPct}}%;"></view></view>
-        <view class="nurture-meta">
-          <text>{{growthStage.nextExp === null ? '已到最高阶段' : '成长 ' + save.nurture.exp + ' / ' + growthStage.nextExp}}</text>
-          <text>小云心情 {{save.nurture.moodValue}}</text>
-        </view>
-        <view class="nurture-actions">
-          <button wx:for="{{carePills}}" wx:key="id" id="nurture-{{item.id}}" class="nurture-pill" data-action="{{item.id}}" disabled="{{item.done}}" bindtap="tendCloud" aria-label="{{item.name}}{{item.done ? '，今日已完成' : ''}}">
-            <text wx:if="{{item.done}}" class="nurture-icon">✓</text><image wx:else class="nurture-art" mode="aspectFit" src="/garden/assets/studio/{{item.id}}.png"/><text>{{item.name}}</text>
-          </button>
-        </view>
-        <view class="nurture-note" role="status">{{nurtureNotice || '每种照料每天可做一次'}}</view>
+      <view wx:if="{{wallShortcut}}" class="wall-shortcut" role="status">
+        <text>照片已挂上墙</text>
+        <button id="photo-wall-shortcut" bindtap="viewWall" disabled="{{folding}}">查看照片墙 ›</button>
       </view>
+      <view class="section workshop-heading">探索温室</view>
       <view class="doorways">
         <button id="wardrobe" data-screen="wardrobe" bindtap="studioNav"><image mode="aspectFit" src="/garden/assets/studio/hanger.png"/>小云衣柜</button>
         <button id="shop" data-screen="shop" bindtap="studioNav"><image mode="aspectFit" src="/garden/assets/studio/pinwheel.png"/>摆件盒</button>
       </view>
       <view wx:if="{{notice}}" class="notice" role="status">{{notice}}</view>
-      <view class="section">云间工坊</view>
       <view class="play-shelf">
         <button wx:for="{{features}}" wx:key="screen" id="go-{{item.screen}}" data-screen="{{item.screen}}" bindtap="studioNav">
           <image mode="aspectFit" src="/garden/assets/studio/{{item.icon}}.png"/><text>{{item.name}}</text>
@@ -218,7 +222,11 @@
   </view>
   <view class="actions"><button id="owned" data-tab="owned" bindtap="shopSection" class="{{shopTab==='owned'?'active':''}}">我的摆件</button><button id="market" data-tab="market" bindtap="shopSection" class="{{shopTab==='market'?'active':''}}">换点新东西</button></view>
   <view class="rack"><block wx:for="{{shop}}" wx:key="id"><button wx:if="{{(shopTab==='owned') === item.owned}}" id="buy-{{item.id}}" class="swatch {{pick===item.id?'selected':''}}" data-id="{{item.id}}" bindtap="pickProp"><image mode="aspectFit" src="/garden/assets/studio/{{item.id}}.png"/><text>{{item.name}}</text><text wx:if="{{!item.owned}}" class="small">{{item.cost}} 露珠</text></button></block></view>
-  <view class="say">{{notice || '挑件喜欢的，再点岛上的位置。'}}</view>
+  <view wx:if="{{selectedProp && !selectedOwned && save.dew < selectedProp.cost}}" class="say prop-shortfall" role="status">
+    <text>还差 {{selectedProp.cost - save.dew}} 颗露珠</text>
+    <text>完成今日签到或首次通关小游戏可获得露珠。</text>
+  </view>
+  <view wx:else class="say">{{notice || '挑件喜欢的，再点岛上的位置。'}}</view>
   <view class="actions"><button wx:for="{{places}}" wx:key="*this" id="spot-{{index}}" data-i="{{index}}" bindtap="spot" class="{{dest===index?'active':''}}">{{item}}</button></view>
   <view wx:if="{{pick}}" class="actions"><button id="cancel-prop" data-tab="{{shopTab}}" bindtap="shopSection">放回去</button><button wx:if="{{canRemove}}" id="remove-prop" bindtap="removeProp">收起来</button><button id="commit-prop" class="primary" bindtap="commitProp">{{selectedOwned?'就放这儿':'用 '+selectedProp.cost+' 颗露珠换'}}</button></view>
 </block>

@@ -74,6 +74,16 @@ function fixture(t, config) {
       async callFunction({ data: request }) {
         const { apiVersion, requestId, expansionAction, expansionToken, payload } = request;
         events.actions.push(expansionAction);
+        if (expansionAction === 'workspace.refresh') {
+          return {
+            result: {
+              apiVersion,
+              requestId,
+              ok: false,
+              error: { code: 'ACTION_NOT_FOUND', message: '旧接口' },
+            },
+          };
+        }
         let data = [];
         if (expansionAction === 'auth.login') {
           data = ACCOUNTS[payload.username];
@@ -243,10 +253,15 @@ test('a return during the first private read refreshes once after the superseded
   const hold = new Promise((resolve) => {
     release = resolve;
   });
+  let readStarted;
+  const started = new Promise((resolve) => {
+    readStarted = resolve;
+  });
   let dayReads = 0;
   globalThis.wx.cloud.callFunction = async (options) => {
     const response = await call(options);
     if (options.data.expansionAction === 'journal.listDay' && ++dayReads === 1) {
+      readStarted();
       await hold;
     }
     return response;
@@ -254,6 +269,7 @@ test('a return during the first private read refreshes once after the superseded
 
   Object.assign(record.data, { scope: 'record', context: { date: DATE, entryId: ENTRY_ID } });
   const attached = record.lifetimes.attached.call(record);
+  await started;
   assert.equal(record.data.busy, true);
   record.pageLifetimes.hide.call(record);
   await record.pageLifetimes.show.call(record);
@@ -859,4 +875,154 @@ test('password continue and task journal save wait for native leave cleanup', as
   disabled.shift().complete();
   await saved;
   assert.equal(events.navigation.length, 2);
+});
+
+test('new cloud uses one scoped read; only an unknown action falls back to the legacy profile calls', async (t) => {
+  const { login, record, authenticate, events } = fixture(t);
+  login.onLoad();
+  await authenticate('first');
+  const legacy = wx.cloud.callFunction;
+  const profile = { id: ACCOUNTS.first.accountId, username: 'first', name: '合成账户' };
+  let mode = 'supported';
+  wx.cloud.callFunction = async (options) => {
+    const { apiVersion, requestId, expansionAction, payload } = options.data;
+    if (expansionAction === 'workspace.refresh' && mode !== 'legacy') {
+      events.actions.push(expansionAction);
+      assert.deepEqual(payload, { scope: 'profile' });
+      const data = {
+        contacts: [],
+        activities: [],
+        profile,
+        results: [],
+        tags: { journal: [], campus: [] },
+      };
+      return {
+        result:
+          mode === 'supported'
+            ? { apiVersion, requestId, ok: true, data }
+            : {
+                apiVersion,
+                requestId,
+                ok: false,
+                error: { code: 'FORBIDDEN', message: '合成拒绝' },
+              },
+      };
+    }
+    const reply = await legacy(options);
+    if (expansionAction === 'account.me') {
+      reply.result.data = profile;
+    }
+    return reply;
+  };
+  Object.assign(record.data, { scope: 'profile' });
+  events.actions.length = 0;
+  await record.lifetimes.attached.call(record);
+  assert.deepEqual(events.actions, ['workspace.refresh']);
+  assert.deepEqual(record.data.profile, profile);
+  mode = 'legacy';
+  events.actions.length = 0;
+  await record.refresh();
+  assert.deepEqual(events.actions, [
+    'workspace.refresh',
+    'friend.list',
+    'activity.list',
+    'account.me',
+    'friend.results',
+    'profile.tags',
+  ]);
+  assert.deepEqual(record.data.profile, profile);
+  mode = 'forbidden';
+  events.actions.length = 0;
+  await assert.rejects(record.refresh(), { code: 'FORBIDDEN' });
+  assert.deepEqual(events.actions, ['workspace.refresh']);
+});
+
+test('a stale aggregate cannot publish private entries after a different account signs in', async (t) => {
+  const { login, record, authenticate } = fixture(t);
+  login.onLoad();
+  await authenticate('first');
+  const legacy = wx.cloud.callFunction;
+  let finish;
+  wx.cloud.callFunction = (request) => {
+    const { apiVersion, requestId, expansionAction, expansionToken, payload } = request.data;
+    if (expansionAction === 'workspace.refresh' && expansionToken === ACCOUNTS.first.token) {
+      assert.deepEqual(payload, { scope: 'record', date: DATE, includeCards: true });
+      return new Promise((resolve) => {
+        finish = () =>
+          resolve({
+            result: {
+              apiVersion,
+              requestId,
+              ok: true,
+              data: {
+                contacts: [],
+                entries: [{ id: ENTRY_ID, date: DATE, weather: 'SUNNY', text: '合成私密日记' }],
+                cards: [],
+                tags: { journal: [], campus: [] },
+              },
+            },
+          });
+      });
+    }
+    return legacy(request);
+  };
+  Object.assign(record.data, { scope: 'record', context: { cardId: 'synthetic-card' } });
+  const pending = record.lifetimes.attached.call(record);
+  assert.ok(finish);
+  record.preview.clear();
+  await authenticate('second');
+  finish();
+  await pending;
+  await record.syncActor();
+  assert.equal(record.data.actor, ACCOUNTS.second.accountId);
+  assert.deepEqual(record.data.entries, []);
+  assert.deepEqual(record.data.cards, []);
+});
+
+test('My Messages keeps pending items and acknowledges application replies only after reading the section', async (t) => {
+  const { login, record, authenticate, events } = fixture(t);
+  login.onLoad();
+  await authenticate('first');
+  let results = [{ id: 'synthetic-result', status: 'accepted', name: '示例好友' }];
+  const contact = { id: 'synthetic-request', status: 'pending', incoming: true, name: '示例申请' };
+  const legacy = wx.cloud.callFunction;
+  wx.cloud.callFunction = async (options) => {
+    if (options.data.expansionAction !== 'workspace.refresh') {
+      return legacy(options);
+    }
+    const { apiVersion, requestId } = options.data;
+    return {
+      result: {
+        apiVersion,
+        requestId,
+        ok: true,
+        data: {
+          contacts: [contact],
+          activities: [],
+          profile: null,
+          results,
+          tags: { journal: [], campus: [] },
+        },
+      },
+    };
+  };
+  record.data.scope = 'profile';
+  await record.lifetimes.attached.call(record);
+  assert.equal(record.data.incomingFriendRequests.length, 1);
+  assert.equal(record.data.unseenFriendReplies, 1);
+  record.openProfileSection({ currentTarget: { dataset: { section: 'messages' } } });
+  assert.deepEqual(events.navigation.at(-1), [
+    'navigateTo',
+    '/pages/me/section/index?section=messages',
+  ]);
+  assert.equal(record.data.unseenFriendReplies, 1);
+  record.showProfileSection('messages');
+  await record.refresh();
+  record.showProfileSection('');
+  await record.refresh();
+  assert.equal(record.data.unseenFriendReplies, 0);
+  assert.equal(record.data.incomingFriendRequests.length, 1);
+  results = [...results, { id: 'synthetic-next', status: 'declined', name: '示例回复' }];
+  await record.refresh();
+  assert.equal(record.data.unseenFriendReplies, 1);
 });

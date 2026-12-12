@@ -363,3 +363,36 @@ test('leaving a finished unmounted photo strip asks once and cancellation keeps 
   assert.equal(page.data.screen, 'island');
   assert.deepEqual(page.data.frames, []);
 });
+
+test('the freshly mounted strip exposes the island shortcut and opens the saved photo wall', (t) => {
+  const page = studioPage(t);
+  page.data.frames = ['sit', 'listen', 'laugh'].map((pose) => frame(page.data.save, pose, 1));
+  const captured = page.data.frames.slice();
+  page.change = (update) => {
+    update(page.data.save);
+    return true;
+  };
+  page.mountPhoto();
+  assert.equal(page.data.screen, 'island');
+  assert.equal(page.data.wallShortcut, true);
+  page.viewWall();
+  assert.equal(page.data.screen, 'wall');
+  assert.equal(page.data.wallShortcut, false);
+  assert.deepEqual(page.data.save.strip, captured);
+});
+
+test('a look with a locked piece gives a hint without replacing the outfit', (t) => {
+  const { looks } = require('../miniprogram/garden/studio');
+  const look = looks[0];
+  const original = look.wear;
+  look.wear = { ...original, head: 'boat' };
+  t.after(() => {
+    look.wear = original;
+  });
+  const page = studioPage(t);
+  page.openStudio('wardrobe');
+  const fitting = page.data.fitting;
+  page.tryLook(tap({ id: look.id }));
+  assert.equal(page.data.fitting, fitting);
+  assert.match(page.data.notice, /折纸船帽.*解锁条件/);
+});

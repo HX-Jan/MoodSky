@@ -281,3 +281,100 @@ test('friend sharing in production preserves owner access to legacy PUBLIC cards
     'FORBIDDEN',
   );
 });
+
+test('workspace aggregation matches the legacy reads of each scope from one read-only account snapshot', async () => {
+  const fixture = databaseFixture();
+  const call = pilot(fixture);
+  const { data: a } = await call('auth.register', {
+    username: 'synthetic-aggregate-a',
+    password: PASSWORD,
+  });
+  const { data: b } = await call('auth.register', {
+    username: 'synthetic-aggregate-b',
+    password: PASSWORD,
+  });
+  await call(
+    'journal.createEntry',
+    { date: DATE, weather: 'SUNNY', tags: [], text: '合成私密日记' },
+    a.token,
+  );
+  await call('profile.saveTag', { kind: 'journal', name: '合成标签' }, a.token);
+  const plans = [
+    [{ scope: 'today', date: DATE }, { entries: 'journal.listDay' }],
+    [
+      { scope: 'record', date: DATE },
+      { contacts: 'friend.list', entries: 'journal.listDay', tags: 'profile.tags' },
+    ],
+    [
+      { scope: 'record', date: DATE, includeCards: true },
+      {
+        contacts: 'friend.list',
+        entries: 'journal.listDay',
+        cards: 'weatherCard.list',
+        tags: 'profile.tags',
+      },
+    ],
+    [{ scope: 'cards' }, { cards: 'weatherCard.list' }],
+    [
+      { scope: 'tasks' },
+      { templates: 'campus.browse', contacts: 'friend.list', activities: 'activity.list' },
+    ],
+    [
+      { scope: 'campus' },
+      {
+        templates: 'campus.browse',
+        activities: 'activity.list',
+        publications: 'campus.publications',
+        tags: 'profile.tags',
+      },
+    ],
+    [
+      { scope: 'profile' },
+      {
+        contacts: 'friend.list',
+        activities: 'activity.list',
+        profile: 'account.me',
+        results: 'friend.results',
+        tags: 'profile.tags',
+      },
+    ],
+  ];
+  const before = fixture.inspect();
+  for (const [payload, expected] of plans) {
+    const start = fixture.calls.length;
+    const response = await call('workspace.refresh', payload, a.token);
+    assert.equal(response.ok, true);
+    const calls = fixture.calls.slice(start);
+    assert.equal(calls.filter(({ collection }) => collection === COLLECTION).length, 1);
+    assert.ok(
+      calls.every(
+        ({ operation, transactional }) => !transactional && ['get', 'query'].includes(operation),
+      ),
+    );
+    assert.deepEqual(Object.keys(response.data).sort(), Object.keys(expected).sort());
+    for (const [key, action] of Object.entries(expected)) {
+      const individual = await call(action, key === 'entries' ? { date: DATE } : {}, a.token);
+      assert.equal(individual.ok, true);
+      assert.deepEqual(response.data[key], individual.data);
+    }
+  }
+  const own = await call('workspace.refresh', { scope: 'today', date: DATE }, a.token);
+  assert.equal(own.data.entries[0].text, '合成私密日记');
+  const other = await call('workspace.refresh', { scope: 'today', date: DATE }, b.token);
+  assert.deepEqual(other.data.entries, []);
+  assert.deepEqual(fixture.inspect(), before);
+  assert.equal(
+    (await call('workspace.refresh', { scope: 'campus' })).error.code,
+    'UNAUTHENTICATED',
+  );
+  for (const invalid of [
+    { scope: 'constructor' },
+    { scope: 'profile', ownerId: b.accountId },
+    { scope: 'profile', includeCards: true },
+    { scope: 'record', date: '2026-02-31' },
+  ]) {
+    const start = fixture.calls.length;
+    assert.equal((await call('workspace.refresh', invalid, a.token)).error.code, 'INVALID_INPUT');
+    assert.equal(fixture.calls.length, start);
+  }
+});

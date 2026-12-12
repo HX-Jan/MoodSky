@@ -7,6 +7,7 @@ const {
   checkedNickname,
   CAMPUS_PUBLICATION_TAGS,
   PUBLIC_ACTIONS,
+  WORKSPACE_REFRESH,
   PASSWORD_CONFIRMATION_ACTIONS,
   conflictUnless,
   invalidUnless,
@@ -439,9 +440,15 @@ function createExpansionCandidate({
         return workspace.dispatch(null, request);
       }
       const self = sessions.get(sessionKey(token)).id;
-      if (action === 'account.me') {
+      if (
+        action === 'account.me' ||
+        (action === WORKSPACE_REFRESH && payload.scope === 'profile')
+      ) {
         const [username] = accountById(self);
-        return { ...workspace.dispatch(self, request), username };
+        const data = workspace.dispatch(self, request);
+        return action === 'account.me'
+          ? { ...data, username }
+          : { ...data, profile: { ...data.profile, username } };
       }
       if (isNicknameUpdate(action, payload) && !workspace.hasReceipt(self, request)) {
         const approval = prepared || (await prepare(token, request));

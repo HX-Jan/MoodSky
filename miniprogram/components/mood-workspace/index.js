@@ -22,7 +22,8 @@ const {
   filterCampusCatalogue,
 } = require('../../shared/expansion-campus');
 const {
-  AUDIENCES,
+  WORKSPACE_REFRESH,
+  workspaceReadPlan,
   JOURNAL_CARD_AUDIENCES,
   checkedNickname,
   NICKNAME_LIMIT,
@@ -32,188 +33,34 @@ const {
   CUSTOM_JOURNAL_TAG_PREFIX,
   TAG_KINDS,
   checkedTagChange,
-  customJournalTagLabel,
   checkedCampusPublication,
 } = require('../../shared/expansion-contract');
-const { weatherLabel } = require('../../shared/weather');
+const {
+  DAY,
+  newEntryDraft,
+  newCampusDraft,
+  journalTagOptions,
+  clipboardDeclarationUnavailable,
+  friendCodePlatformCall,
+  presentEntry,
+  deadlineOptions,
+  presentActivity,
+  presentCard,
+  selectedIds,
+} = require('../../modules/expansion/workspace-helpers');
 
 const AVATAR_WEATHERS = WEATHER_TYPES.filter(({ code }) => code !== 'CUSTOM');
 
-const STATUS = {
-  active: '进行中',
-  completed: '已完成',
-  declined: '已拒绝',
-  ended: '已结束',
-  expired: '已过期',
-};
-const DAY = 24 * 60 * 60 * 1000;
-const BUSINESS_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
-const DEADLINE_STEP_MS = 2 * 60 * 60 * 1000;
-const DEADLINE_LEAD_MS = 30 * 60 * 1000;
 const addFriendIntents = new WeakMap();
+const seenFriendReplies = new WeakMap();
 const PROFILE_SECTION_URL = '/pages/me/section/index?section=';
 const CLIENT_BUILD = /^[a-f0-9]{40}$/.test(environment.buildCommit) ? environment.buildCommit : '';
-
-// The Mini Program runtime applies dotted setData paths in place.
-function newEntryDraft() {
-  return {
-    weather: '',
-    weatherName: '',
-    text: '',
-    tags: [],
-    cardAudience: 'SELF',
-    cardFriends: [],
-  };
-}
-
-function newCampusDraft() {
-  return { place: '', tags: [], description: '', tip: '', duration: '' };
-}
-
-function journalTagOptions(library, selected = []) {
-  const custom = new Set([
-    ...library.journal,
-    ...selected.map(customJournalTagLabel).filter(Boolean),
-  ]);
-  return [
-    ...JOURNAL_TAGS,
-    ...[...custom].map((label) => ({ id: CUSTOM_JOURNAL_TAG_PREFIX + label, label })),
-  ];
-}
 
 function campusPublicationInput({ duration, ...draft }) {
   return checkedCampusPublication({
     ...draft,
     ...(duration.trim() ? { duration: Number(duration) } : {}),
   });
-}
-
-function cardVisibilityLabel(card) {
-  if (!card.published || card.audience === 'SELF') {
-    return '仅自己可见';
-  }
-  return AUDIENCES.find(({ id }) => id === card.audience)?.label || '';
-}
-
-function clipboardDeclarationUnavailable(error) {
-  return (
-    Number(error?.errno) === 112 ||
-    /not declared in the privacy agreement/i.test(error?.errMsg || '')
-  );
-}
-
-function friendCodePlatformCall(invoke, timeout) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Clipboard request timed out')), timeout);
-    try {
-      invoke({
-        success: (result) => {
-          clearTimeout(timer);
-          resolve(result);
-        },
-        fail: (error) => {
-          clearTimeout(timer);
-          reject(error);
-        },
-      });
-    } catch (error) {
-      clearTimeout(timer);
-      reject(error);
-    }
-  });
-}
-
-function presentEntry(entry) {
-  const label = weatherLabel(entry.weather, entry.weatherName);
-  const tagLabels = (entry.tags || [])
-    .map((id) => JOURNAL_TAGS.find((tag) => tag.id === id)?.label || customJournalTagLabel(id))
-    .filter(Boolean);
-  const display = {
-    ...entry,
-    label,
-    tagLabels,
-    shortTags: tagLabels.slice(0, 2),
-    cardLabel: entry.card ? cardVisibilityLabel(entry.card) : '',
-  };
-  const created = new Date(
-    Number.isFinite(entry.createdAt) ? entry.createdAt + BUSINESS_TIME_OFFSET_MS : NaN,
-  );
-  if (!Number.isFinite(created.getTime())) {
-    return display;
-  }
-  const timestamp = created.toISOString();
-  const time = timestamp.slice(11, 16);
-  const savedDate = timestamp.slice(0, 10);
-  const createdTime =
-    savedDate === entry.date ? time : '补记 ' + savedDate.slice(5).replace('-', '/') + ' ' + time;
-  return { ...display, createdTime };
-}
-
-function formatDeadline(deadline, today) {
-  const shifted = deadline + BUSINESS_TIME_OFFSET_MS;
-  const midnight = shifted % DAY === 0;
-  const iso = new Date(midnight ? shifted - DAY : shifted).toISOString();
-  const day = iso.slice(0, 10);
-  const daysAway = (Date.parse(day) - Date.parse(today)) / DAY;
-  const dayLabel = ['今天', '明天', '后天'][daysAway] || day.slice(5).replace('-', '月') + '日';
-  return dayLabel + ' ' + (midnight ? '24:00' : iso.slice(11, 16)) + ' 前';
-}
-
-function deadlineOptions(now, today) {
-  const localTime = now + BUSINESS_TIME_OFFSET_MS;
-  const last = (Math.floor(localTime / DAY) + 3) * DAY - BUSINESS_TIME_OFFSET_MS;
-  const first =
-    Math.ceil((localTime + DEADLINE_LEAD_MS) / DEADLINE_STEP_MS) * DEADLINE_STEP_MS -
-    BUSINESS_TIME_OFFSET_MS;
-  const options = [];
-  for (let deadline = first; deadline <= last; deadline += DEADLINE_STEP_MS) {
-    options.push({ deadline, label: formatDeadline(deadline, today) });
-  }
-  return options;
-}
-
-function presentActivity(activity, self, today) {
-  const mine = activity.progress.find((item) => item.self);
-  const partner = activity.progress.find((item) => !item.self);
-  const needsReply = activity.status === 'pending' && activity.from !== self;
-  return {
-    ...activity,
-    statusLabel:
-      activity.status === 'pending'
-        ? needsReply
-          ? '待你回复'
-          : '等对方回复'
-        : STATUS[activity.status],
-    deadlineLabel: formatDeadline(activity.deadline, today),
-    needsReply,
-    partnerName: partner?.name || '',
-    myTotal: mine.completedNodes.length,
-    canEnd:
-      activity.status === 'active' || (activity.status === 'pending' && activity.from === self),
-    nodes: activity.nodes.map((node) => ({
-      ...node,
-      done: mine.completedNodes.includes(node.id),
-      partnerDone: partner?.completedNodes.includes(node.id) === true,
-    })),
-    people: activity.progress.map((person, index) => ({
-      ...person,
-      index,
-      total: person.completedNodes.length,
-      percent: Math.round((person.completedNodes.length * 100) / activity.nodes.length),
-    })),
-  };
-}
-
-function presentCard(card) {
-  return {
-    ...card,
-    audienceLabel: card.mine ? cardVisibilityLabel(card) : '',
-    weather: weatherLabel(card.fields.weather),
-  };
-}
-
-function selectedIds(values) {
-  return Object.fromEntries(values.map((id) => [id, true]));
 }
 
 function sameInput(left, right) {
@@ -242,6 +89,7 @@ Component({
     incomingFriendRequests: [],
     sentFriendRequests: [],
     friendResults: [],
+    unseenFriendReplies: 0,
     pendingInvitations: [],
     addingFriend: false,
     blockedFriends: [],
@@ -448,34 +296,52 @@ Component({
     async refresh() {
       const { actor, date, scope } = this.data;
       const sequence = (this.readSequence = (this.readSequence || 0) + 1);
-      const journal = scope === 'today' || scope === 'record';
       const activity = scope === 'tasks' || scope === 'campus';
-      const contact = ['record', 'tasks', 'profile'].includes(scope);
-      const readsCards = scope === 'cards' || (scope === 'record' && this.data.context?.cardId);
-      const [
-        templates,
-        contacts,
-        entries,
-        cards,
-        activities,
-        profile,
-        results,
-        publications,
-        tags,
-      ] = await Promise.all([
-        activity ? this.call('campus.browse') : [],
-        actor && contact ? this.call('friend.list') : [],
-        actor && journal ? this.call('journal.listDay', { date }) : [],
-        actor && readsCards ? this.call('weatherCard.list') : [],
-        actor && (activity || scope === 'profile') ? this.call('activity.list') : [],
-        actor && scope === 'profile' ? this.call('account.me') : null,
-        actor && scope === 'profile' ? this.call('friend.results') : [],
-        actor && scope === 'campus' ? this.call('campus.publications') : null,
-        actor && ['record', 'campus', 'profile'].includes(scope) ? this.call('profile.tags') : null,
-      ]);
-      if (this.hidden || sequence !== this.readSequence || actor !== this.preview.currentActor()) {
+      const payload = {
+        scope,
+        ...(scope === 'today' || scope === 'record' ? { date } : {}),
+        ...(scope === 'record' && this.data.context?.cardId ? { includeCards: true } : {}),
+      };
+      const current = () =>
+        !this.hidden && sequence === this.readSequence && actor === this.preview.currentActor();
+      const plan = workspaceReadPlan(payload, Boolean(actor));
+      let result;
+      if (actor && this.preview.cloud) {
+        try {
+          result = await this.call(WORKSPACE_REFRESH, payload);
+          if (!isObject(result) || plan.some(([field]) => !Object.hasOwn(result, field))) {
+            throw new AppError('INVALID_RESPONSE', '工作区查询结果不完整，请重新读取。');
+          }
+        } catch (error) {
+          if (error.code !== 'ACTION_NOT_FOUND') {
+            throw error;
+          }
+        }
+      }
+      if (!current()) {
         return false;
       }
+      if (!result) {
+        result = Object.fromEntries(
+          await Promise.all(
+            plan.map(async ([field, action, input]) => [field, await this.call(action, input)]),
+          ),
+        );
+      }
+      if (!current()) {
+        return false;
+      }
+      const {
+        templates = [],
+        contacts = [],
+        entries = [],
+        cards = [],
+        activities = [],
+        profile = null,
+        results = [],
+        publications = null,
+        tags = null,
+      } = result;
       const friends = contacts.filter(({ status }) => status === 'accepted');
       const selectedFriend = this.data.friends[this.data.friendIndex]?.id;
       const selectedTemplate = this.data.templates[this.data.templateIndex]?.id;
@@ -553,6 +419,8 @@ Component({
         ),
         blockedFriends: contacts.filter(({ status }) => status === 'blocked'),
         friendResults: results,
+        unseenFriendReplies:
+          scope === 'profile' && actor ? this.friendReplyCount(actor, results) : 0,
         pendingInvitations,
         profile,
         profileAvatarIcon: AVATAR_WEATHERS.some(({ code }) => code === profile?.avatarWeather)
@@ -578,6 +446,16 @@ Component({
       });
       return true;
     },
+    friendReplyCount(actor, results) {
+      const previous = seenFriendReplies.get(this.preview);
+      const keys = results.map(({ id, status }) => id + ':' + status);
+      const seen =
+        this.data.profileSection === 'messages'
+          ? new Set(keys)
+          : new Set(keys.filter((key) => previous?.actor === actor && previous.keys.has(key)));
+      seenFriendReplies.set(this.preview, { actor, keys: seen });
+      return keys.length - seen.size;
+    },
     async syncActor() {
       const actor = this.preview.currentActor();
       if (actor !== this.data.actor) {
@@ -602,6 +480,9 @@ Component({
     },
     resetActor(actor) {
       this.copyingFriendCode = null;
+      if (seenFriendReplies.get(this.preview)?.actor !== actor) {
+        seenFriendReplies.delete(this.preview);
+      }
       this.actorRevision = (this.actorRevision || 0) + 1;
       this.entryBaseline = '';
       if (!this.detachedFromPage && (this.data.rotatedRecoveryCode || this.data.closeUnconfirmed)) {
@@ -631,6 +512,7 @@ Component({
         incomingFriendRequests: [],
         sentFriendRequests: [],
         friendResults: [],
+        unseenFriendReplies: 0,
         pendingInvitations: [],
         addingFriend: false,
         blockedFriends: [],

@@ -9,6 +9,8 @@ const {
   AUTH_ACTIONS,
   PASSWORD_CONFIRMATION_ACTIONS,
   READ_ACTIONS,
+  WORKSPACE_REFRESH,
+  workspaceReadPlan,
   invalidUnless,
   requireCondition,
   validateExpansionRequest,
@@ -147,7 +149,12 @@ function createExpansionEntry({
       const request = { action, requestId, payload };
       validateExpansionRequest(request);
       let placeIds = [];
-      if (action === 'campus.browse' || action === 'activity.list') {
+      if (
+        action === 'campus.browse' ||
+        action === 'activity.list' ||
+        (action === WORKSPACE_REFRESH &&
+          workspaceReadPlan(payload).some(([, read]) => read === 'activity.list'))
+      ) {
         placeIds = PLACE_IDS;
       } else if (action === 'activity.start') {
         placeIds =

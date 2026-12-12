@@ -207,3 +207,28 @@ test('turntable ignores two-finger touches before the first release and drops ca
     assert.equal(view[key], null);
   }
 });
+
+test('the window sill drops its reusable canvas buffers on detach', (t) => {
+  const previous = globalThis.Component;
+  let definition;
+  globalThis.Component = (input) => {
+    definition = input;
+  };
+  t.after(() => {
+    globalThis.Component = previous;
+  });
+  require('../miniprogram/components/cloud-sill/index');
+  const keys = ['_surface', '_frame', '_ctx', '_hitMap', '_depth', '_headDepth'];
+  const view = {
+    ...definition.methods,
+    ...Object.fromEntries(keys.map((key) => [key, {}])),
+    _live: true,
+    data: {},
+  };
+  definition.lifetimes.detached.call(view);
+  assert.equal(view._live, false);
+  assert.deepEqual(
+    keys.map((key) => view[key]),
+    keys.map(() => null),
+  );
+});

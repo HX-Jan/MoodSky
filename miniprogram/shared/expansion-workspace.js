@@ -4,6 +4,8 @@ const { validateJournalInput, REQUEST_ID_PATTERN } = require('./validation');
 const {
   AUDIENCES,
   PUBLIC_ACTIONS,
+  WORKSPACE_REFRESH,
+  workspaceReadPlan,
   NICKNAMES,
   checkedNickname,
   checkedCampusPublication,
@@ -650,6 +652,10 @@ function createExpansionWorkspace({
     ),
   };
   const reads = {
+    [WORKSPACE_REFRESH]: (self, payload) =>
+      Object.fromEntries(
+        workspaceReadPlan(payload).map(([key, action, input]) => [key, reads[action](self, input)]),
+      ),
     'account.me': readProfile,
     'profile.tags': (self) => {
       const { journal, campus } = readTags(self);
