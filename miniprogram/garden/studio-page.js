@@ -570,7 +570,9 @@ const methods = {
   },
   strikeBell(n, view) {
     this.tone(n);
-    vibrateLight(wx, { quiet: Boolean(this.data.save?.quiet) });
+    vibrateLight(typeof wx === 'undefined' ? null : wx, {
+      quiet: Boolean(this.data.save?.quiet),
+    });
     this.setData({ ...view, activePitch: n, bellStroke: [this.data.bellStroke[0] + 1] });
   },
   tapNote(e) {
@@ -796,7 +798,7 @@ const methods = {
       const { save, photoPose, photoSpot, frames } = this.data;
       const nextFrames = [...frames, frame(save, photoPose, photoSpot)];
       this.setData({ frames: nextFrames, countdown: 0, shutterFlash: true });
-      vibrateLight(wx, { quiet: Boolean(save.quiet) });
+      vibrateLight(typeof wx === 'undefined' ? null : wx, { quiet: Boolean(save.quiet) });
       schedule(
         () => {
           if (nextFrames.length < 3) {
