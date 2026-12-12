@@ -14,13 +14,15 @@ textarea {
   font-family: var(--font-ui);
 }
 button {
-  font-family: var(--font-display, var(--font-ui));
   font-weight: 500;
   box-sizing: border-box;
   min-height: 44px;
   transition:
     transform 120ms ease,
     opacity 120ms ease;
+}
+.primary-button {
+  font-family: var(--font-display, var(--font-ui));
 }
 button.button-hover {
   transform: scale(0.985);
@@ -52,7 +54,7 @@ button[disabled] {
   background: transparent;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 30rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 30rpx 40rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 .page.expansion-page {
   position: relative;
@@ -60,7 +62,7 @@ button[disabled] {
   background: transparent;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 20rpx 32rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 20rpx 32rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 
 .expansion-switch {

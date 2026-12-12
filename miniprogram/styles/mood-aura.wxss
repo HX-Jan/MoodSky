@@ -8,20 +8,20 @@ page {
     radial-gradient(circle at 14% 68%, rgba(232, 198, 228, 0.5), transparent 48%),
     linear-gradient(180deg, #636ea0 0%, #a9aad4 28%, #d2cbe6 62%, #eadceb 100%);
   --color-surface: #ffffff;
-  --color-surface-glass: rgba(255, 255, 255, 0.3);
-  --color-surface-glass-strong: rgba(255, 255, 255, 0.48);
+  --color-surface-glass: rgba(255, 255, 255, 0.46);
+  --color-surface-glass-strong: rgba(255, 255, 255, 0.62);
   --surface-veil: linear-gradient(
     168deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(249, 244, 255, 0.22) 52%,
-    rgba(255, 240, 248, 0.28) 100%
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(249, 244, 255, 0.46) 52%,
+    rgba(255, 240, 248, 0.52) 100%
   );
   --surface-veil-strong: linear-gradient(
     168deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(250, 246, 255, 0.34) 100%
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(250, 246, 255, 0.62) 100%
   );
-  --surface-veil-tile: rgba(255, 255, 255, 0.22);
+  --surface-veil-tile: rgba(255, 255, 255, 0.44);
   --surface-gauze: var(--surface-veil);
   --surface-gauze-strong: var(--surface-veil-strong);
   --surface-gauze-tile: var(--surface-veil-tile);
@@ -30,13 +30,9 @@ page {
   --color-muted: #4a466b;
   --color-subtle: #66628a;
   --color-sky-text: #ffffff;
-  --color-cta-start: #5d57ce;
-  --color-cta-end: #8674e6;
-  --gradient-cta: linear-gradient(
-    135deg,
-    rgba(104, 98, 222, 0.92) 0%,
-    rgba(152, 134, 242, 0.88) 100%
-  );
+  --color-cta-start: #4b43b6;
+  --color-cta-end: #6855c4;
+  --gradient-cta: linear-gradient(135deg, #4b43b6 0%, #6855c4 100%);
   --color-cta-ink: #ffffff;
   --color-primary: #5d57ce;
   --color-brand-soft: #ece9fa;
@@ -48,15 +44,11 @@ page {
     rgba(250, 244, 255, 0.26) 100%
   );
   --surface-gauze-dock: var(--surface-veil-dock);
-  --gradient-dock-active: linear-gradient(
-    135deg,
-    rgba(100, 94, 212, 0.94) 0%,
-    rgba(141, 122, 232, 0.9) 100%
-  );
+  --gradient-dock-active: linear-gradient(135deg, #4b43b6 0%, #6855c4 100%);
   --color-dock-active-ink: #ffffff;
   --color-border: rgba(255, 255, 255, 0.28);
   --color-border-glass: rgba(255, 255, 255, 0.3);
-  --border-veil: rgba(255, 255, 255, 0.22);
+  --border-veil: rgba(255, 255, 255, 0.52);
   --border-gauze: var(--border-veil);
   --color-border-indigo: rgba(93, 87, 206, 0.14);
   --color-danger: #b33b55;
@@ -108,5 +100,5 @@ page {
   --font-display:
     'MoodCuteDisplay', 'Yuanti SC', 'Hiragino Maru Gothic ProN', 'SF Pro Rounded', 'YouYuan',
     sans-serif;
-  --font-ui: var(--font-display);
+  --font-ui: 'PingFang SC', -apple-system, 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }

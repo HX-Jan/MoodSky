@@ -37,9 +37,16 @@ page {
   letter-spacing: 1rpx;
 }
 .login-description {
+  display: inline-block;
+  padding: 6rpx 24rpx;
+  border-radius: var(--radius-pill);
+  background: rgba(55, 49, 83, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  text-shadow: 0 2rpx 8rpx rgba(38, 35, 68, 0.28);
   font-size: 26rpx;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.88);
   margin-top: 10rpx;
 }
 .login-actions {
@@ -84,6 +91,7 @@ page {
   color: var(--color-brand-ink);
 }
 .login-button {
+  font-family: var(--font-display, var(--font-ui));
   width: 100%;
   min-height: 104rpx;
   margin: 0;
@@ -172,9 +180,9 @@ page {
   min-height: 92rpx;
   margin: 18rpx 0;
   padding: 18rpx 22rpx;
-  border: 1rpx solid var(--color-border);
+  border: 2rpx solid rgba(255, 255, 255, 0.88);
   border-radius: 18rpx;
-  background: var(--color-background);
+  background: rgba(255, 255, 255, 0.84);
 }
 .password-recovery-code {
   display: block;
@@ -185,7 +193,7 @@ page {
 }
 
 .expansion-login-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 100rpx);
   padding-right: 40rpx;
   padding-left: 40rpx;
   background: transparent;

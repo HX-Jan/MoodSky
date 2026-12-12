@@ -491,3 +491,26 @@ test('expanded review summarizes the weather and can return from a past month wi
   );
   page.onUnload();
 });
+
+test('calendar emotion segments use all seven weather border colors and the login button centers', () => {
+  const style = fs.readFileSync(
+    require.resolve('../miniprogram/pages/universe/index.wxss'),
+    'utf8',
+  );
+  const segmentColors = Array.from(
+    style.matchAll(
+      /\.emotion-segment\.weather-([A-Z_]+)\s*\{[^}]*background:\s*var\(--color-([a-z]+)-border\)/g,
+    ),
+    ([, weather, color]) => [weather, color],
+  );
+  assert.deepEqual(Object.fromEntries(segmentColors), {
+    SUNNY: 'sunny',
+    PARTLY_CLOUDY: 'partly',
+    CLOUDY: 'cloudy',
+    RAINY: 'rainy',
+    STORMY: 'stormy',
+    TYPHOON: 'typhoon',
+    CUSTOM: 'custom',
+  });
+  assert.match(style, /\.calendar-signin \.entry-button\s*\{[^}]*margin:\s*14rpx auto;/);
+});

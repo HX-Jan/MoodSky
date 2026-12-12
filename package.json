@@ -1,6 +1,6 @@
 {
   "name": "moodsky",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "MoodSky native WeChat Mini Program team foundation",
   "engines": {

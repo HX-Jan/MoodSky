@@ -11,7 +11,7 @@
   font-weight: 600;
 }
 .content {
-  padding: 26rpx 40rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 26rpx 40rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 .design-subtitle {
   margin-bottom: 46rpx;
@@ -221,7 +221,7 @@
   background: transparent;
 }
 .account-content {
-  padding: 20rpx 36rpx calc(196rpx + env(safe-area-inset-bottom));
+  padding: 20rpx 36rpx calc(216rpx + env(safe-area-inset-bottom));
 }
 .account-hero {
   display: flex;
