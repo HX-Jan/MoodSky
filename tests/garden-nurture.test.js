@@ -165,7 +165,7 @@ test('check-in grants XP, mood and spendable dew once per local day', () => {
   buy(first.save, 'chime');
   assert.equal(first.save.dew, 0);
   assert.ok(first.save.owned.includes('chime'));
-  assert.equal(localDateKey(new Date(2026, 11, 3, 23, 59)), day);
+  assert.equal(localDateKey(new Date('2026-12-03T15:59:00Z')), day);
 });
 
 test('consecutive days cross calendar boundaries and the streak bonus caps at 12 XP', () => {
@@ -246,6 +246,7 @@ test('home actions persist through the garden store, refresh at midnight, and re
   const { rows, platform } = memory();
   rows.set('garden', { ...initial(), welcome: false });
   const timers = new Map();
+  const delays = new Map();
   let timerId = 0;
   let today = day;
   let page;
@@ -266,14 +267,45 @@ test('home actions persist through the garden store, refresh at midnight, and re
       page.setData = (patch) => Object.assign(page.data, patch);
     },
     wx: platform,
-    setTimeout: (fn) => {
+    Date: class extends Date {
+      constructor() {
+        super(today + 'T15:59:59.950Z');
+      }
+    },
+    setTimeout: (fn, delay) => {
       timers.set(++timerId, fn);
+      delays.set(timerId, delay);
       return timerId;
     },
     clearTimeout: (id) => timers.delete(id),
   });
   const tap = (action) => page.tendCloud({ currentTarget: { dataset: { action } } });
   page.onShow();
+  assert.equal(delays.get(page._gardenDayTimer), 1000);
+  let rectReady;
+  page.createSelectorQuery = () => ({
+    select() {
+      return this;
+    },
+    boundingClientRect(callback) {
+      rectReady = callback;
+      return this;
+    },
+    exec() {},
+  });
+  const touch = (x) => ({ clientX: x, clientY: 10 });
+  page.pickUpCloud({ touches: [touch(10)] });
+  page.carryCloud({ touches: [touch(40)] });
+  assert.equal(page._carried, false);
+  rectReady({ width: 200, height: 120 });
+  page.carryCloud({ touches: [touch(40)] });
+  assert.equal(page._carried, true);
+  const first = page.data.petX;
+  page.carryCloud({ touches: [touch(60)] });
+  assert.equal(page.data.petX, first);
+  page.putDownCloud({ type: 'touchcancel' });
+  assert.equal(page._grip, null);
+  assert.equal(page._carried, false);
   tap('check-in');
   tap('dew');
   assert.equal(page.data.checkedIn, true);
@@ -301,4 +333,11 @@ test('home actions persist through the garden store, refresh at midnight, and re
   assert.equal(rows.get('garden').nurture.exp, 28);
   page.onHide();
   assert.equal(timers.size, 0);
+});
+
+test('garden care and photos share the UTC+8 day boundary independently of the host timezone', () => {
+  const before = new Date('2026-12-03T15:59:59.999Z');
+  const after = new Date('2026-12-03T16:00:00.000Z');
+  assert.equal(localDateKey(before), '2026-12-03');
+  assert.equal(localDateKey(after), '2026-12-04');
 });

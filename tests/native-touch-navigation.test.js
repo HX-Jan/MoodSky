@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
+const { setImmediate: nextTurn } = require('node:timers/promises');
 const { createSessionState } = require('../miniprogram/services/session-state');
 function page(name, platform = {}, session = createSessionState(), runtime) {
   const file = path.resolve(__dirname, '../miniprogram/pages', name, 'index.js');
@@ -284,10 +285,82 @@ test('custom tabs dispatch once while switching, retain selection on failure and
   tap(1);
   requests[1].success();
   requests[1].complete();
-  assert.equal(tab.data.selected, 1);
+  assert.equal(tab.data.selected, 0);
+  assert.equal(tab.data.switching, false);
   tap(3);
   definition.lifetimes.detached.call(tab);
   requests[2].success();
   requests[2].complete();
-  assert.equal(tab.data.selected, 1);
+  assert.equal(tab.data.selected, 0);
+});
+
+test('a confirmed task selection opens its original destination after a failed refresh clears the list', async () => {
+  const session = createSessionState();
+  session.accept('scope_' + 'b'.repeat(64));
+  const navigation = [];
+  const p = page('tasks', { navigateTo: ({ url }) => navigation.push(url) }, session);
+  p.data.isAuthenticated = true;
+  p.data.suggestions = [{ id: 'tpl_journal', destination: 'journal', canComplete: false }];
+  p._cloudSession = session;
+  p._cloud = {
+    transition: async () => {
+      p.setData({ suggestions: [], notice: '读取失败' });
+      return true;
+    },
+  };
+  await p.onTaskAction({ currentTarget: { dataset: { taskId: 'tpl_journal', action: 'select' } } });
+  assert.deepEqual(navigation, ['/pages/record/index?fromTask=1']);
+});
+
+for (const method of ['onSave', 'onConfirmDelete']) {
+  test(`record ${method} waits for native leave alert cleanup before going back`, async () => {
+    const back = [];
+    let cleanup;
+    const p = page('record', {
+      navigateBack: () => back.push(true),
+      enableAlertBeforeUnload: ({ success }) => success(),
+      disableAlertBeforeUnload: (options) => {
+        cleanup = options;
+      },
+    });
+    p.data.fromTask = true;
+    p._journal = {
+      save: async () => true,
+      confirmDelete: async () => true,
+      getState: () => ({ loaded: true, entry: null }),
+    };
+    p._syncLeaveGuard('合成未保存提示');
+    const pending = p[method]();
+    await nextTurn();
+    assert.ok(cleanup);
+    assert.equal(back.length, 0);
+    cleanup.success();
+    await pending;
+    assert.equal(back.length, 1);
+  });
+}
+
+test('expansion campus hide and unload leave classic check-in state untouched', () => {
+  const p = page('campus');
+  p.data.expansionCloud = true;
+  p._campusVisible = true;
+  p._checkins = { hide: () => assert.fail(), dispose: () => assert.fail() };
+  p.onHide();
+  p.onUnload();
+  assert.equal(p._historyReturnSequence, undefined);
+  assert.equal(p._campusVisible, false);
+  assert.equal(p._disposed, true);
+});
+
+test('profile edits require a loaded profile, and failed saves retain the submitted nickname', async () => {
+  const p = page('profile');
+  p.data.avatarData = 'synthetic';
+  p.onDefaultAvatar();
+  assert.equal(p.data.avatarData, 'synthetic');
+  p.data.loaded = true;
+  p.data.avatarData = '';
+  p.data.nickname = '旧昵称';
+  p.submitProfile = async () => {};
+  await p.onSave({ detail: { value: { nickname: '表单昵称' } } });
+  assert.equal(p.data.nickname, '表单昵称');
 });

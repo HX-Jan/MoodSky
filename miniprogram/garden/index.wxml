@@ -83,7 +83,7 @@
         <image wx:if="{{roomIndex !== 3}}" class="room-art" src="/garden/assets/studio/room-{{rooms[roomIndex].id}}.png"/>
         <image wx:elif="{{!broken}}" class="land" src="/garden/assets/scene-{{save.scene}}.png" binderror="assetFailed" />
         <button id="sky-menu" class="forecast" bindtap="toggleSky"><image class="sky-art" mode="aspectFit" src="/garden/assets/studio/{{save.scene}}.png"/>{{sky.name}} ▾</button>
-        <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" bindtouchcancel="putDownCloud" id="room-cloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect || (greeting && !greeting.motion) ? 'greet' : ''}}" data-action="pet" bindtap="interact">
+        <button aria-label="摸摸云朵精灵" style="left:{{petX}}%;top:{{petY}}%" catchtouchstart="pickUpCloud" catchtouchmove="carryCloud" catchtouchend="putDownCloud" catchtouchcancel="putDownCloud" id="room-cloud" class="pet {{roomIndex===3?'':'room-pet'}} {{effect || (greeting && !greeting.motion) ? 'greet' : ''}}" data-action="pet" bindtap="interact">
           <template is="cloud" data="{{scene:save.scene,wear:save.wear,shape:save.shape,idle:visible && !save.quiet,motion:greeting.motion,pose: greeting ? greeting.pose : effect === 'dew' || effect === 'breeze' ? 'listen' : effect === 'check-in' || effect === 'sun' ? 'laugh' : ''}}"/>
           <text wx:if="{{greeting && roomIndex===0}}" class="pet-heart" aria-hidden="true">♥</text>
         </button>

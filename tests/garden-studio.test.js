@@ -305,3 +305,61 @@ test('three timed exposures capture live poses, preview both strips, and cancel 
   assert.equal(page.data.shooting, false);
   assert.deepEqual(page.data.frames, []);
 });
+
+test('the tune reuses one fixed audio source per pitch and rain replay does not update the score', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const sources = [];
+  const played = [];
+  let destroyed = 0;
+  const page = studioPage(t, {
+    createInnerAudioContext() {
+      return {
+        set src(path) {
+          sources.push(path);
+          this.path = path;
+        },
+        onError() {},
+        seek(time) {
+          assert.equal(time, 0);
+        },
+        play() {
+          played.push(this.path);
+        },
+        destroy() {
+          destroyed++;
+        },
+      };
+    },
+  });
+  page.data.screen = 'umbrella';
+  page.data.save.sound = true;
+  page.data.save.tune = [0, 1, 0];
+  const setData = page.setData;
+  page.setData = () => assert.fail('rain does not have a score to update');
+  page.replayTune();
+  page.replayTune();
+  for (let i = 0; i < 6; i++) {
+    t.mock.timers.tick(i === 2 ? 640 : 380);
+  }
+  assert.equal(played.length, 6);
+  assert.equal(new Set(sources).size, sources.length);
+  assert.ok(sources.length <= 3);
+  page.setData = setData;
+  page.stopStudio();
+  assert.equal(destroyed, sources.length);
+});
+
+test('leaving a finished unmounted photo strip asks once and cancellation keeps the frames', (t) => {
+  const modals = [];
+  const page = studioPage(t, { showModal: (options) => modals.push(options) });
+  page.data.frames = ['sit', 'listen', 'laugh'].map((pose) => frame(page.data.save, pose, 1));
+  page.gardenHome();
+  page.gardenHome();
+  assert.equal(modals.length, 1);
+  modals[0].success({ confirm: false });
+  assert.equal(page.data.frames.length, 3);
+  page.gardenHome();
+  modals[1].success({ confirm: true });
+  assert.equal(page.data.screen, 'island');
+  assert.deepEqual(page.data.frames, []);
+});

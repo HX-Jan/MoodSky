@@ -354,6 +354,9 @@ const pageDefinition = {
 
   onHide() {
     this._campusVisible = false;
+    if (this.data.expansionCloud) {
+      return;
+    }
     this._historyReturnSequence = (this._historyReturnSequence || 0) + 1;
     if (this.data.manualCheckinMode) {
       this._finishCheckinRefresh();
@@ -403,6 +406,11 @@ const pageDefinition = {
   },
 
   onUnload() {
+    if (this.data.expansionCloud) {
+      this._campusVisible = false;
+      this._disposed = true;
+      return;
+    }
     this._checkinLoginIntent = null;
     if (this._unsubscribeCampusSession) {
       this._unsubscribeCampusSession();

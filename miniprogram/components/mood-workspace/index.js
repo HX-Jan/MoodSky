@@ -1346,6 +1346,7 @@ Component({
       };
     },
     saveEntry() {
+      const revision = this.actorRevision;
       return this.perform(async () => {
         const input = this.entryInput();
         const { weather, text } = input;
@@ -1378,8 +1379,19 @@ Component({
             icon: 'none',
           });
         }
-        if (this.data.context?.fromTask) {
-          backOrHome(wx);
+        if (this.data.context?.fromTask && !this.hidden && revision === this.actorRevision) {
+          const completion = syncLeaveGuard(this, wx, '');
+          const sequence = this._leaveGuardSequence;
+          if (completion) {
+            await completion;
+          }
+          if (
+            !this.hidden &&
+            revision === this.actorRevision &&
+            sequence === this._leaveGuardSequence
+          ) {
+            backOrHome(wx, this);
+          }
         }
       });
     },
@@ -1402,7 +1414,9 @@ Component({
               if (this.data.focusedEntryId === id) {
                 this.showDayEntries();
               }
-              this.clearEntry();
+              if (this.data.editId === id) {
+                this.clearEntry();
+              }
               this.setData({ openCard: null });
               await this.refresh();
             });

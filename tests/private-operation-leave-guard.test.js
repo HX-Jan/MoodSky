@@ -67,14 +67,17 @@ test('an obsolete cleanup failure does not rearm a newer guard', () => {
 
 async function fixture(t, name, older = false) {
   const session = createSessionState();
-  session.accept('scope_' + 'a'.repeat(64));
+  const scope = 'scope_' + 'a'.repeat(64);
+  session.accept(scope);
   const enabled = [],
     disabled = [],
     sent = [];
   let fail = true,
     taskState = 'available';
+  const modals = [];
   const platform = {
     ...createLocalStorage(),
+    showModal: (options) => modals.push(options),
     ...(older
       ? {}
       : {
@@ -156,6 +159,16 @@ async function fixture(t, name, older = false) {
       if (id.endsWith('/services/api')) {
         return {
           createRequest,
+          createApiClient: () => ({
+            call: async () => ({
+              ok: true,
+              data: {
+                accountStatus: 'disabled',
+                cleanup: { jobId: 'synthetic_job', state: 'pending' },
+                receipt: 'synthetic_receipt',
+              },
+            }),
+          }),
           call: (input) =>
             input.payload.operation === 'get'
               ? Promise.resolve({
@@ -206,6 +219,10 @@ async function fixture(t, name, older = false) {
   };
   return {
     page,
+    platform,
+    session,
+    scope,
+    modals,
     enabled,
     disabled,
     sent,
@@ -270,4 +287,78 @@ test('missing native leave APIs retain the existing account retry notice and a w
   await tick();
   assert.equal(f.sent[1], f.sent[0]);
   assert.equal(f.page.data.pendingKind, '');
+});
+
+test('account closure serializes confirmation and binding, then removes remembered login and both garden saves', async (t) => {
+  const { gardenKey } = require('../miniprogram/modules/garden/storage-key');
+  const {
+    rememberLogin,
+    hasRememberedLogin,
+    savePhoneSession,
+    readPhoneSession,
+  } = require('../miniprogram/modules/account/login-memory');
+  const { page, platform, scope, modals, sent } = await fixture(t, 'account');
+  const config = { cloudEnvId: 'synthetic' };
+  const oldSaves = ['classic', 'workspace'].map((mode) => gardenKey(config, mode, scope));
+  const otherSave = gardenKey(config, 'classic', 'another-synthetic-account');
+  for (const key of [...oldSaves, otherSave]) {
+    platform.setStorageSync(key, { sample: true });
+  }
+  rememberLogin(platform);
+  savePhoneSession(platform, 'synthetic-phone-session');
+  page.setData({ phoneBindingBusy: true });
+  assert.equal(page.getWorkStatus().pending, true);
+  page.onClose();
+  page.onExport({});
+  assert.equal(modals.length, 0);
+  assert.equal(sent.length, 0);
+  page.setData({ phoneBindingBusy: false, phoneLoginEnabled: true });
+  page.onClose();
+  page.onClose();
+  await page.onBindPhone({ detail: { code: 'synthetic-code' } });
+  assert.equal(modals.length, 1);
+  assert.equal(sent.length, 0);
+  modals[0].fail();
+  page.onClose();
+  modals[0].complete();
+  page.onClose();
+  assert.equal(modals.length, 2);
+  modals[1].success({ confirm: true });
+  await tick();
+  assert.equal(page.data.authenticated, false);
+  assert.equal(hasRememberedLogin(platform), false);
+  assert.equal(readPhoneSession(platform), '');
+  for (const key of oldSaves) {
+    assert.equal(platform.getStorageSync(key), '');
+  }
+  assert.deepEqual(platform.getStorageSync(otherSave), { sample: true });
+});
+
+test('cleanup can be joined by navigation and has a bounded wait when the bridge omits callbacks', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const page = {};
+  let pendingDisable;
+  const platform = {
+    enableAlertBeforeUnload: ({ success }) => success(),
+    disableAlertBeforeUnload: (options) => {
+      pendingDisable = options;
+    },
+  };
+  syncLeaveGuard(page, platform, '合成未保存提示');
+  const first = syncLeaveGuard(page, platform, '');
+  assert.equal(syncLeaveGuard(page, platform, ''), first);
+  let finished = false;
+  first.then(() => {
+    finished = true;
+  });
+  await tick();
+  assert.equal(finished, false);
+  pendingDisable.complete();
+  await first;
+  assert.equal(finished, true);
+  syncLeaveGuard(page, platform, '再次编辑');
+  const second = syncLeaveGuard(page, platform, '');
+  t.mock.timers.tick(120);
+  await second;
+  assert.equal(page._leaveGuardCompletion, undefined);
 });

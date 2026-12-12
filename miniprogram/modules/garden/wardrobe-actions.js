@@ -30,6 +30,7 @@ const actionMethods = {
       this._wearVoice = null;
     }
     this._wearRun = null;
+    this._wearPhoto = null;
     this._wearAmount = 0;
     if (this.data.wearLine || this.data.instantPhoto) {
       this.setData({ wearLine: '', instantPhoto: '' });
@@ -63,6 +64,13 @@ const actionMethods = {
       voice.src = '/assets/cloud-sill/sleepy-cloud.wav';
       voice.play();
     }
+    if (quiet) {
+      this._wearRun = null;
+      if (key === 'filmcase') {
+        this._wearTimer = setTimeout(() => this.takeCloudPortrait(run), 240);
+      }
+      return;
+    }
     const start = Date.now();
     let tookPhoto = false;
     const draw = () => {
@@ -72,21 +80,26 @@ const actionMethods = {
       const elapsed = Date.now() - start;
       // Rise, pause in the pose for the shutter, then settle at the same anchor.
       const t = Math.min(1, Math.max(0, Math.min(elapsed / 240, (1150 - elapsed) / 310)));
-      this._wearAmount = quiet ? 0 : t * t * (3 - 2 * t);
+      this._wearAmount = t * t * (3 - 2 * t);
+      if (elapsed >= 1150) {
+        this._wearRun = null;
+        this._wearTimer = null;
+      }
       this.paint();
       if (key === 'filmcase' && elapsed >= 240 && !tookPhoto) {
         tookPhoto = true;
         this.takeCloudPortrait(run);
       }
       if (elapsed < 1150) {
-        this._wearTimer = setTimeout(draw, quiet ? 260 : 65);
+        this._wearTimer = setTimeout(draw, 65);
       }
     };
     draw();
   },
   takeCloudPortrait(run) {
+    this._wearPhoto = run;
     const failed = () => {
-      if (this._wearRun === run) {
+      if (this._wearPhoto === run) {
         this.setData({ wearLine: '这张没洗出来，再拍拍小相机吧。' });
       }
     };
@@ -98,7 +111,7 @@ const actionMethods = {
         canvas: this._surface,
         fileType: 'png',
         success: ({ tempFilePath }) => {
-          if (this._wearRun === run) {
+          if (this._wearPhoto === run) {
             this.setData({ instantPhoto: tempFilePath, wearLine: '拍好啦，这张给你。' });
           }
         },

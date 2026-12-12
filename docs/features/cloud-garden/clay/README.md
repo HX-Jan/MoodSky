@@ -66,7 +66,7 @@
 | 430–860 毫秒 | 新房间两面墙展开，地板打开，家具立起，小云和投影回到各自的位置。                       |
 | 减少动效     | 点箭头或滑动后直接到目标房间。离开页面时释放时间线。                                   |
 
-原生小程序使用 **GSAP Core 3.15.1 + WXSS 3D transform**。GSAP 驱动折叠进度和缓动，窗口、墙面与家具的透明图层在 WXML 中独立变形。静止时使用同源合成图，游戏输入只在翻间期间锁定。分层 SVG 导出脚本在 `tools/cloud-garden/fold-rooms.py`。本地重建 GSAP 随包文件可运行 `npx --no-install esbuild node_modules/gsap/gsap-core.js --bundle --minify --platform=neutral --format=cjs --legal-comments=inline --outfile=miniprogram/garden/vendor/gsap-core.js`。分包内不动态加载脚本，不访问第三方服务。
+原生小程序使用 WXSS 3D transform 与本地正弦缓动驱动 860 ms 的折页。窗口、墙面与家具的透明图层在 WXML 中独立变形。静止时使用同源合成图，游戏输入只在翻间期间锁定。分层 SVG 导出脚本在 `tools/cloud-garden/fold-rooms.py`。
 
 ## 实现与维护
 

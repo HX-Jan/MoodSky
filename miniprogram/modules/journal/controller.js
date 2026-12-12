@@ -334,7 +334,7 @@ function createJournalController({
     return fetchDate(date);
   }
   function edit(field, value) {
-    if (disposed || busy() || pending || state.confirm) {
+    if (disposed || !state.loaded || busy() || pending || state.confirm) {
       return false;
     }
     state[field] = value;

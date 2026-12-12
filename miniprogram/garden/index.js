@@ -21,6 +21,7 @@ const {
 const studio = require('./studio-page');
 const fold = require('./fold-rooms');
 const cloudDragThreshold = 9;
+const cloudDragInterval = 24;
 const { initial, createStore, settle } = require('./store');
 
 const corners = ['左上', '右上', '左下', '右下'];
@@ -113,6 +114,7 @@ Page({
       this.openStudio('wardrobe');
     }
     this.scheduleGardenDay();
+    this.syncPhotoLeaveGuard();
   },
   onHide() {
     this.release();
@@ -146,16 +148,18 @@ Page({
   scheduleGardenDay() {
     clearTimeout(this._gardenDayTimer);
     const now = new Date();
-    const nextDay = new Date(now.getTime());
-    nextDay.setHours(24, 0, 0, 0);
-    this._gardenDayTimer = setTimeout(() => {
-      if (this._visible && this.current()) {
-        this.setData({ ...nurtureView(this.data.save), nurtureNotice: '' });
-      }
-      if (this._visible) {
-        this.scheduleGardenDay();
-      }
-    }, nextDay - now);
+    const nextDay = Date.parse(localDateKey(now) + 'T00:00:00+08:00') + 24 * 60 * 60 * 1000;
+    this._gardenDayTimer = setTimeout(
+      () => {
+        if (this._visible && this.current()) {
+          this.setData({ ...nurtureView(this.data.save), nurtureNotice: '' });
+        }
+        if (this._visible) {
+          this.scheduleGardenDay();
+        }
+      },
+      Math.max(1000, nextDay - now.getTime()),
+    );
   },
   read() {
     const key = storageKey(wx),
@@ -304,7 +308,7 @@ Page({
   carryCloud(event) {
     const grip = this._grip,
       touch = event.touches[0];
-    if (!grip || !touch) {
+    if (!grip?.rect || !touch || event.touches.length !== 1) {
       return;
     }
     const dx = touch.clientX - grip.x,
@@ -316,9 +320,11 @@ Page({
       this.clearCloudGreeting();
       this._carried = true;
     }
-    if (!grip.rect) {
+    const now = Date.now();
+    if (grip.lastMove !== undefined && now - grip.lastMove < cloudDragInterval) {
       return;
     }
+    grip.lastMove = now;
     this.setData({
       petX: Math.max(1, Math.min(67, grip.left + (100 * dx) / grip.rect.width)),
       petY: Math.max(0, Math.min(34, grip.top + (100 * dy) / grip.rect.height)),

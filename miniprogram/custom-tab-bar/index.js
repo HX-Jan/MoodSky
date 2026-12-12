@@ -38,12 +38,7 @@ const pageDefinition = {
       try {
         wx.switchTab({
           url: tab.path,
-          success: () => {
-            if (this._switchToken === token) {
-              this.setData({ selected: index });
-              release();
-            }
-          },
+          success: release,
           fail,
           complete: release,
         });

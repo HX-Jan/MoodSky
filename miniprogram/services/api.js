@@ -216,7 +216,7 @@ async function call(request) {
       (request.action === 'account.session' || destination?.scope === binding.scope) &&
       revoked
     ) {
-      cloudSessionState.clear();
+      cloudSessionState.clear(error.code);
     }
     throw error;
   }

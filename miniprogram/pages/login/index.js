@@ -152,11 +152,25 @@ const pageDefinition = {
   guardRecovery() {
     syncLeaveGuard(this, wx, '恢复码还没保存，确定离开吗？');
   },
-  onPasswordContinue() {
-    syncLeaveGuard(this, wx, '');
+  async onPasswordContinue() {
+    if (this._disposed || this._hidden || this._passwordContinue || isPageNavigationBlocked(this)) {
+      return;
+    }
+    const completion = syncLeaveGuard(this, wx, '');
     this.setData({ recoveryCode: '', passwordComplete: false });
     if (this.data.passwordMode === 'recover' || !this.workspace.currentActor()) {
       this.setData({ passwordMode: 'login', passwordNotice: '密码已重置，请重新登录。' });
+      return;
+    }
+    if (completion) {
+      this._passwordContinue = completion;
+      await completion;
+      if (this._passwordContinue !== completion) {
+        return;
+      }
+      this._passwordContinue = null;
+    }
+    if (this._disposed || this._hidden || this.data.recoveryCode) {
       return;
     }
     if (typeof getCurrentPages === 'function' && getCurrentPages().length > 1) {
@@ -511,6 +525,7 @@ const pageDefinition = {
     navigateOnce(this, wx, destination, 'switchTab');
   },
   onHide() {
+    this._passwordContinue = null;
     if (this.data.independentLogin) {
       this.setData({
         agreed: false,
@@ -533,6 +548,7 @@ const pageDefinition = {
     }
   },
   onUnload() {
+    this._passwordContinue = null;
     if (this.data.independentLogin) {
       syncLeaveGuard(this, wx, '');
     }

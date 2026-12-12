@@ -37,7 +37,10 @@ Component({
         .select('.turn-canvas')
         .fields({ node: true, size: true })
         .exec(([hit]) => {
-          if (this._gone || !hit?.node) {
+          if (this._gone) {
+            return;
+          }
+          if (!hit?.node) {
             this.setData({ failed: true });
             return;
           }
@@ -53,6 +56,8 @@ Component({
             this._hitMap = new Uint8Array(this._size * this._size);
             this._ctx = canvas.getContext('2d');
             this._frame = this._ctx.createImageData(this._size, this._size);
+            this._depth = new Float32Array(this._size * this._size);
+            this._headDepth = new Float32Array(this._size * this._size);
             this.paint();
           } catch {
             this.setData({ failed: true });
@@ -63,6 +68,8 @@ Component({
       this._gone = true;
       clearTimeout(this._timer);
       this.clearWearAction();
+      this._surface = this._ctx = this._frame = this._hitMap = null;
+      this._depth = this._headDepth = null;
     },
   },
   pageLifetimes: {
@@ -86,10 +93,13 @@ Component({
       const outfit = reaction ? { ...wear, face: reaction } : wear || {};
       const options = {
         hitMap: this._hitMap,
+        pixels: this._frame.data,
+        depth: this._depth,
+        headDepth: this._headDepth,
         angle: ((this._angle || 0) * Math.PI) / 180,
         bread: shape === 'bread',
       };
-      const pixels = render(
+      render(
         model({
           scene,
           wear: outfit,
@@ -101,7 +111,6 @@ Component({
         this._size,
         options,
       );
-      this._frame.data.set(pixels);
       this._ctx.putImageData(this._frame, 0, 0);
       if (!this.data.ready) {
         this.setData({ ready: true });
@@ -122,6 +131,7 @@ Component({
     },
     grab(e) {
       this._turned = e.touches.length !== 1;
+      this._turnedAt = 0;
       this._finger = e.touches[0];
       this._startAngle = this._angle || 0;
     },
@@ -140,7 +150,7 @@ Component({
       }
     },
     pet(e) {
-      if (this._turned && Date.now() - this._turnedAt < 350) {
+      if (this._turned && (!this._turnedAt || Date.now() - this._turnedAt < 350)) {
         return;
       }
       const point = e?.changedTouches?.[0];

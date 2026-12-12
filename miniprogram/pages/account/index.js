@@ -4,6 +4,7 @@ const {
   enableAppShare,
   prepareSharedPage,
 } = require('../../modules/share/app-share');
+const { forgetLogin } = require('../../modules/account/login-memory');
 const { gardenKey } = require('../../modules/garden/storage-key');
 const api = require('../../services/api');
 const environment = require('../../config/environment.local');
@@ -66,9 +67,11 @@ const pageDefinition = {
     this._controller = createProductionAccountController({
       storage: wx,
       onClosed: (scope) => {
+        forgetLogin(wx);
         createCheckinOutbox(wx, environment).purge(scope);
         createTaskOutbox(wx, environment).purge(scope);
         wx.removeStorageSync(gardenKey(environment, 'classic', scope));
+        wx.removeStorageSync(gardenKey(environment, 'workspace', scope));
       },
       session: cloudSessionState,
       publish: (patch) => {
@@ -126,7 +129,14 @@ const pageDefinition = {
     this._hidden = false;
     this._leaveGuardNeedsSync = true;
     const state = this._controller?.resume();
-    if (state && !state.busy && !state.authenticated && !state.pendingKind && !state.closure) {
+    if (
+      state &&
+      !this.data.phoneBindingBusy &&
+      !state.busy &&
+      !state.authenticated &&
+      !state.pendingKind &&
+      !state.closure
+    ) {
       this._controller.load();
     }
     this._syncLeaveGuard();
@@ -142,7 +152,11 @@ const pageDefinition = {
     }
   },
   getWorkStatus() {
-    return this._controller?.getWorkStatus?.();
+    const status = this._controller?.getWorkStatus?.();
+    return {
+      draft: false,
+      pending: Boolean(status?.pending || this.data.phoneBindingBusy),
+    };
   },
   onHide() {
     this._hidden = true;
@@ -168,6 +182,7 @@ const pageDefinition = {
       this.data.pendingKind ||
       this.data.closure ||
       this.data.phoneBindingBusy ||
+      this._closeConfirmation ||
       this._hidden ||
       this._disposed
     ) {
@@ -200,10 +215,19 @@ const pageDefinition = {
       }
     }
   },
+  _sensitiveActionLocked() {
+    return this.data.phoneBindingBusy || Boolean(this._closeConfirmation);
+  },
   onReload() {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.load();
   },
   onPreference(event) {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.savePreference(event.currentTarget.dataset.key, event.detail.value);
   },
   onTogglePreferences() {
@@ -213,21 +237,39 @@ const pageDefinition = {
     this.setData({ preferencesExpanded: !this.data.preferencesExpanded });
   },
   onExport(event) {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.requestExport(event.currentTarget?.dataset?.format);
   },
   onExportFormat(event) {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.setExportFormat(event.currentTarget.dataset.format);
   },
   onReapplyExport(event) {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.reapplyExport(event.currentTarget.dataset.jobId);
   },
   onExportStatus() {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.refreshExport();
   },
   onRetry() {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.retry();
   },
   onCleanupStatus() {
+    if (this._sensitiveActionLocked()) {
+      return;
+    }
     this._controller?.cleanupStatus();
   },
   onSaveExport() {
@@ -299,7 +341,8 @@ const pageDefinition = {
       this.data.busy ||
       this.data.pendingKind ||
       !this.data.authenticated ||
-      !this._controller
+      !this._controller ||
+      this._sensitiveActionLocked()
     ) {
       return;
     }
@@ -319,31 +362,51 @@ const pageDefinition = {
     });
   },
   onClose() {
-    if (this.data.busy || this.data.pendingKind || !this.data.authenticated) {
+    if (
+      this._disposed ||
+      this._hidden ||
+      this._closeConfirmation ||
+      this.data.phoneBindingBusy ||
+      this.data.busy ||
+      this.data.pendingKind ||
+      !this.data.authenticated
+    ) {
       return;
     }
     const binding = cloudSessionState.capture();
     const confirmation = {};
     this._closeConfirmation = confirmation;
-    wx.showModal({
-      title: '注销账号？',
-      content:
-        '将立即停止私人账号访问，并清理天气记录、偏好、任务和导出数据。此操作无法撤销，请先导出需要保留的记录。',
-      confirmText: '确认注销',
-      confirmColor: '#9b3e3e',
-      success: (answer) => {
-        if (
-          answer.confirm &&
-          !this._disposed &&
-          !this._hidden &&
-          this._closeConfirmation === confirmation &&
-          cloudSessionState.isCurrent(binding)
-        ) {
-          this._closeConfirmation = null;
-          this._controller?.close();
-        }
-      },
-    });
+    const release = () => {
+      if (this._closeConfirmation === confirmation) {
+        this._closeConfirmation = null;
+      }
+    };
+    try {
+      wx.showModal({
+        title: '注销账号？',
+        content:
+          '将立即停止私人账号访问，并清理天气记录、偏好、任务和导出数据。此操作无法撤销，请先导出需要保留的记录。',
+        confirmText: '确认注销',
+        confirmColor: '#9b3e3e',
+        success: (answer) => {
+          if (
+            answer.confirm &&
+            !this.data.phoneBindingBusy &&
+            !this._disposed &&
+            !this._hidden &&
+            this._closeConfirmation === confirmation &&
+            cloudSessionState.isCurrent(binding)
+          ) {
+            this._controller?.close();
+          }
+          release();
+        },
+        fail: release,
+        complete: release,
+      });
+    } catch (_error) {
+      release();
+    }
   },
 };
 

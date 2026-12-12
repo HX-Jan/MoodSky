@@ -807,3 +807,56 @@ test('expanded settings compare full cloud build identifiers via the public heal
   assert.equal(record.data.cloudHealth.summary, '与客户端版本不一致');
   assert.deepEqual(requests, Array(4).fill('system.health'));
 });
+
+test('deleting another entry preserves the new journal draft', async (t) => {
+  const { record } = fixture(t);
+  wx.showModal = ({ success }) => success({ confirm: true });
+  record.data.entry.text = '未保存的合成草稿';
+  record.preview = {};
+  record.call = async (action, payload) => {
+    assert.equal(action, 'journal.deleteEntry');
+    assert.equal(payload.entryId, ENTRY_ID);
+  };
+  record.refresh = async () => true;
+  const remove = () =>
+    record.deleteEntry({
+      currentTarget: { dataset: { id: ENTRY_ID, version: 1 } },
+    });
+  remove();
+  await nextTurn();
+  assert.equal(record.data.entry.text, '未保存的合成草稿');
+  record.data.editId = ENTRY_ID;
+  remove();
+  await nextTurn();
+  assert.equal(record.data.entry.text, '');
+});
+
+test('password continue and task journal save wait for native leave cleanup', async (t) => {
+  const { login, record, pages, events } = fixture(t);
+  pages.push(record, login);
+  const disabled = [];
+  wx.enableAlertBeforeUnload = ({ success }) => success();
+  wx.disableAlertBeforeUnload = (options) => disabled.push(options);
+  login.workspace = { currentActor: () => 'synthetic' };
+  login.data.recoveryCode = 'synthetic-recovery-code';
+  login.guardRecovery();
+  const continued = login.onPasswordContinue();
+  assert.deepEqual(events.navigation, []);
+  disabled.shift().success();
+  await continued;
+  assert.deepEqual(events.navigation, [['navigateBack']]);
+
+  record.preview = {};
+  record.data.scope = 'record';
+  record.data.context = { fromTask: true };
+  record.data.entry.weather = 'SUNNY';
+  record.updateLeaveGuard();
+  record.call = async () => ({ saved: true });
+  record.refresh = async () => true;
+  const saved = record.saveEntry();
+  await nextTurn();
+  assert.equal(events.navigation.length, 1);
+  disabled.shift().complete();
+  await saved;
+  assert.equal(events.navigation.length, 2);
+});

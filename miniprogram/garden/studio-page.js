@@ -1,3 +1,4 @@
+const { syncLeaveGuard } = require('../modules/system/leave-guard');
 const { items } = require('./catalogue');
 const { buy, place } = require('./store');
 const {
@@ -119,7 +120,17 @@ const methods = {
     }
     this.showCloudGreeting();
   },
+  syncPhotoLeaveGuard() {
+    const unmounted =
+      this.data.screen === 'photo' && this.data.frames.length === 3 && !this.data.shooting;
+    if (typeof wx !== 'undefined') {
+      syncLeaveGuard(this, wx, unmounted ? '这组三张照片还没挂上墙，确定离开吗？' : '');
+    }
+  },
   stopStudio() {
+    if (this._leaveGuardMessage && typeof wx !== 'undefined') {
+      syncLeaveGuard(this, wx, '');
+    }
     this._greetingTurn = 0;
     this._studioDragged = false;
     this.closeFold?.();
@@ -127,9 +138,11 @@ const methods = {
     clearTimeout(this._dripTimer);
     clearTimeout(this._photoTimer);
     clearTimeout(this._beatTimer);
+    this._beatTimer = null;
     clearTimeout(this._tapTimer);
-    this._studioAudio?.destroy();
+    this._studioAudio?.forEach((audio) => audio?.destroy());
     this._studioAudio = null;
+    this._photoExit = null;
     this._clayTouch = null;
     this._rainTouch = null;
     this.stopGardenFeedback();
@@ -173,6 +186,37 @@ const methods = {
       this.setData({ closetExit: true });
       return;
     }
+    if (this.data.screen === 'photo' && this.data.frames.length === 3 && !this.data.shooting) {
+      if (this._photoExit) {
+        return;
+      }
+      const confirmation = {};
+      this._photoExit = confirmation;
+      const release = () => {
+        if (this._photoExit === confirmation) {
+          this._photoExit = null;
+        }
+      };
+      try {
+        wx.showModal({
+          title: '照片还没挂上墙',
+          content: '现在返回，这组三张照片就会丢失。',
+          cancelText: '继续留在这',
+          confirmText: '返回',
+          success: ({ confirm }) => {
+            if (confirm && this._photoExit === confirmation) {
+              this.exitStudio();
+            }
+            release();
+          },
+          fail: release,
+          complete: release,
+        });
+      } catch (_error) {
+        release();
+      }
+      return;
+    }
     this.exitStudio();
   },
   exitStudio() {
@@ -199,7 +243,16 @@ const methods = {
     if (!this.current() || this.data.screen !== 'wardrobe' || !look) {
       return;
     }
-    if (Object.values(look.wear).some((id) => id && !unlocked(this.data.save, id))) {
+    const locked = clothes.filter(
+      ({ id }) => Object.values(look.wear).includes(id) && !unlocked(this.data.save, id),
+    );
+    if (locked.length) {
+      this.setData({
+        notice:
+          '这套还差' +
+          locked.map(({ name }) => '「' + name + '」').join('、') +
+          '。到对应衣柜分类查看解锁条件。',
+      });
       return;
     }
     this.previewWear({ ...this.data.fitting, ...look.wear }, '小云说：“' + look.line + '”');
@@ -489,21 +542,29 @@ const methods = {
       .exec();
   },
   tone(n) {
-    if (!this.data.save.sound) {
+    if (
+      !this.data.save.sound ||
+      !Number.isInteger(n) ||
+      n < 0 ||
+      n >= pitchNames.length ||
+      typeof wx.createInnerAudioContext !== 'function'
+    ) {
       return;
     }
-    if (!this._studioAudio) {
-      this._studioAudio = wx.createInnerAudioContext();
-      const audio = this._studioAudio;
+    const pool = this._studioAudio || (this._studioAudio = []);
+    if (pool[n]) {
+      pool[n].seek(0);
+    } else {
+      const audio = wx.createInnerAudioContext();
+      pool[n] = audio;
       audio.onError(() => {
-        if (this._studioAudio === audio && this.current()) {
+        if (this._studioAudio === pool && this.current() && this.data.screen === 'music') {
           this.setData({ notice: '声音没响，跟着亮起的音符也能玩。' });
         }
       });
+      audio.src = '/garden/assets/studio/note-' + n + '.wav';
     }
-    this._studioAudio.stop();
-    this._studioAudio.src = '/garden/assets/studio/note-' + n + '.wav';
-    this._studioAudio.play();
+    pool[n].play();
   },
   strikeBell(n, view) {
     this.tone(n);
@@ -543,20 +604,35 @@ const methods = {
     if (!this.current() || !notes || this.data.playing) {
       return;
     }
+    const showScore = this.data.screen === 'music';
+    if (!showScore && !this.data.save.sound) {
+      return;
+    }
     const reply = answer(notes),
       sequence = [...notes, ...reply];
     clearTimeout(this._tapTimer);
-    this.setData({ playedNotes: notes.slice(), replyNotes: reply, playing: true, notice: '' });
+    if (showScore) {
+      this.setData({ playedNotes: notes.slice(), replyNotes: reply, playing: true, notice: '' });
+    } else if (this._beatTimer) {
+      return;
+    }
     const visit = this._visit;
     const play = (i) => {
       if (visit !== this._visit || !this.current()) {
         return;
       }
       if (i === 6) {
-        this.setData({ playing: false, beat: -1, activePitch: -1 });
+        this._beatTimer = null;
+        if (showScore) {
+          this.setData({ playing: false, beat: -1, activePitch: -1 });
+        }
         return;
       }
-      this.strikeBell(sequence[i], { beat: i });
+      if (showScore) {
+        this.strikeBell(sequence[i], { beat: i });
+      } else {
+        this.tone(sequence[i]);
+      }
       const sustain = i === 5 && new Set(notes).size === 1;
       this._beatTimer = setTimeout(() => play(i + 1), i === 2 || sustain ? 640 : 380);
     };
@@ -700,6 +776,7 @@ const methods = {
       replacing: false,
       notice: '倒数时可以随时换动作。',
     });
+    this.syncPhotoLeaveGuard();
     const visit = this._visit;
     const schedule = (callback, delay) => {
       this._photoTimer = setTimeout(() => {
@@ -726,6 +803,7 @@ const methods = {
               shutterFlash: false,
               notice: '拍好了。点任意照片可放大查看。',
             });
+            this.syncPhotoLeaveGuard();
           }
         },
         nextFrames.length < 3 && !save.quiet ? 1000 : shutterMs,

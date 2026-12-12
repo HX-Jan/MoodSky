@@ -81,7 +81,7 @@ test('only the equipped item responds; a late shutter cannot replace the next ac
     _surface: {},
     wornOutfit: () => ({ wear: { side: 'filmcase', head: 'sleepcap' }, quiet: true, sound }),
     paint() {
-      assert.equal(this._wearAmount, 0);
+      assert.fail('quiet outfit actions must not repaint');
     },
     setData(p) {
       Object.assign(this.data, p);
@@ -108,4 +108,26 @@ test('only the equipped item responds; a late shutter cannot replace the next ac
   assert.equal(destroyed, 1);
   view.clearWearAction();
   assert.equal(view.data.instantPhoto, '');
+});
+
+test('animated outfit actions release their run and reset to the resting pose', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
+  const poses = [];
+  const view = {
+    ...actionMethods,
+    data: {},
+    wornOutfit: () => ({ wear: { body: 'blossomdress' } }),
+    paint() {
+      poses.push(this._wearAmount);
+    },
+    setData(patch) {
+      Object.assign(this.data, patch);
+    },
+  };
+  view.playWearAction('blossomdress');
+  t.mock.timers.tick(300);
+  assert.ok(poses.some((value) => value > 0));
+  t.mock.timers.tick(900);
+  assert.equal(poses.at(-1), 0);
+  assert.equal(view._wearRun, null);
 });

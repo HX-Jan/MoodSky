@@ -62,6 +62,8 @@ Component({
             this._hitMap = new Uint8Array(240 * 240);
             this._ctx = surface.getContext('2d');
             this._frame = this._ctx.createImageData(240, 240);
+            this._depth = new Float32Array(240 * 240);
+            this._headDepth = new Float32Array(240 * 240);
             this.paint();
           } catch {
             this.setData({ ready: false });
@@ -72,6 +74,8 @@ Component({
       this._live = false;
       this.clearWearAction();
       clearTimeout(this._relax);
+      this._surface = this._ctx = this._frame = this._hitMap = null;
+      this._depth = this._headDepth = null;
     },
   },
   pageLifetimes: {
@@ -136,13 +140,15 @@ Component({
           foot.center[2] += 0.035;
         }
       }
-      const pixels = render(pieces, 240, 240, {
+      render(pieces, 240, 240, {
         hitMap: this._hitMap,
+        pixels: this._frame.data,
+        depth: this._depth,
+        headDepth: this._headDepth,
         scale: save.shape === 'bunny' ? 76 : 90,
         centerY: save.shape === 'bunny' ? 1.36 : 1.16,
         bread: save.shape === 'bread',
       });
-      this._frame.data.set(pixels);
       this._ctx.putImageData(this._frame, 0, 0);
       if (!this.data.ready) {
         this.setData({ ready: true });

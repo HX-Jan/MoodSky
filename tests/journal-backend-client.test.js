@@ -105,3 +105,14 @@ test('real journal/review clients agree on saved IDs, private details, distribut
   assert.equal((await f.reader.monthArchive('2026-10')).data.recordCount, 0);
   assert.equal((await f.reader.getEntry('2026-10-18')).data.entry, null);
 });
+
+test('the journal editor accepts input only after the day has loaded', async () => {
+  const { journal: service } = backendClient();
+  const controller = createJournalController({ service, now });
+  assert.equal(controller.setText('合成提前输入'), false);
+  assert.equal(controller.chooseWeather('SUNNY'), false);
+  await controller.loadDate();
+  assert.equal(controller.getState().text, '');
+  assert.equal(controller.setText('合成有效输入'), true);
+  controller.dispose();
+});

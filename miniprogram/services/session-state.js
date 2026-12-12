@@ -27,7 +27,7 @@ function createSessionState() {
       listeners.forEach((listener) => listener());
       return current;
     },
-    clear() {
+    clear(reason) {
       // Also cancel authentication started while no binding existed. Views only
       // need a notification when an established identity actually disappears.
       generation++;
@@ -35,7 +35,7 @@ function createSessionState() {
         return;
       }
       current = null;
-      listeners.forEach((listener) => listener());
+      listeners.forEach((listener) => listener(reason));
     },
   };
 }

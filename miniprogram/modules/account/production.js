@@ -76,7 +76,7 @@ function createProductionAccountController({
   let disposed = false;
   let suspended = false;
   let sequence = 0;
-  let clearingForClose = false;
+  let clearingSession = false;
   let binding = session.capture();
   let closureScope = null;
   const state = {
@@ -97,10 +97,10 @@ function createProductionAccountController({
       publish({ ...state });
     }
   };
-  const unsubscribe = session.subscribe(() => {
+  const unsubscribe = session.subscribe((reason) => {
     const previous = binding;
     binding = session.capture();
-    if ((clearingForClose && !binding) || (!previous && !closureScope)) {
+    if ((clearingSession && !binding) || (!previous && !closureScope)) {
       return;
     }
     // Includes null -> a new login while a deliberately signed-out close is pending.
@@ -115,7 +115,7 @@ function createProductionAccountController({
       exportStateLabel: '',
       closure: null,
       pendingKind: '',
-      notice: '账号状态已变化，请重新载入。',
+      notice: reason ? operationNotice({ code: reason }) : '账号状态已变化，请重新载入。',
     });
   });
   function revokeForClose(scope) {
@@ -124,12 +124,15 @@ function createProductionAccountController({
       throw new AppError('UNAUTHENTICATED', '请使用原账号恢复注销操作。');
     }
     if (current) {
-      clearingForClose = true;
-      try {
-        session.clear();
-      } finally {
-        clearingForClose = false;
-      }
+      clearSession();
+    }
+  }
+  function clearSession() {
+    clearingSession = true;
+    try {
+      session.clear();
+    } finally {
+      clearingSession = false;
     }
   }
   function readClosure(scope) {
@@ -171,7 +174,10 @@ function createProductionAccountController({
           update({ pendingKind: '' });
         }
         if (invalidated && session.capture()) {
-          session.clear();
+          clearSession();
+          pending = null;
+          closureScope = null;
+          update({ pendingKind: '', closure: null });
         }
         if (isCurrent()) {
           update({
@@ -180,7 +186,9 @@ function createProductionAccountController({
               : preferencePending
                 ? preferenceNotice(error, pending?.kind === 'preferences')
                 : operationNotice(error, pending),
-            ...(invalidated ? { authenticated: false, preferences: {}, exportJob: null } : {}),
+            ...(invalidated
+              ? { authenticated: false, preferences: {}, exportJob: null, exportStateLabel: '' }
+              : {}),
           });
         }
       }

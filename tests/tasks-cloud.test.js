@@ -525,3 +525,28 @@ test('a missing or mismatched business-date acknowledgement retains the exact pe
     f.controller.dispose();
   }
 });
+
+test('first session acquisition leaves the in-flight cold-start read intact; logout still retires it', async () => {
+  const { createSessionState } = require('../miniprogram/services/session-state');
+  const session = createSessionState();
+  let finish;
+  const f = fixture(
+    {
+      suggestions: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    },
+    session,
+  );
+  const load = f.controller.load();
+  session.accept('scope_' + 'a'.repeat(64));
+  assert.doesNotMatch(f.state.notice || '', /登录状态已变化/);
+  finish(ok({ items: [row()] }));
+  await load;
+  assert.equal(f.state.suggestions.length, 1);
+  session.clear();
+  assert.deepEqual(f.state.suggestions, []);
+  assert.match(f.state.notice, /登录状态已变化/);
+  f.controller.dispose();
+});

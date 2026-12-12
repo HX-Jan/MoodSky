@@ -12,11 +12,14 @@ function render(
     only = '',
     bread = false,
     hitMap,
+    pixels = new Uint8ClampedArray(width * height * 4),
+    depth = new Float32Array(width * height),
+    headDepth = new Float32Array(width * height),
   } = {},
 ) {
-  const pixels = new Uint8ClampedArray(width * height * 4);
-  const depth = new Float32Array(width * height).fill(-100);
-  const headDepth = new Float32Array(width * height).fill(-100);
+  pixels.fill(0);
+  depth.fill(-100);
+  headDepth.fill(-100);
   const ca = Math.cos(angle),
     sa = Math.sin(angle),
     pitch = 0.092,
@@ -70,7 +73,11 @@ function render(
           if (hitMap) {
             hitMap[i] = p.touchId || 0;
           }
-          pixels.set([rgb[0], rgb[1], rgb[2], !only || only === p.part ? 255 : 0], 4 * i);
+          const offset = 4 * i;
+          pixels[offset] = rgb[0];
+          pixels[offset + 1] = rgb[1];
+          pixels[offset + 2] = rgb[2];
+          pixels[offset + 3] = !only || only === p.part ? 255 : 0;
         }
       }
       continue;
